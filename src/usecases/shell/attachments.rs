@@ -1,7 +1,11 @@
 use crate::{
     domain::{
-        attachment::OutgoingAttachment, chat::ChatType, events::KeyInput,
-        file_picker_state::FileEntry, message::ReplyInfo, open_defaults::DEFAULT_OPEN,
+        attachment::OutgoingAttachment,
+        chat::ChatType,
+        events::KeyInput,
+        file_picker_state::FileEntry,
+        message::{MessageLocation, ReplyInfo},
+        open_defaults::DEFAULT_OPEN,
     },
     usecases::{
         background::{BackgroundError, TaskDispatcher, ATTACHMENT_TOO_LARGE},
@@ -109,6 +113,10 @@ fn send_attachment<D: TaskDispatcher>(ctx: &mut ShellCtx<'_, D>, entry: FileEntr
         sender_name: reply.sender_name.clone(),
         is_outgoing: reply.sender_name == "You",
         text: reply.text.clone(),
+        target: Some(MessageLocation {
+            chat_id,
+            message_id: reply.message_id,
+        }),
     });
 
     ctx.state.message_input_mut().clear();

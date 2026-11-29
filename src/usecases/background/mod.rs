@@ -14,10 +14,10 @@ use std::sync::{mpsc::Sender, Arc, Mutex, PoisonError};
 
 use crate::domain::{
     attachment::OutgoingAttachment, chat_folder::ChatListKind, global_search_state::ChatScope,
-    message_input_state::OutgoingMessage,
+    message::MessageLocation, message_input_state::OutgoingMessage,
 };
 
-pub use lifecycle::CHAT_INFO_NOT_FOUND;
+pub use lifecycle::{CHAT_INFO_NOT_FOUND, MESSAGE_NOT_FOUND};
 pub use messaging::ATTACHMENT_TOO_LARGE;
 pub use task_result::{BackgroundError, BackgroundTaskResult};
 
@@ -32,6 +32,7 @@ use super::{
     list_chats::ListChatsSource,
     list_forum_topics::ForumTopicsSource,
     load_messages::{HistoryPart, MessagesSource},
+    locate_message::MessageLocator,
     message_info::{MessageInfoQuery, MessageInfoSource},
     message_reactions::{AvailableReactionsQuery, ReactionSource},
     resolve_mention::MentionSource,
@@ -187,6 +188,10 @@ pub trait TaskDispatcher {
     /// the outcome arrives as `MentionResolved`.
     fn dispatch_resolve_mention(&self, username: String);
 
+    /// Looks up the message at `location` before a message jump to it; the
+    /// outcome arrives as `MessageLocated`.
+    fn dispatch_locate_message(&self, location: MessageLocation);
+
     /// Asks one scope of global search for the chats matching `query`; the
     /// answer arrives as `ChatsFound`.
     fn dispatch_search_chats(&self, query: String, scope: ChatScope);
@@ -212,6 +217,7 @@ where
         + ForumTopicsSource
         + MentionSource
         + GlobalSearchSource
+        + MessageLocator
         + Send
         + Sync
         + 'static,
@@ -244,6 +250,7 @@ where
         + ForumTopicsSource
         + MentionSource
         + GlobalSearchSource
+        + MessageLocator
         + Send
         + Sync
         + 'static,
@@ -287,6 +294,7 @@ where
         + ForumTopicsSource
         + MentionSource
         + GlobalSearchSource
+        + MessageLocator
         + Send
         + Sync
         + 'static,
@@ -315,6 +323,7 @@ where
         + ForumTopicsSource
         + MentionSource
         + GlobalSearchSource
+        + MessageLocator
         + Send
         + Sync
         + 'static,
@@ -539,6 +548,10 @@ where
 
     fn dispatch_resolve_mention(&self, username: String) {
         lifecycle::dispatch_resolve_mention(&self.chats_source, &self.result_tx, username);
+    }
+
+    fn dispatch_locate_message(&self, location: MessageLocation) {
+        lifecycle::dispatch_locate_message(&self.chats_source, &self.result_tx, location);
     }
 
     fn dispatch_search_chats(&self, query: String, scope: ChatScope) {

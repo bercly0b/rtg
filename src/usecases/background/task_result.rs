@@ -7,8 +7,8 @@ use crate::{
         chat_subtitle::ChatSubtitle,
         file_picker_state::FileEntry,
         forum_topic::ForumTopicSummary,
-        global_search_state::{ChatScope, FoundChat, FoundMessagesPage},
-        message::Message,
+        global_search_state::{ChatScope, FoundChat, FoundMessage, FoundMessagesPage},
+        message::{Message, MessageLocation},
         message_info_state::MessageInfo,
         message_input_state::OutgoingMessage,
         reaction_picker_state::AvailableReaction,
@@ -154,6 +154,11 @@ pub enum BackgroundTaskResult {
     MentionResolved {
         username: String,
         result: Result<Option<ChatSummary>, BackgroundError>,
+    },
+    /// The message at `location` was looked up for a message jump to it.
+    MessageLocated {
+        location: MessageLocation,
+        result: Result<FoundMessage, BackgroundError>,
     },
     /// One scope of global search answered `query` with the chats it found.
     ChatsFound {

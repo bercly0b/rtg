@@ -46,7 +46,7 @@ pub enum MessageListElement {
         /// File metadata line (e.g. "download=yes, size=15.5KB, duration=0:03").
         file_meta: Option<String>,
         /// Reply preview: sender name and text of the replied-to message.
-        reply_info: Option<ReplyInfo>,
+        reply_info: Option<Box<ReplyInfo>>,
         forward_info: Option<ForwardInfo>,
         /// Total number of reactions on this message.
         reaction_count: u32,
@@ -142,7 +142,7 @@ pub fn build_message_list_elements(messages: &[Message]) -> Vec<MessageListEleme
             status: message.status,
             media: message.media,
             file_meta,
-            reply_info: message.reply_to.clone(),
+            reply_info: message.reply_to.clone().map(Box::new),
             forward_info: message.forward_info.clone(),
             reaction_count: message.reaction_count,
             links: message.links.clone(),
@@ -256,7 +256,7 @@ pub fn element_to_text(
                 *status,
                 media.display_label(),
                 file_meta.as_deref(),
-                reply_info.as_ref(),
+                reply_info.as_deref(),
                 forward_info.as_ref(),
                 *reaction_count,
                 links,

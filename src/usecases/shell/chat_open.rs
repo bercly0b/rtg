@@ -42,6 +42,8 @@ pub(super) struct OpenChatSync {
     pub cache_source: Option<Arc<dyn CachedMessagesSource>>,
     /// The mention whose chat is being looked up.
     pub pending_mention: Option<PendingMention>,
+    /// The jump target that is being looked up.
+    pub pending_jump_target: Option<super::message_jump::PendingJumpTarget>,
 }
 
 /// A mention lookup in flight and the place the user started it from: the
@@ -67,6 +69,7 @@ impl OpenChatSync {
             min_display_messages: min_display_messages.max(1),
             cache_source,
             pending_mention: None,
+            pending_jump_target: None,
         }
     }
 }

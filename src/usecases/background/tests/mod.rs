@@ -122,6 +122,7 @@ impl TaskDispatcher for StubTaskDispatcher {
     fn dispatch_remove_reaction(&self, _chat_id: i64, _message_id: i64, _emoji: String) {}
 
     fn dispatch_resolve_mention(&self, _username: String) {}
+    fn dispatch_locate_message(&self, _location: crate::domain::message::MessageLocation) {}
 
     fn dispatch_search_chats(
         &self,
@@ -182,6 +183,60 @@ mod resolve_mention {
             BackgroundTaskResult::MentionResolved {
                 username: "alice".to_owned(),
                 result: Err(BackgroundError::new("MENTION_UNAVAILABLE")),
+            }
+        );
+    }
+}
+
+// ── dispatch_locate_message ──
+
+mod locate_message {
+    use std::sync::Arc;
+    use std::time::Duration;
+
+    use crate::domain::global_search_state::FoundMessage;
+    use crate::domain::message::MessageLocation;
+    use crate::usecases::background::lifecycle::dispatch_locate_message;
+    use crate::usecases::background::{BackgroundError, BackgroundTaskResult, MESSAGE_NOT_FOUND};
+    use crate::usecases::locate_message::{LocateMessageError, MessageLocator};
+
+    const LOCATION: MessageLocation = MessageLocation {
+        chat_id: 9,
+        message_id: 5,
+    };
+
+    struct FailingLocator(LocateMessageError);
+
+    impl MessageLocator for FailingLocator {
+        fn locate_message(
+            &self,
+            _location: MessageLocation,
+        ) -> Result<FoundMessage, LocateMessageError> {
+            Err(self.0)
+        }
+    }
+
+    fn locate(error: LocateMessageError) -> BackgroundTaskResult {
+        let (tx, rx) = std::sync::mpsc::channel();
+        dispatch_locate_message(&Arc::new(FailingLocator(error)), &tx, LOCATION);
+        rx.recv_timeout(Duration::from_secs(5))
+            .expect("lookup result should arrive")
+    }
+
+    #[test]
+    fn a_missing_message_is_told_from_an_unavailable_one() {
+        assert_eq!(
+            locate(LocateMessageError::NotFound),
+            BackgroundTaskResult::MessageLocated {
+                location: LOCATION,
+                result: Err(BackgroundError::new(MESSAGE_NOT_FOUND)),
+            }
+        );
+        assert_eq!(
+            locate(LocateMessageError::Unavailable),
+            BackgroundTaskResult::MessageLocated {
+                location: LOCATION,
+                result: Err(BackgroundError::new("MESSAGE_UNAVAILABLE")),
             }
         );
     }

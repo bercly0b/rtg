@@ -4,9 +4,11 @@ use tdlib_rs::types::{Chat, Message, Usernames};
 use crate::domain::global_search_state::{
     ChatScope, FoundChat, FoundMessage, FoundMessagesPage, CHATS_LIMIT, MESSAGES_PAGE_SIZE,
 };
+use crate::domain::message::MessageLocation;
 use crate::telegram::tdlib_client::TdLibError;
 use crate::telegram::tdlib_mappers;
 use crate::usecases::global_search::GlobalSearchError;
+use crate::usecases::locate_message::LocateMessageError;
 
 use super::chat_list::{resolve_user, ChatDataResolver};
 use super::TdLibAuthBackend;
@@ -57,6 +59,18 @@ impl TdLibAuthBackend {
                 .collect(),
             next_offset: Some(found.next_offset).filter(|offset| !offset.is_empty()),
         })
+    }
+
+    /// Looks up the message at `location` via `getMessage`, which asks the
+    /// server when TDLib does not hold the message.
+    pub fn locate_message(
+        &self,
+        location: MessageLocation,
+    ) -> Result<FoundMessage, LocateMessageError> {
+        let message = self
+            .client
+            .get_message(location.chat_id, location.message_id);
+        located_message(&self.client, message)
     }
 
     /// A contact is a user, and a user is opened as a private chat; a
@@ -125,6 +139,23 @@ fn found_message(resolver: &dyn ChatDataResolver, message: &Message) -> Option<F
         preview: tdlib_mappers::extract_message_preview(&message.content).unwrap_or_default(),
         chat,
     })
+}
+
+/// `getMessage` answers 404 for a message that does not exist. Any other
+/// failure, and a chat TDLib does not know, means the user cannot see the
+/// message: a private channel they are not in, say.
+fn located_message(
+    resolver: &dyn ChatDataResolver,
+    message: Result<Message, TdLibError>,
+) -> Result<FoundMessage, LocateMessageError> {
+    let message = message.map_err(|error| match error {
+        TdLibError::Request { code: 404, .. } => LocateMessageError::NotFound,
+        error => {
+            tracing::debug!(error = %error, "jump target cannot be read");
+            LocateMessageError::Unavailable
+        }
+    })?;
+    found_message(resolver, &message).ok_or(LocateMessageError::Unavailable)
 }
 
 fn sender_name(resolver: &dyn ChatDataResolver, message: &Message) -> String {
@@ -369,6 +400,50 @@ mod tests {
         };
 
         assert_eq!(found_message(&resolver, &message).unwrap().topic_id, None);
+    }
+
+    #[test]
+    fn a_located_message_is_described_with_its_chat_and_topic() {
+        let message = Message {
+            topic_id: Some(MessageTopic::Forum(MessageTopicForum { forum_topic_id: 5 })),
+            ..message_in(9, 100)
+        };
+
+        let located = located_message(&resolver_with_forum(9), Ok(message)).unwrap();
+
+        assert_eq!(located.chat.chat_id, 9);
+        assert!(located.chat.is_forum);
+        assert_eq!(located.message_id, 100);
+        assert_eq!(located.topic_id, Some(5));
+    }
+
+    #[test]
+    fn a_message_tdlib_answers_404_for_is_not_found() {
+        let missing = TdLibError::Request {
+            code: 404,
+            message: "Not Found".to_owned(),
+        };
+
+        assert_eq!(
+            located_message(&CachedOnly(TdLibCache::new()), Err(missing)),
+            Err(LocateMessageError::NotFound)
+        );
+    }
+
+    #[test]
+    fn a_message_that_cannot_be_read_is_unavailable() {
+        assert_eq!(
+            located_message(&CachedOnly(TdLibCache::new()), Err(unknown())),
+            Err(LocateMessageError::Unavailable)
+        );
+    }
+
+    #[test]
+    fn a_located_message_of_a_chat_unknown_to_tdlib_is_unavailable() {
+        assert_eq!(
+            located_message(&CachedOnly(TdLibCache::new()), Ok(message_in(9, 100))),
+            Err(LocateMessageError::Unavailable)
+        );
     }
 
     #[test]

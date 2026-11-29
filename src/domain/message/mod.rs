@@ -57,6 +57,13 @@ impl MessageMedia {
     }
 }
 
+/// Where a message lies: its chat and its id there.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct MessageLocation {
+    pub chat_id: i64,
+    pub message_id: i64,
+}
+
 /// Information about the message being replied to.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ReplyInfo {
@@ -66,11 +73,16 @@ pub struct ReplyInfo {
     pub text: String,
     /// Whether the replied-to message was sent by the current user.
     pub is_outgoing: bool,
+    /// The replied-to message; `None` when Telegram does not say where it is.
+    pub target: Option<MessageLocation>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ForwardInfo {
     pub sender_name: String,
+    /// The message this one was forwarded from; `None` when Telegram names
+    /// only its author.
+    pub origin: Option<MessageLocation>,
 }
 
 /// Who sent a message into a chat.

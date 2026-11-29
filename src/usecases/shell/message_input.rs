@@ -91,6 +91,10 @@ fn try_send_message<D: TaskDispatcher>(ctx: &mut ShellCtx<'_, D>) {
             sender_name: r.sender_name.clone(),
             is_outgoing: r.sender_name == "You",
             text: r.text.clone(),
+            target: Some(crate::domain::message::MessageLocation {
+                chat_id,
+                message_id: r.message_id,
+            }),
         });
 
     // Optimistically clear the input and show the message immediately

@@ -12,6 +12,7 @@ mod forum;
 mod global_search;
 mod help_popup;
 mod info_picker;
+mod jump_to_reply_or_forward;
 mod layout;
 mod lifecycle;
 mod links;

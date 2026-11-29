@@ -94,6 +94,7 @@ fn help_groups_for_messages() {
                     "scroll_to_next_message",
                     "scroll_to_previous_message",
                     "scroll_to_last_message",
+                    "jump_to_reply_or_forward",
                     "back_to_chat_list",
                 ]
             ),

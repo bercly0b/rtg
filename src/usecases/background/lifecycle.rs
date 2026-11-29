@@ -1,6 +1,6 @@
 use std::sync::{mpsc::Sender, Arc};
 
-use crate::domain::chat_folder::ChatListKind;
+use crate::domain::{chat_folder::ChatListKind, message::MessageLocation};
 use crate::usecases::{
     chat_lifecycle::{
         ChatLifecycle, ChatListMover, ChatReadMarker, FileDownloader, MessageDeleter,
@@ -8,6 +8,7 @@ use crate::usecases::{
     chat_subtitle::{ChatInfoQuery, ChatSubtitleError, ChatSubtitleQuery, ChatSubtitleSource},
     list_chats::{list_chats, ListChatsQuery, ListChatsSource},
     list_forum_topics::{list_forum_topics, ForumTopicsSource, ListForumTopicsQuery},
+    locate_message::{LocateMessageError, MessageLocator},
     message_info::{MessageInfoQuery, MessageInfoSource},
     message_reactions::{AddReactionQuery, AvailableReactionsQuery, ReactionSource},
     resolve_mention::MentionSource,
@@ -20,6 +21,8 @@ use super::{
 
 /// Error code of a chat info lookup by a username nobody holds.
 pub const CHAT_INFO_NOT_FOUND: &str = "CHAT_INFO_NOT_FOUND";
+/// Error code of a lookup of a message that does not exist.
+pub const MESSAGE_NOT_FOUND: &str = "MESSAGE_NOT_FOUND";
 
 pub(super) fn dispatch_chat_list<C: ListChatsSource + Send + Sync + 'static>(
     source: &Arc<C>,
@@ -387,6 +390,38 @@ pub(super) fn dispatch_resolve_mention<C: MentionSource + Send + Sync + 'static>
         tracing::error!(error = %error, "failed to spawn mention background thread");
         let _ = tx_fallback.send(BackgroundTaskResult::MentionResolved {
             username: username_fallback,
+            result: Err(BackgroundError::new("THREAD_SPAWN_FAILED")),
+        });
+    }
+}
+
+pub(super) fn dispatch_locate_message<C: MessageLocator + Send + Sync + 'static>(
+    source: &Arc<C>,
+    tx: &Sender<BackgroundTaskResult>,
+    location: MessageLocation,
+) {
+    let source = Arc::clone(source);
+    let tx = tx.clone();
+    let tx_fallback = tx.clone();
+
+    let spawn_result = std::thread::Builder::new()
+        .name("rtg-bg-locate-message".into())
+        .spawn(move || {
+            tracing::debug!("background: locating a message");
+            let result = source.locate_message(location).map_err(|error| {
+                BackgroundError::new(match error {
+                    LocateMessageError::NotFound => MESSAGE_NOT_FOUND,
+                    LocateMessageError::Unavailable => "MESSAGE_UNAVAILABLE",
+                })
+            });
+
+            let _ = tx.send(BackgroundTaskResult::MessageLocated { location, result });
+        });
+
+    if let Err(error) = spawn_result {
+        tracing::error!(error = %error, "failed to spawn message lookup background thread");
+        let _ = tx_fallback.send(BackgroundTaskResult::MessageLocated {
+            location,
             result: Err(BackgroundError::new("THREAD_SPAWN_FAILED")),
         });
     }

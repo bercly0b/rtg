@@ -10,8 +10,9 @@ latest ones; the message it lands on is the jump target (see "Messages" in
   found message, in its chat or in its forum topic (see
   [global-search.md](global-search.md)).
 
-A jump to the message a reply answers and to the original of a forwarded
-message is RTG-83.
+- **`gd` in the messages panel** (`jump_to_reply_or_forward`): on a reply,
+  jumps to the message it answers; on a forwarded message, to its original.
+  See [To a replied or forwarded message](#to-a-replied-or-forwarded-message).
 
 ## What the panel shows
 
@@ -25,6 +26,37 @@ message is RTG-83.
 - **A target that is gone** (deleted, or not in the chat any more): the chat
   opens on its latest messages and a "Message not found" notification is
   shown. A load that fails shows the usual error state.
+
+## To a replied or forwarded message
+
+`gd` takes the jump target from the selected message:
+
+- **A reply** leads to the message it answers, in the same chat (and topic)
+  or in another chat. A message that is both a reply and a forward is treated
+  as a reply.
+- **A forwarded message** leads to its original in the chat it comes from.
+  Telegram names the original only for a post of a channel. For a message
+  forwarded from a user, a group or a hidden sender only the author is known,
+  unless the chat is one where Telegram also keeps the message it was
+  forwarded from (Saved Messages, for one): then the jump leads there.
+
+A target loaded in the open chat takes the selection at once. Any other
+target is looked up first, and only a target that exists is jumped to: its
+chat opens on it the way global search opens a found message. There is no way
+back to the message the jump started from: `G` returns to the latest messages
+of the chat, `h` to the chat list.
+
+When the jump cannot happen, the selection stays where it is and a
+notification says why:
+
+| Case | Notification |
+| --- | --- |
+| The message is neither a reply nor a forwarded message | "Not a reply or a forwarded message" |
+| The target was deleted or is not in its chat | "Message not found" |
+| Telegram does not name the target, or the user cannot see it or its chat (a forward from a user, a private channel) | "Message unavailable" |
+
+An answer to the lookup is dropped when the user has left the chat or the
+topic meanwhile, or has asked for another jump.
 
 ## History around the target
 
@@ -94,6 +126,15 @@ it is in the window.
 - `getChatHistory` does not fail for a message that is not in the chat: it
   returns its neighbours. A jump target is gone when it is absent from the
   window loaded around it.
+- The target of `gd` comes with the message: `MessageReplyToMessage.chat_id`
+  and `message_id` for a reply; for a forward `MessageOriginChannel.chat_id`
+  and `message_id`, otherwise `MessageForwardInfo.source`. TDLib reports an
+  unknown chat or message as a zero id.
+- The target is looked up with `getMessage`, which asks the server when TDLib
+  does not hold the message, and described with its chat and forum topic
+  (`Message.topic_id`). `getMessage` answers 404 for a message that does not
+  exist; any other error, and a chat TDLib does not know, count as a message
+  the user cannot see.
 - A page carries the message it was asked from. It is joined to the loaded
   history only when that message is still its oldest (or newest) one, so a
   page asked before a jump never lands in the history loaded by the jump.

@@ -121,6 +121,7 @@ In an open chat:
 | --- | --- |
 | `j` / `k` | Next / previous message |
 | `G` | Last message |
+| `gd` | Jump to replied or forwarded message |
 | `h` / `Esc` | Back to the chat list |
 | `i` | Write a message |
 | `r` | Reply to the message |

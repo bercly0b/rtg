@@ -2,7 +2,7 @@ use tdlib_rs::enums::{MessageContent, MessageSender, MessageSendingState};
 use tdlib_rs::types::Message as TdMessage;
 
 use crate::domain::message::{
-    self as domain, ForwardInfo, Message, MessageMedia, MessageStatus, ReplyInfo,
+    self as domain, ForwardInfo, Message, MessageLocation, MessageMedia, MessageStatus, ReplyInfo,
 };
 
 use super::file_info::{extract_call_info, extract_file_info};
@@ -196,6 +196,7 @@ pub fn extract_reply_info(
         sender_name,
         text,
         is_outgoing,
+        target: known_location(info.chat_id, info.message_id),
     })
 }
 
@@ -220,7 +221,31 @@ pub fn extract_forward_info(
         }
     };
 
-    Some(ForwardInfo { sender_name })
+    // The original is known for a channel post only. Otherwise TDLib may
+    // name the message this one was forwarded from last, which it does in
+    // Saved Messages, the Replies chat and discussion groups.
+    let origin = match &fwd.origin {
+        MessageOrigin::Channel(ch) => known_location(ch.chat_id, ch.message_id),
+        _ => None,
+    }
+    .or_else(|| {
+        fwd.source
+            .as_ref()
+            .and_then(|source| known_location(source.chat_id, source.message_id))
+    });
+
+    Some(ForwardInfo {
+        sender_name,
+        origin,
+    })
+}
+
+/// TDLib reports an unknown chat or message as a zero id.
+fn known_location(chat_id: i64, message_id: i64) -> Option<MessageLocation> {
+    (chat_id != 0 && message_id != 0).then_some(MessageLocation {
+        chat_id,
+        message_id,
+    })
 }
 
 /// Extracts the media type from a TDLib MessageContent.

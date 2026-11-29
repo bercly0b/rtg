@@ -1,6 +1,6 @@
 use tdlib_rs::enums::MessageContent;
 
-use crate::domain::message::{MessageMedia, MessageStatus};
+use crate::domain::message::{MessageLocation, MessageMedia, MessageStatus};
 use crate::telegram::tdlib_mappers::{
     extract_forward_info, extract_message_media, extract_message_text, extract_reply_info,
     map_tdlib_message_to_domain,
@@ -819,4 +819,116 @@ fn sender_is_the_user_or_the_chat_tdlib_names() {
 
     assert_eq!(map(&from_user).sender, Some(MessageSender::User(1)));
     assert_eq!(map(&from_chat).sender, Some(MessageSender::Chat(-100)));
+}
+
+// ── where a reply and a forward point ──
+
+fn forwarded_message(
+    origin: tdlib_rs::enums::MessageOrigin,
+    source: Option<tdlib_rs::types::ForwardSource>,
+) -> tdlib_rs::types::Message {
+    let mut td_msg = make_test_message(1, "Hello", false);
+    td_msg.forward_info = Some(tdlib_rs::types::MessageForwardInfo {
+        origin,
+        date: 0,
+        source,
+        public_service_announcement_type: String::new(),
+    });
+    td_msg
+}
+
+fn forward_source(chat_id: i64, message_id: i64) -> Option<tdlib_rs::types::ForwardSource> {
+    Some(tdlib_rs::types::ForwardSource {
+        chat_id,
+        message_id,
+        ..Default::default()
+    })
+}
+
+fn channel_origin(chat_id: i64, message_id: i64) -> tdlib_rs::enums::MessageOrigin {
+    tdlib_rs::enums::MessageOrigin::Channel(tdlib_rs::types::MessageOriginChannel {
+        chat_id,
+        message_id,
+        author_signature: String::new(),
+    })
+}
+
+fn hidden_user_origin() -> tdlib_rs::enums::MessageOrigin {
+    tdlib_rs::enums::MessageOrigin::HiddenUser(tdlib_rs::types::MessageOriginHiddenUser {
+        sender_name: "Hidden".to_owned(),
+    })
+}
+
+fn location(chat_id: i64, message_id: i64) -> Option<MessageLocation> {
+    Some(MessageLocation {
+        chat_id,
+        message_id,
+    })
+}
+
+#[test]
+fn a_reply_points_at_the_message_it_answers() {
+    let td_msg = make_reply_message(None, None, None);
+
+    let reply = extract_reply_info(&td_msg, |_| None, |_| None, None).unwrap();
+
+    assert_eq!(reply.target, location(100, 1));
+}
+
+#[test]
+fn a_reply_to_a_message_in_an_unknown_chat_points_nowhere() {
+    let mut td_msg = make_reply_message(user_origin(42), text_content("Hi"), None);
+    if let Some(tdlib_rs::enums::MessageReplyTo::Message(info)) = td_msg.reply_to.as_mut() {
+        info.chat_id = 0;
+        info.message_id = 0;
+    }
+
+    let reply = extract_reply_info(&td_msg, |_| None, |_| None, None).unwrap();
+
+    assert_eq!(reply.target, None);
+}
+
+#[test]
+fn a_forwarded_channel_post_points_at_the_post() {
+    let td_msg = forwarded_message(channel_origin(999, 5), None);
+
+    let forward = extract_forward_info(&td_msg, |_| None, |_| None).unwrap();
+
+    assert_eq!(forward.origin, location(999, 5));
+}
+
+#[test]
+fn a_forward_from_a_user_points_nowhere() {
+    let td_msg = forwarded_message(hidden_user_origin(), None);
+
+    let forward = extract_forward_info(&td_msg, |_| None, |_| None).unwrap();
+
+    assert_eq!(forward.origin, None);
+}
+
+#[test]
+fn a_forward_from_a_user_points_at_the_source_tdlib_names() {
+    let td_msg = forwarded_message(hidden_user_origin(), forward_source(77, 9));
+
+    let forward = extract_forward_info(&td_msg, |_| None, |_| None).unwrap();
+
+    assert_eq!(forward.origin, location(77, 9));
+}
+
+#[test]
+fn an_unknown_forward_source_points_nowhere() {
+    let td_msg = forwarded_message(hidden_user_origin(), forward_source(0, 0));
+
+    let forward = extract_forward_info(&td_msg, |_| None, |_| None).unwrap();
+
+    assert_eq!(forward.origin, None);
+}
+
+#[test]
+fn a_forwarded_channel_post_points_at_the_post_rather_than_at_its_source() {
+    let td_msg = forwarded_message(channel_origin(999, 5), forward_source(77, 9));
+
+    let forward = extract_forward_info(&td_msg, |_| None, |_| None).unwrap();
+
+    assert_eq!(forward.origin, location(999, 5));
 }
