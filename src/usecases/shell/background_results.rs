@@ -47,6 +47,14 @@ pub(super) fn handle_background_result<D: TaskDispatcher>(
                 result,
             )
         }
+        BackgroundTaskResult::MessageLocated { location, result } => {
+            message_jump::handle_message_located(
+                &mut ctx.shell,
+                ctx.open_chat_sync,
+                location,
+                result,
+            )
+        }
         BackgroundTaskResult::ForumTopicsLoaded { chat_id, result } => {
             let Some(forum_list) = ctx.shell.state.forum_topic_list_mut() else {
                 tracing::debug!(

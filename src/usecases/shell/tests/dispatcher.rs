@@ -43,6 +43,7 @@ pub(super) struct RecordingDispatcher {
     dispatched_add_reactions: RefCell<Vec<(i64, i64, String)>>,
     dispatched_remove_reactions: RefCell<Vec<(i64, i64, String)>>,
     dispatched_mentions: RefCell<Vec<String>>,
+    dispatched_message_lookups: RefCell<Vec<crate::domain::message::MessageLocation>>,
     dispatched_chat_searches: RefCell<Vec<ChatScopeRecord>>,
     dispatched_message_searches: RefCell<Vec<(String, String)>>,
     dispatched_self_updates: RefCell<usize>,
@@ -78,6 +79,7 @@ impl RecordingDispatcher {
             dispatched_add_reactions: RefCell::new(Vec::new()),
             dispatched_remove_reactions: RefCell::new(Vec::new()),
             dispatched_mentions: RefCell::new(Vec::new()),
+            dispatched_message_lookups: RefCell::new(Vec::new()),
             dispatched_chat_searches: RefCell::new(Vec::new()),
             dispatched_message_searches: RefCell::new(Vec::new()),
             dispatched_self_updates: RefCell::new(0),
@@ -295,6 +297,12 @@ impl RecordingDispatcher {
         self.dispatched_mentions.borrow().clone()
     }
 
+    pub(super) fn dispatched_message_lookups(
+        &self,
+    ) -> Vec<crate::domain::message::MessageLocation> {
+        self.dispatched_message_lookups.borrow().clone()
+    }
+
     pub(super) fn dispatched_chat_searches(&self) -> Vec<ChatScopeRecord> {
         self.dispatched_chat_searches.borrow().clone()
     }
@@ -485,6 +493,10 @@ impl TaskDispatcher for RecordingDispatcher {
 
     fn dispatch_resolve_mention(&self, username: String) {
         self.dispatched_mentions.borrow_mut().push(username);
+    }
+
+    fn dispatch_locate_message(&self, location: crate::domain::message::MessageLocation) {
+        self.dispatched_message_lookups.borrow_mut().push(location);
     }
 
     fn dispatch_search_chats(

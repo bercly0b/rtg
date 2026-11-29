@@ -15,6 +15,7 @@ use crate::{
         list_chats::{ListChatsSource, ListChatsSourceError},
         list_forum_topics::{ForumTopicsSource, ListForumTopicsSourceError},
         load_messages::{CachedMessagesSource, HistoryPart, MessagesSource, MessagesSourceError},
+        locate_message::{LocateMessageError, MessageLocator},
         logout::LogoutSession,
         message_info::{MessageInfoError, MessageInfoQuery, MessageInfoSource},
         message_reactions::{
@@ -89,6 +90,18 @@ impl GlobalSearchSource for TelegramAdapter {
         match self.tdlib_backend.as_ref() {
             Some(backend) => backend.search_messages(query, offset),
             None => Err(GlobalSearchError::Unavailable),
+        }
+    }
+}
+
+impl MessageLocator for TelegramAdapter {
+    fn locate_message(
+        &self,
+        location: crate::domain::message::MessageLocation,
+    ) -> Result<crate::domain::global_search_state::FoundMessage, LocateMessageError> {
+        match self.tdlib_backend.as_ref() {
+            Some(backend) => backend.locate_message(location),
+            None => Err(LocateMessageError::Unavailable),
         }
     }
 }

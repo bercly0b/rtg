@@ -157,9 +157,23 @@ fn gg_sequence_resolved_in_chat_list() {
 #[test]
 fn gg_sequence_not_in_messages() {
     let mut km = Keymap::default();
+    km.resolve("g", false, KeyContext::Messages);
     assert_eq!(
         km.resolve("g", false, KeyContext::Messages),
         ResolveResult::Unmatched
+    );
+}
+
+#[test]
+fn gd_jumps_to_the_replied_or_forwarded_message() {
+    let mut km = Keymap::default();
+    assert_eq!(
+        km.resolve("g", false, KeyContext::Messages),
+        ResolveResult::Pending
+    );
+    assert_eq!(
+        km.resolve("d", false, KeyContext::Messages),
+        ResolveResult::Action(Action::JumpToReplyOrForward)
     );
 }
 

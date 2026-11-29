@@ -157,6 +157,7 @@ fn grouped_message_with_reply_shows_reply_line() {
                 sender_name: "Bob".to_owned(),
                 text: "Original text".to_owned(),
                 is_outgoing: false,
+                target: None,
             }),
             forward_info: None,
             reaction_count: 0,

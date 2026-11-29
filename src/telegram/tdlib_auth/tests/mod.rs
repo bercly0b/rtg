@@ -213,6 +213,7 @@ mod reply_enrichment {
             sender_name: String::new(),
             text: String::new(),
             is_outgoing: false,
+            target: None,
         }
     }
 
@@ -286,6 +287,7 @@ mod reply_enrichment {
             sender_name: "Bob".to_owned(),
             text: "from another chat".to_owned(),
             is_outgoing: false,
+            target: None,
         };
         let mut messages = vec![domain_message(2, "reply body", Some(prefilled))];
 

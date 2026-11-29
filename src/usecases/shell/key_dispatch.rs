@@ -151,6 +151,9 @@ pub(super) fn dispatch_messages_action<D: TaskDispatcher>(
                 message_jump::reload_latest_messages(&mut ctx.shell, ctx.open_chat_sync);
             }
         }
+        Action::JumpToReplyOrForward => {
+            message_jump::jump_to_reply_or_forward(&mut ctx.shell, ctx.open_chat_sync);
+        }
         Action::BackToChatList => {
             // A topic-open state implies an active forum_topic_list panel —
             // they're installed and dropped together. If a topic is open, `h`

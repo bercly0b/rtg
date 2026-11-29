@@ -41,6 +41,7 @@ pub enum Action {
     DownloadFile,
     SaveFile,
     ScrollToLastMessage,
+    JumpToReplyOrForward,
     // Global
     Quit,
     ShowHelp,
@@ -85,6 +86,7 @@ impl Action {
             Self::DownloadFile => "download_file",
             Self::SaveFile => "save_file_to_downloads",
             Self::ScrollToLastMessage => "scroll_to_last_message",
+            Self::JumpToReplyOrForward => "jump_to_reply_or_forward",
             Self::Quit => "quit",
             Self::ShowHelp => "show_help",
             Self::ToggleLayout => "toggle_layout",
@@ -128,6 +130,7 @@ impl Action {
             "download_file" => Some(Self::DownloadFile),
             "save_file_to_downloads" => Some(Self::SaveFile),
             "scroll_to_last_message" => Some(Self::ScrollToLastMessage),
+            "jump_to_reply_or_forward" => Some(Self::JumpToReplyOrForward),
             "quit" => Some(Self::Quit),
             "show_help" => Some(Self::ShowHelp),
             "toggle_layout" => Some(Self::ToggleLayout),
@@ -448,6 +451,7 @@ const HOTKEY_GROUPS: &[(&str, &[Action])] = &[
             Action::ScrollNextMessage,
             Action::ScrollPreviousMessage,
             Action::ScrollToLastMessage,
+            Action::JumpToReplyOrForward,
             Action::BackToChatList,
             Action::SelectNextTopic,
             Action::SelectPreviousTopic,
@@ -610,6 +614,11 @@ fn default_bindings() -> Vec<KeyBinding> {
         KeyBinding {
             pattern: KeyPattern::single("G"),
             action: Action::ScrollToLastMessage,
+            context: KeyContext::Messages,
+        },
+        KeyBinding {
+            pattern: KeyPattern::sequence(vec!["g", "d"]),
+            action: Action::JumpToReplyOrForward,
             context: KeyContext::Messages,
         },
         KeyBinding {

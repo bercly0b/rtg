@@ -81,6 +81,7 @@ fn msg_with_reply(
             sender_name: reply_sender.to_owned(),
             text: reply_text.to_owned(),
             is_outgoing: false,
+            target: None,
         }),
         forward_info: None,
         reaction_count: 0,
@@ -111,6 +112,7 @@ fn msg_with_forward(
         reply_to: None,
         forward_info: Some(ForwardInfo {
             sender_name: forward_sender.to_owned(),
+            origin: None,
         }),
         reaction_count: 0,
         links: Vec::new(),
