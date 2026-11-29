@@ -102,6 +102,14 @@ _Avoid_: Telegram search, API search, full search
 Whoever sent a message into a chat: a user, or a chat itself — a channel for its posts, a group for an anonymous admin.
 _Avoid_: author
 
+**Message jump**:
+Opening the messages panel on a given message instead of on the latest ones.
+_Avoid_: go to message, scroll to message, open at message
+
+**Jump target**:
+The message a message jump lands on.
+_Avoid_: anchor, focused message, highlighted message
+
 **Mention**:
 An `@username` in the text of a message that points at a user, a bot, a group or a channel.
 _Avoid_: username link, tag, handle
