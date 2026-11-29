@@ -128,10 +128,16 @@ impl<'a> StatefulWidget for ChatMessageList<'a> {
 
         let viewport_height = inner.height as usize;
 
-        let mut scroll = if state.offset.is_bottom_sentinel() {
-            offset::compute_bottom_aligned_offset(&self.items, viewport_height)
-        } else {
-            state.offset
+        let mut scroll = match state.selected {
+            Some(selected) if state.offset.is_center_sentinel() => {
+                offset::compute_centered_offset(&self.items, selected, viewport_height)
+            }
+            // Without a selected item there is nothing to centre; the caller
+            // keeps the sentinel until there is one.
+            _ if state.offset.is_bottom_sentinel() || state.offset.is_center_sentinel() => {
+                offset::compute_bottom_aligned_offset(&self.items, viewport_height)
+            }
+            _ => state.offset,
         };
 
         if let Some(selected) = state.selected {

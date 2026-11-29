@@ -112,7 +112,8 @@ fn send_attachment<D: TaskDispatcher>(ctx: &mut ShellCtx<'_, D>, entry: FileEntr
     });
 
     ctx.state.message_input_mut().clear();
-    let pending_id = ctx.state.open_chat_mut().add_pending_message(
+    let pending_id = super::message_jump::add_pending_message(
+        ctx,
         caption.clone(),
         kind.media(),
         pending_reply_info,

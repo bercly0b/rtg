@@ -132,7 +132,8 @@ pub(super) fn send_voice_recording<D: TaskDispatcher>(
     }
 
     // Optimistically show the voice message immediately
-    let pending_id = ctx.state.open_chat_mut().add_pending_message(
+    let pending_id = super::message_jump::add_pending_message(
+        ctx,
         String::new(),
         crate::domain::message::MessageMedia::Voice,
         None,

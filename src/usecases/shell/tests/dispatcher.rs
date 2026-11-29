@@ -21,6 +21,8 @@ pub(super) struct RecordingDispatcher {
     dispatched_chat_lists: RefCell<Vec<ChatListKind>>,
     dispatched_messages: RefCell<Vec<(i64, Option<i32>)>>,
     dispatched_older_messages: RefCell<Vec<(i64, Option<i32>, i64)>>,
+    dispatched_newer_messages: RefCell<Vec<(i64, Option<i32>, i64)>>,
+    dispatched_messages_around: RefCell<Vec<(i64, Option<i32>, i64)>>,
     dispatched_sends: RefCell<Vec<SendRecord>>,
     dispatched_open_chats: RefCell<Vec<i64>>,
     dispatched_close_chats: RefCell<Vec<i64>>,
@@ -54,6 +56,8 @@ impl RecordingDispatcher {
             dispatched_chat_lists: RefCell::new(Vec::new()),
             dispatched_messages: RefCell::new(Vec::new()),
             dispatched_older_messages: RefCell::new(Vec::new()),
+            dispatched_newer_messages: RefCell::new(Vec::new()),
+            dispatched_messages_around: RefCell::new(Vec::new()),
             dispatched_sends: RefCell::new(Vec::new()),
             dispatched_open_chats: RefCell::new(Vec::new()),
             dispatched_close_chats: RefCell::new(Vec::new()),
@@ -105,6 +109,14 @@ impl RecordingDispatcher {
             .borrow()
             .last()
             .map(|(chat_id, _, from)| (*chat_id, *from))
+    }
+
+    pub(super) fn newer_messages_dispatches(&self) -> Vec<(i64, Option<i32>, i64)> {
+        self.dispatched_newer_messages.borrow().clone()
+    }
+
+    pub(super) fn messages_around_dispatches(&self) -> Vec<(i64, Option<i32>, i64)> {
+        self.dispatched_messages_around.borrow().clone()
     }
 
     pub(super) fn last_load_messages(&self) -> Option<(i64, Option<i32>)> {
@@ -329,6 +341,23 @@ impl TaskDispatcher for RecordingDispatcher {
         self.dispatched_older_messages
             .borrow_mut()
             .push((chat_id, topic_id, from_message_id));
+    }
+
+    fn dispatch_load_newer_messages(
+        &self,
+        chat_id: i64,
+        topic_id: Option<i32>,
+        from_message_id: i64,
+    ) {
+        self.dispatched_newer_messages
+            .borrow_mut()
+            .push((chat_id, topic_id, from_message_id));
+    }
+
+    fn dispatch_load_messages_around(&self, chat_id: i64, topic_id: Option<i32>, message_id: i64) {
+        self.dispatched_messages_around
+            .borrow_mut()
+            .push((chat_id, topic_id, message_id));
     }
 
     fn dispatch_send_message(&self, chat_id: i64, topic_id: Option<i32>, message: OutgoingMessage) {

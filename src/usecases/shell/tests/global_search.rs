@@ -4,7 +4,7 @@ use crate::domain::{
     global_search_state::{ChatScope, FoundChat, FoundMessage, FoundMessagesPage, SearchHit},
 };
 
-fn press(o: &mut TestOrchestrator, key: &str) {
+pub(super) fn press(o: &mut TestOrchestrator, key: &str) {
     o.handle_event(AppEvent::InputKey(KeyInput::new(key, false)))
         .unwrap();
 }
@@ -29,7 +29,7 @@ fn pause_typing(o: &mut TestOrchestrator) {
     o.handle_event(AppEvent::Tick).unwrap();
 }
 
-fn found_chat(chat_id: i64, title: &str) -> FoundChat {
+pub(super) fn found_chat(chat_id: i64, title: &str) -> FoundChat {
     FoundChat {
         chat_id,
         title: title.to_owned(),
@@ -39,7 +39,7 @@ fn found_chat(chat_id: i64, title: &str) -> FoundChat {
     }
 }
 
-fn found_forum(chat_id: i64, title: &str) -> FoundChat {
+pub(super) fn found_forum(chat_id: i64, title: &str) -> FoundChat {
     FoundChat {
         chat_type: ChatType::Group,
         is_forum: true,
@@ -47,7 +47,11 @@ fn found_forum(chat_id: i64, title: &str) -> FoundChat {
     }
 }
 
-fn found_message(chat: FoundChat, message_id: i64, topic_id: Option<i32>) -> FoundMessage {
+pub(super) fn found_message(
+    chat: FoundChat,
+    message_id: i64,
+    topic_id: Option<i32>,
+) -> FoundMessage {
     FoundMessage {
         chat,
         message_id,
@@ -74,7 +78,7 @@ fn chats_found(
     .unwrap();
 }
 
-fn messages_found(
+pub(super) fn messages_found(
     o: &mut TestOrchestrator,
     query: &str,
     offset: &str,
@@ -90,7 +94,7 @@ fn messages_found(
     .unwrap();
 }
 
-fn page(messages: Vec<FoundMessage>, next_offset: Option<&str>) -> FoundMessagesPage {
+pub(super) fn page(messages: Vec<FoundMessage>, next_offset: Option<&str>) -> FoundMessagesPage {
     FoundMessagesPage {
         messages,
         next_offset: next_offset.map(str::to_owned),
@@ -98,7 +102,7 @@ fn page(messages: Vec<FoundMessage>, next_offset: Option<&str>) -> FoundMessages
 }
 
 /// The chat list holds chats 1 and 2, and global search is open on `query`.
-fn searching(query: &str) -> TestOrchestrator {
+pub(super) fn searching(query: &str) -> TestOrchestrator {
     let mut o = orchestrator_with_chats(vec![chat(1, "Alice"), chat(2, "Bob")]);
     press(&mut o, "s");
     type_query(&mut o, query);
@@ -444,7 +448,7 @@ fn enter_on_a_forum_opens_its_topic_list() {
 }
 
 #[test]
-fn enter_on_a_message_opens_its_chat_at_the_latest_messages() {
+fn enter_on_a_message_opens_its_chat_on_that_message() {
     let mut o = searching("hi");
     messages_found(
         &mut o,
@@ -461,7 +465,10 @@ fn enter_on_a_message_opens_its_chat_at_the_latest_messages() {
     assert!(o.state().global_search().is_none());
     assert_eq!(o.state().open_chat().chat_id(), Some(2));
     assert_eq!(o.state().open_chat().topic_id(), None);
-    assert_eq!(o.dispatcher.last_load_messages(), Some((2, None)));
+    assert_eq!(
+        o.dispatcher.messages_around_dispatches(),
+        vec![(2, None, 100)]
+    );
 }
 
 #[test]
@@ -482,7 +489,10 @@ fn enter_on_a_message_of_a_forum_topic_opens_that_topic_at_once() {
     assert_eq!(o.state().open_chat().chat_id(), Some(60));
     assert_eq!(o.state().open_chat().topic_id(), Some(5));
     assert_eq!(o.state().active_pane(), ActivePane::Messages);
-    assert_eq!(o.dispatcher.last_load_messages(), Some((60, Some(5))));
+    assert_eq!(
+        o.dispatcher.messages_around_dispatches(),
+        vec![(60, Some(5), 100)]
+    );
     assert_eq!(o.dispatcher.last_forum_topics_chat_id(), Some(60));
 }
 

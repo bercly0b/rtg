@@ -19,6 +19,7 @@ mod message_actions;
 mod message_cache;
 mod message_info;
 mod message_input;
+mod message_jump;
 mod message_pagination;
 mod playback;
 mod reaction_picker;

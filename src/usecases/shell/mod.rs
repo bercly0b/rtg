@@ -13,6 +13,7 @@ mod key_dispatch;
 mod links;
 mod message_actions;
 mod message_input;
+mod message_jump;
 mod popups;
 mod self_update;
 mod voice;

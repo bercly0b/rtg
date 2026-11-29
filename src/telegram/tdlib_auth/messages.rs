@@ -3,7 +3,7 @@ use std::collections::HashMap;
 use crate::domain::attachment::{MediaMetadata, OutgoingAttachment};
 use crate::domain::message::Message;
 use crate::usecases::edit_message::EditMessageSourceError;
-use crate::usecases::load_messages::MessagesSourceError;
+use crate::usecases::load_messages::{HistoryPart, MessagesSourceError};
 use crate::usecases::send_attachment::SendAttachmentError;
 use crate::usecases::send_message::SendMessageSourceError;
 
@@ -84,22 +84,44 @@ impl TdLibAuthBackend {
         Ok(messages)
     }
 
-    /// Lists messages from a chat or, when `topic_id` is `Some`, from a
-    /// specific forum topic inside the chat.
+    /// Lists one part of the history of a chat or, when `topic_id` is
+    /// `Some`, of a specific forum topic inside the chat.
     ///
     /// Returns messages in chronological order (oldest first).
     ///
     /// **Note:** The caller is responsible for the TDLib `openChat`/`closeChat`
-    /// lifecycle. This method only fetches messages via paginated
-    /// `getChatHistory` / `getForumTopicHistory` calls.
+    /// lifecycle. This method only fetches messages via `getChatHistory` /
+    /// `getForumTopicHistory` calls: paginated for the latest and older
+    /// messages, a single call with a negative `offset` for the parts that
+    /// reach above a message.
     pub fn list_messages(
         &self,
         chat_id: i64,
         topic_id: Option<i32>,
         limit: usize,
-        from_message_id: i64,
+        part: HistoryPart,
     ) -> Result<Vec<Message>, MessagesSourceError> {
-        self.fetch_messages_paginated(chat_id, topic_id, limit, from_message_id)
+        use crate::telegram::message_pagination::{around_window, newer_window};
+
+        let td_messages = match part {
+            HistoryPart::Latest => self.fetch_history_paginated(chat_id, topic_id, limit, 0)?,
+            HistoryPart::OlderThan(from_message_id) => {
+                self.fetch_history_paginated(chat_id, topic_id, limit, from_message_id)?
+            }
+            HistoryPart::NewerThan(from_message_id) => {
+                let (offset, limit) = newer_window(limit);
+                let mut page =
+                    self.fetch_history_page(chat_id, topic_id, from_message_id, offset, limit)?;
+                page.retain(|message| message.id > from_message_id);
+                page
+            }
+            HistoryPart::Around(message_id) => {
+                let (offset, limit) = around_window(limit);
+                self.fetch_history_page(chat_id, topic_id, message_id, offset, limit)?
+            }
+        };
+
+        Ok(self.map_history_to_domain(&td_messages))
     }
 
     /// Informs TDLib that the user has opened a chat.
@@ -146,39 +168,23 @@ impl TdLibAuthBackend {
     }
 
     /// Fetches up to `limit` messages using paginated `getChatHistory` or
-    /// `getForumTopicHistory` calls (depending on `topic_id`).
-    fn fetch_messages_paginated(
+    /// `getForumTopicHistory` calls (depending on `topic_id`), newest first.
+    fn fetch_history_paginated(
         &self,
         chat_id: i64,
         topic_id: Option<i32>,
         limit: usize,
         from_message_id: i64,
-    ) -> Result<Vec<Message>, MessagesSourceError> {
+    ) -> Result<Vec<tdlib_rs::types::Message>, MessagesSourceError> {
         use crate::telegram::message_pagination::{fetch_paginated, PageResult};
 
         let td_messages = fetch_paginated(
             limit,
             from_message_id,
             |from_message_id, page_limit| {
-                let batch = match topic_id {
-                    Some(tid) => self
-                        .client
-                        .get_forum_topic_history(chat_id, tid, from_message_id, 0, page_limit)
-                        .map_err(map_messages_error)?,
-                    None => self
-                        .client
-                        .get_chat_history(chat_id, from_message_id, 0, page_limit)
-                        .map_err(map_messages_error)?,
-                };
-
-                tracing::debug!(
-                    chat_id,
-                    topic_id = ?topic_id,
-                    batch_len = batch.len(),
-                    "message history page fetched"
-                );
-
-                Ok(PageResult { messages: batch })
+                let messages =
+                    self.fetch_history_page(chat_id, topic_id, from_message_id, 0, page_limit)?;
+                Ok(PageResult { messages })
             },
             |msg| msg.id,
         )?;
@@ -189,7 +195,44 @@ impl TdLibAuthBackend {
             "message pagination complete"
         );
 
-        // Convert to domain messages (accumulated is newest-first)
+        Ok(td_messages)
+    }
+
+    /// One `getChatHistory` or `getForumTopicHistory` call (depending on
+    /// `topic_id`); messages come newest first.
+    fn fetch_history_page(
+        &self,
+        chat_id: i64,
+        topic_id: Option<i32>,
+        from_message_id: i64,
+        offset: i32,
+        limit: i32,
+    ) -> Result<Vec<tdlib_rs::types::Message>, MessagesSourceError> {
+        let batch = match topic_id {
+            Some(tid) => self
+                .client
+                .get_forum_topic_history(chat_id, tid, from_message_id, offset, limit)
+                .map_err(map_messages_error)?,
+            None => self
+                .client
+                .get_chat_history(chat_id, from_message_id, offset, limit)
+                .map_err(map_messages_error)?,
+        };
+
+        tracing::debug!(
+            chat_id,
+            topic_id = ?topic_id,
+            offset,
+            batch_len = batch.len(),
+            "message history page fetched"
+        );
+
+        Ok(batch)
+    }
+
+    /// Maps messages that TDLib returned newest first to domain messages in
+    /// chronological order (oldest first), as the UI expects.
+    fn map_history_to_domain(&self, td_messages: &[tdlib_rs::types::Message]) -> Vec<Message> {
         let cache = self.client.cache();
         let resolve_user = |user_id: i64| {
             cache
@@ -213,14 +256,13 @@ impl TdLibAuthBackend {
             })
             .collect();
 
-        enrich_same_chat_reply_info(&td_messages, &mut messages, |chat_id, message_id| {
+        enrich_same_chat_reply_info(td_messages, &mut messages, |chat_id, message_id| {
             self.resolve_external_reply_target(chat_id, message_id)
         });
 
-        // Reverse to get oldest first (UI expects chronological order)
         messages.reverse();
 
-        Ok(messages)
+        messages
     }
 
     /// Sends a text message to a chat or forum topic.

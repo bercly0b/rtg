@@ -32,6 +32,8 @@ pub(super) struct OpenChatSync {
     pub messages_refresh_queued: bool,
     /// Guards against dispatching duplicate older-messages pagination requests.
     pub older_messages_in_flight: bool,
+    /// Guards against dispatching duplicate newer-messages pagination requests.
+    pub newer_messages_in_flight: bool,
     /// Minimum number of cached messages required to display them immediately.
     /// If the cache holds fewer messages, the UI shows Loading instead of a
     /// sparse preview (eliminates the "1 message flash" artifact).
@@ -61,6 +63,7 @@ impl OpenChatSync {
             messages_refresh_in_flight: false,
             messages_refresh_queued: false,
             older_messages_in_flight: false,
+            newer_messages_in_flight: false,
             min_display_messages: min_display_messages.max(1),
             cache_source,
             pending_mention: None,
@@ -109,10 +112,13 @@ pub(super) fn open_chat<D: TaskDispatcher>(
 
     // If the same chat is already open and Ready, or its load is still in
     // flight, just switch focus — no reload. But always ensure the TDLib
-    // lifecycle is maintained.
+    // lifecycle is maintained. A history left away from the latest messages
+    // by a message jump is not kept: the chat opens on the latest ones.
     let loaded_or_loading = match ctx.state.open_chat().ui_state() {
-        OpenChatUiState::Ready => true,
-        OpenChatUiState::Loading => sync.messages_refresh_in_flight,
+        OpenChatUiState::Ready => ctx.state.open_chat().at_latest(),
+        OpenChatUiState::Loading => {
+            sync.messages_refresh_in_flight && ctx.state.open_chat().pending_jump().is_none()
+        }
         OpenChatUiState::Empty | OpenChatUiState::Error => false,
     };
     if ctx.state.open_chat().chat_id() == Some(chat_id) && loaded_or_loading {
@@ -181,6 +187,46 @@ pub(super) fn open_chat<D: TaskDispatcher>(
     // Dispatch subtitle resolution (user status / member count).
     ctx.dispatcher
         .dispatch_chat_subtitle(ChatSubtitleQuery { chat_id, chat_type });
+}
+
+/// Message jump into a chat that is not a forum: opens it on `message_id`
+/// instead of on its latest messages. A loaded target only takes the
+/// selection; otherwise the history around it is loaded.
+pub(super) fn jump_into_chat<D: TaskDispatcher>(
+    ctx: &mut ShellCtx<'_, D>,
+    sync: &mut OpenChatSync,
+    chat_id: i64,
+    chat_title: String,
+    chat_type: ChatType,
+    message_id: i64,
+) {
+    ctx.state.set_active_pane(ActivePane::Messages);
+    sync.prefetch_in_flight = None;
+
+    if sync.tdlib_opened_chat_id != Some(chat_id) {
+        close_tdlib_chat_if_needed(ctx, sync, chat_id);
+        ctx.dispatcher.dispatch_open_chat(chat_id);
+        sync.tdlib_opened_chat_id = Some(chat_id);
+    }
+
+    let open = ctx.state.open_chat();
+    let same_chat = open.chat_id() == Some(chat_id) && open.topic_id().is_none();
+    if same_chat
+        && open.ui_state() == OpenChatUiState::Ready
+        && ctx.state.open_chat_mut().select_message(message_id)
+    {
+        mark_open_chat_messages_as_read(ctx);
+        return;
+    }
+
+    if !same_chat {
+        ctx.state
+            .open_chat_mut()
+            .set_loading(chat_id, chat_title, chat_type);
+        ctx.dispatcher
+            .dispatch_chat_subtitle(ChatSubtitleQuery { chat_id, chat_type });
+    }
+    super::message_jump::start(ctx, sync, message_id);
 }
 
 /// Starts opening the chat behind the mention of `username`: the lookup may

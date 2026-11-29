@@ -31,7 +31,7 @@ use super::{
     global_search::GlobalSearchSource,
     list_chats::ListChatsSource,
     list_forum_topics::ForumTopicsSource,
-    load_messages::MessagesSource,
+    load_messages::{HistoryPart, MessagesSource},
     message_info::{MessageInfoQuery, MessageInfoSource},
     message_reactions::{AvailableReactionsQuery, ReactionSource},
     resolve_mention::MentionSource,
@@ -66,6 +66,17 @@ pub trait TaskDispatcher {
         topic_id: Option<i32>,
         from_message_id: i64,
     );
+    /// Loads a page of messages newer than `from_message_id`. Results arrive
+    /// as `NewerMessagesLoaded`.
+    fn dispatch_load_newer_messages(
+        &self,
+        chat_id: i64,
+        topic_id: Option<i32>,
+        from_message_id: i64,
+    );
+    /// Loads `message_id` with its neighbours on both sides. Results arrive
+    /// as `MessagesAroundLoaded`.
+    fn dispatch_load_messages_around(&self, chat_id: i64, topic_id: Option<i32>, message_id: i64);
     /// Sends a text message; `MessageSent` echoes `message` back so that a
     /// failed send can be rolled back and retried.
     fn dispatch_send_message(&self, chat_id: i64, topic_id: Option<i32>, message: OutgoingMessage);
@@ -332,11 +343,12 @@ where
     }
 
     fn dispatch_load_messages(&self, chat_id: i64, topic_id: Option<i32>) {
-        messaging::dispatch_load_messages(
+        messaging::dispatch_load_history_part(
             &self.messages_source,
             &self.result_tx,
             chat_id,
             topic_id,
+            HistoryPart::Latest,
         );
     }
 
@@ -346,12 +358,37 @@ where
         topic_id: Option<i32>,
         from_message_id: i64,
     ) {
-        messaging::dispatch_load_older_messages(
+        messaging::dispatch_load_history_part(
             &self.messages_source,
             &self.result_tx,
             chat_id,
             topic_id,
-            from_message_id,
+            HistoryPart::OlderThan(from_message_id),
+        );
+    }
+
+    fn dispatch_load_newer_messages(
+        &self,
+        chat_id: i64,
+        topic_id: Option<i32>,
+        from_message_id: i64,
+    ) {
+        messaging::dispatch_load_history_part(
+            &self.messages_source,
+            &self.result_tx,
+            chat_id,
+            topic_id,
+            HistoryPart::NewerThan(from_message_id),
+        );
+    }
+
+    fn dispatch_load_messages_around(&self, chat_id: i64, topic_id: Option<i32>, message_id: i64) {
+        messaging::dispatch_load_history_part(
+            &self.messages_source,
+            &self.result_tx,
+            chat_id,
+            topic_id,
+            HistoryPart::Around(message_id),
         );
     }
 

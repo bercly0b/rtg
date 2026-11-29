@@ -1,11 +1,37 @@
 use crate::ui::chat_message_list::{
     offset::{
-        absolute_line_start, clamp_offset, compute_bottom_aligned_offset, ensure_selected_visible,
+        absolute_line_start, clamp_offset, compute_bottom_aligned_offset, compute_centered_offset,
+        ensure_selected_visible,
     },
     ChatMessageListItem, ScrollOffset,
 };
 
 use super::make_items;
+
+// ── compute_centered_offset ──
+
+#[test]
+fn centered_puts_the_selected_item_in_the_middle_of_the_viewport() {
+    // 21 one-line items, viewport of 5: item 10 sits on the third row.
+    let items = make_items(&[1; 21]);
+    let offset = compute_centered_offset(&items, 10, 5);
+    assert_eq!(offset, ScrollOffset { item: 8, line: 0 });
+}
+
+#[test]
+fn centered_measures_from_the_middle_of_a_tall_item() {
+    // Item 1 takes lines 4..10, its middle is line 7; viewport of 6 starts at line 4.
+    let items = make_items(&[4, 6, 4]);
+    let offset = compute_centered_offset(&items, 1, 6);
+    assert_eq!(offset, ScrollOffset { item: 1, line: 0 });
+}
+
+#[test]
+fn centered_near_the_top_starts_from_the_first_line() {
+    let items = make_items(&[1; 21]);
+    let offset = compute_centered_offset(&items, 1, 9);
+    assert_eq!(offset, ScrollOffset::ZERO);
+}
 
 // ── compute_bottom_aligned_offset ──
 

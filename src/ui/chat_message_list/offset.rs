@@ -31,6 +31,24 @@ pub(super) fn compute_bottom_aligned_offset(
     ScrollOffset::ZERO
 }
 
+/// Computes the scroll offset that puts the middle of the selected item in
+/// the middle of the viewport. The caller clamps it for a selected item too
+/// close to either end of the list to be centred.
+pub(super) fn compute_centered_offset(
+    items: &[ChatMessageListItem<'_>],
+    selected: usize,
+    viewport_height: usize,
+) -> ScrollOffset {
+    if items.is_empty() || viewport_height == 0 {
+        return ScrollOffset::ZERO;
+    }
+
+    let selected = selected.min(items.len() - 1);
+    let selected_middle = absolute_line_start(items, selected) + items[selected].height() / 2;
+
+    absolute_line_to_offset(items, selected_middle.saturating_sub(viewport_height / 2))
+}
+
 /// Adjusts the offset so that the selected item is fully visible within the viewport,
 /// respecting `scroll_padding` (minimum items above/below the selected item).
 pub(super) fn ensure_selected_visible(

@@ -81,11 +81,11 @@ The selection walks all sections as one list.
   (see [mentions.md](mentions.md)). It may be in no chat list; when the active
   list holds it, the selection moves to it. A forum opens as its topic list.
   The account does not join a public chat by opening it.
-- **On a message**: its chat opens at the latest messages. A message of a
-  forum topic opens that topic at once, not the topic list; `h` then leads to
-  the topic list. The topic is titled with the forum's name until the topic
-  list arrives and names it; a topic outside the loaded topic list keeps the
-  forum's name.
+- **On a message**: a message jump — its chat opens on the found message
+  (see [message-jump.md](message-jump.md)). A message of a forum topic opens
+  that topic at once, not the topic list; `h` then leads to the topic list.
+  The topic is titled with the forum's name until the topic list arrives and
+  names it; a topic outside the loaded topic list keeps the forum's name.
 
 ## TDLib integration
 
@@ -109,10 +109,10 @@ results is its own request, and the requests run side by side:
 - The forum topic of a message comes from `message.topic_id`
   (`messageTopicForum`), and only for a chat that is a forum.
 - A found chat is opened with the regular `openChat` / `getChatHistory` flow.
-  `addRecentlyFoundChat` is not called.
+  A found message is opened on the history around it, see
+  [message-jump.md](message-jump.md). `addRecentlyFoundChat` is not called.
 
 ## Out of scope
 
-Search inside the open chat (`searchChatMessages`, RTG-122). Opening a chat at
-the found message (RTG-123). Recent searches, top chats, joining a found public
-chat, filters by chat type and date.
+Search inside the open chat (`searchChatMessages`, RTG-122). Recent searches,
+top chats, joining a found public chat, filters by chat type and date.

@@ -3,6 +3,19 @@ use crate::domain::message::Message;
 const DEFAULT_MESSAGES_PAGE_SIZE: usize = 50;
 const MAX_MESSAGES_PAGE_SIZE: usize = 200;
 
+/// Which part of a history to load.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum HistoryPart {
+    /// The latest messages.
+    Latest,
+    /// A page of messages older than the given one.
+    OlderThan(i64),
+    /// A page of messages newer than the given one; empty when there are none.
+    NewerThan(i64),
+    /// The given message with its neighbours on both sides.
+    Around(i64),
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LoadMessagesQuery {
     pub chat_id: i64,
@@ -11,7 +24,7 @@ pub struct LoadMessagesQuery {
     /// the regular chat history (TDLib `getChatHistory`).
     pub topic_id: Option<i32>,
     pub limit: usize,
-    pub from_message_id: i64,
+    pub part: HistoryPart,
 }
 
 impl LoadMessagesQuery {
@@ -20,7 +33,7 @@ impl LoadMessagesQuery {
             chat_id,
             topic_id: None,
             limit: DEFAULT_MESSAGES_PAGE_SIZE,
-            from_message_id: 0,
+            part: HistoryPart::Latest,
         }
     }
 
@@ -30,26 +43,18 @@ impl LoadMessagesQuery {
             chat_id,
             topic_id: Some(topic_id),
             limit: DEFAULT_MESSAGES_PAGE_SIZE,
-            from_message_id: 0,
+            part: HistoryPart::Latest,
         }
     }
 
-    pub fn older_than(chat_id: i64, from_message_id: i64) -> Self {
+    /// Builds a query for one part of the history of a chat or, when
+    /// `topic_id` is `Some`, of a forum topic.
+    pub fn part(chat_id: i64, topic_id: Option<i32>, part: HistoryPart) -> Self {
         Self {
             chat_id,
-            topic_id: None,
+            topic_id,
             limit: DEFAULT_MESSAGES_PAGE_SIZE,
-            from_message_id,
-        }
-    }
-
-    /// Like [`older_than`](Self::older_than) but scoped to a forum topic.
-    pub fn older_than_in_topic(chat_id: i64, topic_id: i32, from_message_id: i64) -> Self {
-        Self {
-            chat_id,
-            topic_id: Some(topic_id),
-            limit: DEFAULT_MESSAGES_PAGE_SIZE,
-            from_message_id,
+            part,
         }
     }
 
@@ -75,15 +80,15 @@ pub enum MessagesSourceError {
 }
 
 pub trait MessagesSource {
-    /// Lists messages from a chat or, when `topic_id` is `Some`, from a
-    /// specific forum topic inside that chat. Returns messages in
-    /// chronological order (oldest first).
+    /// Lists one part of the history of a chat or, when `topic_id` is
+    /// `Some`, of a specific forum topic inside that chat. Returns messages
+    /// in chronological order (oldest first).
     fn list_messages(
         &self,
         chat_id: i64,
         topic_id: Option<i32>,
         limit: usize,
-        from_message_id: i64,
+        part: HistoryPart,
     ) -> Result<Vec<Message>, MessagesSourceError>;
 }
 
@@ -96,9 +101,9 @@ where
         chat_id: i64,
         topic_id: Option<i32>,
         limit: usize,
-        from_message_id: i64,
+        part: HistoryPart,
     ) -> Result<Vec<Message>, MessagesSourceError> {
-        (*self).list_messages(chat_id, topic_id, limit, from_message_id)
+        (*self).list_messages(chat_id, topic_id, limit, part)
     }
 }
 
@@ -111,9 +116,9 @@ where
         chat_id: i64,
         topic_id: Option<i32>,
         limit: usize,
-        from_message_id: i64,
+        part: HistoryPart,
     ) -> Result<Vec<Message>, MessagesSourceError> {
-        (**self).list_messages(chat_id, topic_id, limit, from_message_id)
+        (**self).list_messages(chat_id, topic_id, limit, part)
     }
 }
 
@@ -169,7 +174,7 @@ pub fn load_messages(
 ) -> Result<LoadMessagesOutput, LoadMessagesError> {
     let limit = query.normalized_limit();
     let messages = source
-        .list_messages(query.chat_id, query.topic_id, limit, query.from_message_id)
+        .list_messages(query.chat_id, query.topic_id, limit, query.part)
         .map_err(map_source_error)?;
 
     Ok(LoadMessagesOutput { messages })
@@ -192,7 +197,7 @@ mod tests {
         captured_chat_id: std::sync::Mutex<Option<i64>>,
         captured_topic_id: std::sync::Mutex<Option<Option<i32>>>,
         captured_limit: std::sync::Mutex<Option<usize>>,
-        captured_from_message_id: std::sync::Mutex<Option<i64>>,
+        captured_part: std::sync::Mutex<Option<HistoryPart>>,
     }
 
     impl StubSource {
@@ -202,7 +207,7 @@ mod tests {
                 captured_chat_id: std::sync::Mutex::new(None),
                 captured_topic_id: std::sync::Mutex::new(None),
                 captured_limit: std::sync::Mutex::new(None),
-                captured_from_message_id: std::sync::Mutex::new(None),
+                captured_part: std::sync::Mutex::new(None),
             }
         }
     }
@@ -213,15 +218,12 @@ mod tests {
             chat_id: i64,
             topic_id: Option<i32>,
             limit: usize,
-            from_message_id: i64,
+            part: HistoryPart,
         ) -> Result<Vec<Message>, MessagesSourceError> {
             *self.captured_chat_id.lock().expect("chat_id lock") = Some(chat_id);
             *self.captured_topic_id.lock().expect("topic_id lock") = Some(topic_id);
             *self.captured_limit.lock().expect("limit lock") = Some(limit);
-            *self
-                .captured_from_message_id
-                .lock()
-                .expect("from_message_id lock") = Some(from_message_id);
+            *self.captured_part.lock().expect("part lock") = Some(part);
             self.result.clone()
         }
     }
@@ -257,7 +259,7 @@ mod tests {
                 chat_id: 1,
                 topic_id: None,
                 limit: 0,
-                from_message_id: 0,
+                part: HistoryPart::Latest,
             },
         )
         .expect("load should succeed");
@@ -275,7 +277,7 @@ mod tests {
                 chat_id: 1,
                 topic_id: None,
                 limit: 999,
-                from_message_id: 0,
+                part: HistoryPart::Latest,
             },
         )
         .expect("load should succeed");
@@ -310,15 +312,18 @@ mod tests {
     }
 
     #[test]
-    fn passes_from_message_id_to_source() {
+    fn passes_history_part_to_source() {
         let source = StubSource::with_result(Ok(vec![]));
 
-        let _ = load_messages(&source, LoadMessagesQuery::older_than(42, 999))
-            .expect("load should succeed");
+        let _ = load_messages(
+            &source,
+            LoadMessagesQuery::part(42, None, HistoryPart::Around(999)),
+        )
+        .expect("load should succeed");
 
         assert_eq!(
-            *source.captured_from_message_id.lock().expect("lock"),
-            Some(999)
+            *source.captured_part.lock().expect("lock"),
+            Some(HistoryPart::Around(999))
         );
         assert_eq!(*source.captured_chat_id.lock().expect("lock"), Some(42));
     }
@@ -347,19 +352,22 @@ mod tests {
     }
 
     #[test]
-    fn older_than_in_topic_carries_both_topic_and_from() {
+    fn part_query_in_topic_carries_both_topic_and_part() {
         let source = StubSource::with_result(Ok(vec![]));
 
-        let _ = load_messages(&source, LoadMessagesQuery::older_than_in_topic(42, 7, 999))
-            .expect("load should succeed");
+        let _ = load_messages(
+            &source,
+            LoadMessagesQuery::part(42, Some(7), HistoryPart::OlderThan(999)),
+        )
+        .expect("load should succeed");
 
         assert_eq!(
             *source.captured_topic_id.lock().expect("lock"),
             Some(Some(7))
         );
         assert_eq!(
-            *source.captured_from_message_id.lock().expect("lock"),
-            Some(999)
+            *source.captured_part.lock().expect("lock"),
+            Some(HistoryPart::OlderThan(999))
         );
     }
 

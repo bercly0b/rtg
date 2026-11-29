@@ -488,6 +488,7 @@ fn stale_older_messages_from_previous_topic_are_discarded() {
         BackgroundTaskResult::OlderMessagesLoaded {
             chat_id: 100,
             topic_id: Some(1),
+            from_message_id: 10,
             result: Ok(vec![message(1, "stale older from topic 1")]),
         },
     ]))
