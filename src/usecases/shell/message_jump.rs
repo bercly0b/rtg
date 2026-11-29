@@ -99,6 +99,9 @@ pub(super) fn handle_messages_around_loaded<D: TaskDispatcher>(
             Ok(window) => {
                 ctx.state.open_chat_mut().refresh_window(window);
                 chat_open::mark_open_chat_messages_as_read(ctx);
+                // The window may have moved the bottom of the history, which
+                // makes a newer page in flight stale.
+                maybe_load_newer_messages(ctx, sync);
             }
             Err(error) => {
                 tracing::warn!(
@@ -145,24 +148,29 @@ fn finish_jump<D: TaskDispatcher>(
     }
 
     chat_open::mark_open_chat_messages_as_read(ctx);
-    // TDLib may return fewer neighbours than asked on either side.
+    // TDLib may return fewer older neighbours than asked.
     key_dispatch::maybe_load_older_messages(ctx, sync);
-    maybe_load_newer_messages(ctx, sync);
+    // A newer page is asked for wherever the target stands in its window:
+    // only a page that brings nothing tells that the window already reaches
+    // the latest messages, and until then the chat does not follow them.
+    load_newer_messages(ctx, sync);
 }
 
 pub(super) fn maybe_load_newer_messages<D: TaskDispatcher>(
     ctx: &mut ShellCtx<'_, D>,
     sync: &mut OpenChatSync,
 ) {
+    if ctx.state.open_chat().needs_newer_messages() {
+        load_newer_messages(ctx, sync);
+    }
+}
+
+fn load_newer_messages<D: TaskDispatcher>(ctx: &mut ShellCtx<'_, D>, sync: &mut OpenChatSync) {
     if sync.newer_messages_in_flight {
         return;
     }
 
     let open = ctx.state.open_chat();
-    if !open.needs_newer_messages() {
-        return;
-    }
-
     let (Some(chat_id), Some(from_message_id)) = (open.chat_id(), open.newest_message_id()) else {
         return;
     };

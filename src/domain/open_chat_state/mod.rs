@@ -590,6 +590,7 @@ impl OpenChatState {
         if !self.at_latest {
             self.messages.clear();
             self.at_latest = true;
+            self.all_messages_loaded = false;
         }
         self.last_pending_id -= 1;
         let now_ms = super::local_time::LocalTime::now().unix_millis();
@@ -640,6 +641,7 @@ impl OpenChatState {
         self.ui_state = OpenChatUiState::Error;
         self.refreshing = false;
         self.message_source = MessageSource::None;
+        self.pending_jump = None;
     }
 
     #[allow(dead_code, reason = "used only by tests")]

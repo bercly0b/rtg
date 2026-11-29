@@ -90,6 +90,14 @@ fn jumped() -> TestOrchestrator {
     o
 }
 
+/// As [`jumped`], after the newer page asked right after the jump brought
+/// 525..=574: the window is 476..=574 and no load is in flight.
+fn jumped_with_newer_page() -> TestOrchestrator {
+    let mut o = jumped();
+    newer_loaded(&mut o, 524, messages(525..=574));
+    o
+}
+
 // ── starting a message jump ──
 
 #[test]
@@ -252,13 +260,8 @@ fn latest_messages_loaded_before_a_jump_do_not_replace_its_window() {
 // ── loading in both directions ──
 
 #[test]
-fn moving_down_near_the_end_of_the_window_loads_newer_messages() {
-    let mut o = jumped();
-    assert!(o.dispatcher.newer_messages_dispatches().is_empty());
-
-    for _ in 0..20 {
-        press(&mut o, "j");
-    }
+fn a_jump_asks_for_a_newer_page_at_once() {
+    let o = jumped();
 
     assert_eq!(
         o.dispatcher.newer_messages_dispatches(),
@@ -268,15 +271,10 @@ fn moving_down_near_the_end_of_the_window_loads_newer_messages() {
 
 #[test]
 fn newer_messages_extend_the_window_and_are_marked_as_read() {
-    let mut o = jumped();
-    for _ in 0..20 {
-        press(&mut o, "j");
-    }
-
-    newer_loaded(&mut o, 524, messages(525..=574));
+    let o = jumped_with_newer_page();
 
     assert_eq!(loaded_ids(&o), (476..=574).collect::<Vec<_>>());
-    assert_eq!(selected_id(&o), Some(520));
+    assert_eq!(selected_id(&o), Some(500));
     assert_eq!(
         o.dispatcher.last_mark_as_read(),
         Some((2, (525..=574).collect()))
@@ -285,16 +283,31 @@ fn newer_messages_extend_the_window_and_are_marked_as_read() {
 }
 
 #[test]
-fn an_empty_newer_page_means_the_window_reached_the_latest_messages() {
-    let mut o = jumped();
-    for _ in 0..24 {
+fn moving_down_near_the_end_of_the_window_loads_newer_messages() {
+    let mut o = jumped_with_newer_page();
+
+    for _ in 0..70 {
         press(&mut o, "j");
     }
+
+    assert_eq!(
+        o.dispatcher.newer_messages_dispatches(),
+        vec![(2, None, 524), (2, None, 574)]
+    );
     assert_eq!(o.state().active_notification(), None);
+}
+
+#[test]
+fn an_empty_newer_page_means_the_window_reached_the_latest_messages() {
+    let mut o = jumped();
 
     newer_loaded(&mut o, 524, vec![]);
 
     assert!(o.state().open_chat().at_latest());
+    for _ in 0..24 {
+        press(&mut o, "j");
+    }
+    assert_eq!(o.state().active_notification(), None);
     press(&mut o, "j");
     assert_eq!(o.state().active_notification(), Some("End of messages"));
 }
@@ -302,25 +315,10 @@ fn an_empty_newer_page_means_the_window_reached_the_latest_messages() {
 #[test]
 fn a_newer_page_asked_from_a_replaced_history_is_dropped() {
     let mut o = jumped();
-    for _ in 0..20 {
-        press(&mut o, "j");
-    }
 
     newer_loaded(&mut o, 400, messages(401..=450));
 
     assert_eq!(loaded_ids(&o), (476..=524).collect::<Vec<_>>());
-}
-
-#[test]
-fn a_window_whose_target_is_near_its_end_loads_newer_messages_at_once() {
-    let mut o = jump_started(found_chat(2, "Bob"), 500, None);
-
-    around_loaded(&mut o, 2, 500, Ok(messages(476..=502)));
-
-    assert_eq!(
-        o.dispatcher.newer_messages_dispatches(),
-        vec![(2, None, 502)]
-    );
 }
 
 #[test]
@@ -399,6 +397,19 @@ fn sending_a_message_returns_to_the_latest_messages() {
     assert_eq!(open.messages()[0].text, "y");
     assert_eq!(o.dispatcher.last_load_messages(), Some((2, None)));
     assert_eq!(o.dispatcher.send_dispatch_count(), 1);
+}
+
+#[test]
+fn reopening_the_chat_while_a_jump_is_loading_shows_the_latest_messages() {
+    let mut o = jump_started(found_chat(2, "Bob"), 500, None);
+    press(&mut o, "h");
+    press(&mut o, "j");
+
+    press(&mut o, "enter");
+
+    assert_eq!(o.dispatcher.last_load_messages(), Some((2, None)));
+    around_loaded(&mut o, 2, 500, Ok(messages(476..=524)));
+    assert!(o.state().open_chat().at_latest());
 }
 
 #[test]

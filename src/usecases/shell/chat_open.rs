@@ -116,7 +116,9 @@ pub(super) fn open_chat<D: TaskDispatcher>(
     // by a message jump is not kept: the chat opens on the latest ones.
     let loaded_or_loading = match ctx.state.open_chat().ui_state() {
         OpenChatUiState::Ready => ctx.state.open_chat().at_latest(),
-        OpenChatUiState::Loading => sync.messages_refresh_in_flight,
+        OpenChatUiState::Loading => {
+            sync.messages_refresh_in_flight && ctx.state.open_chat().pending_jump().is_none()
+        }
         OpenChatUiState::Empty | OpenChatUiState::Error => false,
     };
     if ctx.state.open_chat().chat_id() == Some(chat_id) && loaded_or_loading {
@@ -190,7 +192,7 @@ pub(super) fn open_chat<D: TaskDispatcher>(
 /// Message jump into a chat that is not a forum: opens it on `message_id`
 /// instead of on its latest messages. A loaded target only takes the
 /// selection; otherwise the history around it is loaded.
-pub(super) fn open_chat_at_message<D: TaskDispatcher>(
+pub(super) fn jump_into_chat<D: TaskDispatcher>(
     ctx: &mut ShellCtx<'_, D>,
     sync: &mut OpenChatSync,
     chat_id: i64,

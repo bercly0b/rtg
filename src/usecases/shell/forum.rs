@@ -144,7 +144,7 @@ pub(super) fn open_topic<D: TaskDispatcher>(
 /// Message jump into a topic of the entered forum `chat_id`: shows the topic
 /// on `message_id` instead of on its latest messages. A loaded target only
 /// takes the selection; otherwise the history around it is loaded.
-pub(super) fn open_topic_at_message<D: TaskDispatcher>(
+pub(super) fn jump_into_topic<D: TaskDispatcher>(
     ctx: &mut ShellCtx<'_, D>,
     sync: &mut OpenChatSync,
     chat_id: i64,

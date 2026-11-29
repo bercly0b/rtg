@@ -114,7 +114,7 @@ pub(super) fn handle_background_result<D: TaskDispatcher>(
                 );
                 return;
             }
-            if !shows_latest_messages(ctx.shell.state.open_chat()) {
+            if !expects_latest_messages(ctx.shell.state.open_chat()) {
                 tracing::debug!(
                     chat_id,
                     "background: discarding latest messages (history is elsewhere)"
@@ -291,7 +291,7 @@ pub(super) fn handle_background_result<D: TaskDispatcher>(
 
             if ctx.shell.state.open_chat().chat_id() != Some(chat_id)
                 || ctx.shell.state.open_chat().topic_id() != topic_id
-                || !shows_latest_messages(ctx.shell.state.open_chat())
+                || !expects_latest_messages(ctx.shell.state.open_chat())
             {
                 return;
             }
@@ -471,6 +471,6 @@ pub(super) fn handle_background_result<D: TaskDispatcher>(
 /// Whether the open chat shows, or is loading, its latest messages: after a
 /// message jump it does not, and latest messages loaded before the jump must
 /// not replace the history around its target.
-fn shows_latest_messages(open_chat: &OpenChatState) -> bool {
+fn expects_latest_messages(open_chat: &OpenChatState) -> bool {
     open_chat.pending_jump().is_none() && open_chat.at_latest()
 }

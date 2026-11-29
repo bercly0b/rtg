@@ -171,9 +171,9 @@ fn open_target<D: TaskDispatcher>(
         Some((message_id, Some(topic_id))) if chat.is_forum => {
             forum::enter_forum(ctx, sync, chat.chat_id, chat.title.clone());
             // The topic's name comes with the topic list `enter_forum` asked for.
-            forum::open_topic_at_message(ctx, sync, chat.chat_id, topic_id, chat.title, message_id);
+            forum::jump_into_topic(ctx, sync, chat.chat_id, topic_id, chat.title, message_id);
         }
-        Some((message_id, _)) if !chat.is_forum => chat_open::open_chat_at_message(
+        Some((message_id, _)) if !chat.is_forum => chat_open::jump_into_chat(
             ctx,
             sync,
             chat.chat_id,

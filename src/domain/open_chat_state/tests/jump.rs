@@ -267,6 +267,7 @@ fn update_messages_replaces_a_cached_preview() {
 #[test]
 fn a_pending_message_resets_a_jump_window_to_the_latest_messages() {
     let mut state = jumped_state();
+    state.set_all_messages_loaded(true);
 
     let pending_id = state.add_pending_message(
         "hi".to_owned(),
@@ -276,5 +277,6 @@ fn a_pending_message_resets_a_jump_window_to_the_latest_messages() {
 
     assert_eq!(ids(&state), vec![pending_id]);
     assert!(state.at_latest());
+    assert!(!state.all_messages_loaded());
     assert_eq!(state.selected_message().map(|m| m.id), Some(pending_id));
 }

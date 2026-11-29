@@ -33,10 +33,12 @@ chat. It grows in both directions as the selection moves:
 
 - up, as in any chat: an older page is loaded when the selection comes within
   five messages of the top;
-- down, the same way: a newer page is loaded when the selection comes within
-  five messages of the bottom, until a page brings nothing newer. From then on
-  the history reaches the latest messages and the chat behaves as if it had
-  been opened the usual way.
+- down, the same way: a newer page is loaded right after the jump and then
+  whenever the selection comes within five messages of the bottom, until a
+  page brings nothing newer. From then on the history reaches the latest
+  messages and the chat behaves as if it had been opened the usual way. The
+  page asked right after the jump is what tells a target close to the end of
+  the chat from one deep in its history.
 
 While the history does not reach the latest messages:
 
@@ -83,9 +85,9 @@ it is in the window.
 | Around a message | `from_message_id` = the message, `offset = -25`, `limit = 50`: the message with about as many newer messages as older ones |
 | Newer page | `from_message_id` = the newest loaded message, `offset = -50`, `limit = 50`; only messages above it are kept |
 
-- TDLib may return fewer messages than asked. Older and newer pages are
-  therefore asked for right after a jump too, when the target came back close
-  to either end of its window.
+- TDLib may return fewer messages than asked. An older page is therefore
+  asked for right after a jump too, when the target came back close to the
+  top of its window.
 - The end of the history in a direction is known only by a page that brings
   nothing: an empty older page, a newer page with no message above the newest
   loaded one.

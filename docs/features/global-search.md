@@ -83,9 +83,9 @@ The selection walks all sections as one list.
   The account does not join a public chat by opening it.
 - **On a message**: a message jump — its chat opens on the found message
   (see [message-jump.md](message-jump.md)). A message of a forum topic opens
-  that topic at once, not the topic list; `h` then leads to the topic list. The topic is titled with the forum's name until the topic
-  list arrives and names it; a topic outside the loaded topic list keeps the
-  forum's name.
+  that topic at once, not the topic list; `h` then leads to the topic list.
+  The topic is titled with the forum's name until the topic list arrives and
+  names it; a topic outside the loaded topic list keeps the forum's name.
 
 ## TDLib integration
 
@@ -114,5 +114,5 @@ results is its own request, and the requests run side by side:
 
 ## Out of scope
 
-Search inside the open chat (`searchChatMessages`, RTG-122). Recent searches, top chats, joining a found public
-chat, filters by chat type and date.
+Search inside the open chat (`searchChatMessages`, RTG-122). Recent searches,
+top chats, joining a found public chat, filters by chat type and date.
