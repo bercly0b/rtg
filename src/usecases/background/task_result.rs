@@ -68,10 +68,29 @@ pub enum BackgroundTaskResult {
         chat_id: i64,
         result: Result<Vec<Message>, BackgroundError>,
     },
-    /// Older messages loaded for scroll-up pagination.
+    /// Older messages loaded for scroll-up pagination. `from_message_id` is
+    /// the message the page was asked from: a page asked from a history that
+    /// has been replaced since must not be joined to the new one.
     OlderMessagesLoaded {
         chat_id: i64,
         topic_id: Option<i32>,
+        from_message_id: i64,
+        result: Result<Vec<Message>, BackgroundError>,
+    },
+    /// Newer messages loaded below a history that does not reach the latest
+    /// messages; `from_message_id` as in `OlderMessagesLoaded`.
+    NewerMessagesLoaded {
+        chat_id: i64,
+        topic_id: Option<i32>,
+        from_message_id: i64,
+        result: Result<Vec<Message>, BackgroundError>,
+    },
+    /// The history around `message_id` loaded, for a message jump or for a
+    /// refresh of a history that does not reach the latest messages.
+    MessagesAroundLoaded {
+        chat_id: i64,
+        topic_id: Option<i32>,
+        message_id: i64,
         result: Result<Vec<Message>, BackgroundError>,
     },
     /// Message edit operation completed.

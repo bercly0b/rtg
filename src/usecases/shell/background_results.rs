@@ -1,11 +1,11 @@
 use crate::{
-    domain::open_chat_state::{MessageSource, OpenChatUiState},
+    domain::open_chat_state::{MessageSource, OpenChatState, OpenChatUiState},
     usecases::background::{BackgroundTaskResult, TaskDispatcher},
 };
 
 use super::{
-    attachments, chat_list, chat_open, chat_updates, forum, global_search, popups, self_update,
-    OrchestratorCtx,
+    attachments, chat_list, chat_open, chat_updates, forum, global_search, message_jump, popups,
+    self_update, OrchestratorCtx,
 };
 
 pub(super) fn handle_background_result<D: TaskDispatcher>(
@@ -114,6 +114,13 @@ pub(super) fn handle_background_result<D: TaskDispatcher>(
                 );
                 return;
             }
+            if !shows_latest_messages(ctx.shell.state.open_chat()) {
+                tracing::debug!(
+                    chat_id,
+                    "background: discarding latest messages (history is elsewhere)"
+                );
+                return;
+            }
 
             match result {
                 Ok(messages) => {
@@ -146,12 +153,14 @@ pub(super) fn handle_background_result<D: TaskDispatcher>(
         BackgroundTaskResult::OlderMessagesLoaded {
             chat_id,
             topic_id,
+            from_message_id,
             result,
         } => {
             ctx.open_chat_sync.older_messages_in_flight = false;
 
             if ctx.shell.state.open_chat().chat_id() != Some(chat_id)
                 || ctx.shell.state.open_chat().topic_id() != topic_id
+                || ctx.shell.state.open_chat().oldest_message_id() != Some(from_message_id)
             {
                 return;
             }
@@ -177,6 +186,32 @@ pub(super) fn handle_background_result<D: TaskDispatcher>(
                 }
             }
         }
+        BackgroundTaskResult::NewerMessagesLoaded {
+            chat_id,
+            topic_id,
+            from_message_id,
+            result,
+        } => message_jump::handle_newer_messages_loaded(
+            &mut ctx.shell,
+            ctx.open_chat_sync,
+            chat_id,
+            topic_id,
+            from_message_id,
+            result,
+        ),
+        BackgroundTaskResult::MessagesAroundLoaded {
+            chat_id,
+            topic_id,
+            message_id,
+            result,
+        } => message_jump::handle_messages_around_loaded(
+            &mut ctx.shell,
+            ctx.open_chat_sync,
+            chat_id,
+            topic_id,
+            message_id,
+            result,
+        ),
         BackgroundTaskResult::MessageSent {
             chat_id,
             topic_id,
@@ -256,6 +291,7 @@ pub(super) fn handle_background_result<D: TaskDispatcher>(
 
             if ctx.shell.state.open_chat().chat_id() != Some(chat_id)
                 || ctx.shell.state.open_chat().topic_id() != topic_id
+                || !shows_latest_messages(ctx.shell.state.open_chat())
             {
                 return;
             }
@@ -360,6 +396,7 @@ pub(super) fn handle_background_result<D: TaskDispatcher>(
             let min_msgs = ctx.open_chat_sync.min_display_messages;
             if ctx.shell.state.open_chat().chat_id() == Some(chat_id)
                 && ctx.shell.state.open_chat().ui_state() == OpenChatUiState::Loading
+                && ctx.shell.state.open_chat().pending_jump().is_none()
             {
                 if let Some(cached) = ctx
                     .shell
@@ -429,4 +466,11 @@ pub(super) fn handle_background_result<D: TaskDispatcher>(
             self_update::handle_self_update_finished(&mut ctx.shell, result);
         }
     }
+}
+
+/// Whether the open chat shows, or is loading, its latest messages: after a
+/// message jump it does not, and latest messages loaded before the jump must
+/// not replace the history around its target.
+fn shows_latest_messages(open_chat: &OpenChatState) -> bool {
+    open_chat.pending_jump().is_none() && open_chat.at_latest()
 }

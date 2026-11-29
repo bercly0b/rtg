@@ -95,7 +95,8 @@ fn try_send_message<D: TaskDispatcher>(ctx: &mut ShellCtx<'_, D>) {
 
     // Optimistically clear the input and show the message immediately
     ctx.state.message_input_mut().clear();
-    let pending_id = ctx.state.open_chat_mut().add_pending_message(
+    let pending_id = super::message_jump::add_pending_message(
+        ctx,
         trimmed.to_owned(),
         crate::domain::message::MessageMedia::None,
         pending_reply_info,

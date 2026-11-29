@@ -14,7 +14,7 @@ use crate::{
         global_search::{GlobalSearchError, GlobalSearchSource},
         list_chats::{ListChatsSource, ListChatsSourceError},
         list_forum_topics::{ForumTopicsSource, ListForumTopicsSourceError},
-        load_messages::{CachedMessagesSource, MessagesSource, MessagesSourceError},
+        load_messages::{CachedMessagesSource, HistoryPart, MessagesSource, MessagesSourceError},
         logout::LogoutSession,
         message_info::{MessageInfoError, MessageInfoQuery, MessageInfoSource},
         message_reactions::{
@@ -99,10 +99,10 @@ impl MessagesSource for TelegramAdapter {
         chat_id: i64,
         topic_id: Option<i32>,
         limit: usize,
-        from_message_id: i64,
+        part: HistoryPart,
     ) -> Result<Vec<Message>, MessagesSourceError> {
         match self.tdlib_backend.as_ref() {
-            Some(backend) => backend.list_messages(chat_id, topic_id, limit, from_message_id),
+            Some(backend) => backend.list_messages(chat_id, topic_id, limit, part),
             None => Err(MessagesSourceError::Unavailable),
         }
     }

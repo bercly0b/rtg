@@ -15,8 +15,8 @@ use super::{
     chat_open::{self, OpenChatSync},
     chat_search, command_popup,
     file_updates::Downloads,
-    forum, global_search, info_picker, links, message_actions, message_input, popups, self_update,
-    voice, OrchestratorCtx, ShellCtx,
+    forum, global_search, info_picker, links, message_actions, message_input, message_jump, popups,
+    self_update, voice, OrchestratorCtx, ShellCtx,
 };
 
 /// Routes a key to the surface that captures all input while it is open:
@@ -131,9 +131,11 @@ pub(super) fn dispatch_messages_action<D: TaskDispatcher>(
     match action {
         Action::ScrollNextMessage => {
             let moved = ctx.shell.state.open_chat_mut().select_next();
-            if !moved && !ctx.shell.state.open_chat().messages().is_empty() {
+            let open = ctx.shell.state.open_chat();
+            if !moved && !open.messages().is_empty() && open.at_latest() {
                 ctx.shell.state.set_notification("End of messages");
             }
+            message_jump::maybe_load_newer_messages(&mut ctx.shell, ctx.open_chat_sync);
         }
         Action::ScrollPreviousMessage => {
             let moved = ctx.shell.state.open_chat_mut().select_previous();
@@ -143,7 +145,11 @@ pub(super) fn dispatch_messages_action<D: TaskDispatcher>(
             maybe_load_older_messages(&mut ctx.shell, ctx.open_chat_sync);
         }
         Action::ScrollToLastMessage => {
-            ctx.shell.state.open_chat_mut().select_last();
+            if ctx.shell.state.open_chat().at_latest() {
+                ctx.shell.state.open_chat_mut().select_last();
+            } else {
+                message_jump::reload_latest_messages(&mut ctx.shell, ctx.open_chat_sync);
+            }
         }
         Action::BackToChatList => {
             // A topic-open state implies an active forum_topic_list panel —
@@ -270,7 +276,7 @@ fn download_selected_message_file<D: TaskDispatcher>(
     ctx.dispatcher.dispatch_download_file(file_id);
 }
 
-fn maybe_load_older_messages<D: TaskDispatcher>(
+pub(super) fn maybe_load_older_messages<D: TaskDispatcher>(
     ctx: &mut ShellCtx<'_, D>,
     sync: &mut OpenChatSync,
 ) {

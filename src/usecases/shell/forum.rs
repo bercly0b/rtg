@@ -92,10 +92,12 @@ pub(super) fn open_selected_topic<D: TaskDispatcher>(
 
     tracing::debug!(chat_id, topic_id, %title, "opening forum topic");
 
-    // If the same topic is already open and Ready, just switch focus.
+    // If the same topic is already open and Ready, just switch focus — unless
+    // a message jump left its history away from the latest messages.
     if ctx.state.open_chat().chat_id() == Some(chat_id)
         && ctx.state.open_chat().topic_id() == Some(topic_id)
         && ctx.state.open_chat().ui_state() == OpenChatUiState::Ready
+        && ctx.state.open_chat().at_latest()
     {
         ctx.state.set_active_pane(ActivePane::Messages);
         return;
@@ -137,6 +139,39 @@ pub(super) fn open_topic<D: TaskDispatcher>(
     ctx.dispatcher
         .dispatch_load_messages(chat_id, Some(topic_id));
     ctx.state.set_active_pane(ActivePane::Messages);
+}
+
+/// Message jump into a topic of the entered forum `chat_id`: shows the topic
+/// on `message_id` instead of on its latest messages. A loaded target only
+/// takes the selection; otherwise the history around it is loaded.
+pub(super) fn open_topic_at_message<D: TaskDispatcher>(
+    ctx: &mut ShellCtx<'_, D>,
+    sync: &mut OpenChatSync,
+    chat_id: i64,
+    topic_id: i32,
+    title: String,
+    message_id: i64,
+) {
+    ctx.state.set_active_pane(ActivePane::Messages);
+
+    let open = ctx.state.open_chat();
+    let same_topic = open.chat_id() == Some(chat_id) && open.topic_id() == Some(topic_id);
+    if same_topic
+        && open.ui_state() == OpenChatUiState::Ready
+        && ctx.state.open_chat_mut().select_message(message_id)
+    {
+        return;
+    }
+
+    if !same_topic {
+        ctx.state.open_chat_mut().set_loading_with_topic(
+            chat_id,
+            Some(topic_id),
+            title,
+            ChatType::Group,
+        );
+    }
+    super::message_jump::start(ctx, sync, message_id);
 }
 
 /// Returns from a topic's messages view to the topic list panel.

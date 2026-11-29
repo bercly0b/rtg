@@ -15,6 +15,26 @@ const TDLIB_PAGE_SIZE: usize = 100;
 /// Safety cap on pagination rounds to avoid unbounded loops.
 const MAX_PAGINATION_ROUNDS: usize = 5;
 
+/// The largest `limit` of a single `getChatHistory` call that asks for newer
+/// messages: its `offset` cannot go below -99.
+const TDLIB_MAX_NEWER: usize = 99;
+
+/// `(offset, limit)` of the `getChatHistory` call that returns a message
+/// with its neighbours on both sides, up to `limit` messages in all: half of
+/// them newer than the message.
+pub fn around_window(limit: usize) -> (i32, i32) {
+    let limit = limit.clamp(2, TDLIB_PAGE_SIZE);
+    (-((limit / 2) as i32), limit as i32)
+}
+
+/// `(offset, limit)` of the `getChatHistory` call that returns the messages
+/// right above `from_message_id`. The result may end with `from_message_id`
+/// itself, which the caller drops.
+pub fn newer_window(limit: usize) -> (i32, i32) {
+    let limit = limit.clamp(1, TDLIB_MAX_NEWER) as i32;
+    (-limit, limit)
+}
+
 /// A single page of raw TDLib messages.
 ///
 /// `messages` must be in reverse chronological order (newest first),
@@ -111,6 +131,24 @@ mod tests {
 
     fn fake_msgs(ids: &[i64]) -> Vec<FakeMsg> {
         ids.iter().map(|&id| FakeMsg { id }).collect()
+    }
+
+    #[test]
+    fn around_window_splits_the_limit_between_both_sides() {
+        assert_eq!(around_window(50), (-25, 50));
+    }
+
+    #[test]
+    fn around_window_stays_within_tdlib_bounds() {
+        assert_eq!(around_window(500), (-50, 100));
+        // An offset of 0 would ask for no newer message at all.
+        assert_eq!(around_window(1), (-1, 2));
+    }
+
+    #[test]
+    fn newer_window_asks_only_for_newer_messages() {
+        assert_eq!(newer_window(50), (-50, 50));
+        assert_eq!(newer_window(200), (-99, 99));
     }
 
     #[test]

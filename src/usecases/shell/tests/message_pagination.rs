@@ -59,6 +59,7 @@ fn older_messages_loaded_prepends_to_open_chat() {
         BackgroundTaskResult::OlderMessagesLoaded {
             chat_id: 1,
             topic_id: None,
+            from_message_id: 10,
             result: Ok(older),
         },
     ]))
@@ -82,6 +83,7 @@ fn older_messages_empty_result_sets_all_loaded() {
         BackgroundTaskResult::OlderMessagesLoaded {
             chat_id: 1,
             topic_id: None,
+            from_message_id: 10,
             result: Ok(vec![]),
         },
     ]))
@@ -101,6 +103,7 @@ fn older_messages_for_wrong_chat_is_discarded() {
         BackgroundTaskResult::OlderMessagesLoaded {
             chat_id: 999,
             topic_id: None,
+            from_message_id: 10,
             result: Ok(older),
         },
     ]))
@@ -119,6 +122,7 @@ fn older_messages_error_does_not_crash() {
         BackgroundTaskResult::OlderMessagesLoaded {
             chat_id: 1,
             topic_id: None,
+            from_message_id: 10,
             result: Err(BackgroundError::new("TEST_ERROR")),
         },
     ]))
@@ -146,6 +150,7 @@ fn can_dispatch_again_after_older_messages_complete() {
         BackgroundTaskResult::OlderMessagesLoaded {
             chat_id: 1,
             topic_id: None,
+            from_message_id: 1,
             result: Ok(older),
         },
     ]))

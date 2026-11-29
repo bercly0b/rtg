@@ -212,9 +212,26 @@ pub(super) fn maybe_refresh_open_chat_messages<D: TaskDispatcher>(
         chat_id = open_id,
         "refreshing open chat messages from update"
     );
+    dispatch_messages_refresh(ctx, sync, open_id);
+}
+
+/// Reloads the latest messages of the open chat or, when its history does
+/// not reach them, the part of the history around the selected message.
+fn dispatch_messages_refresh<D: TaskDispatcher>(
+    ctx: &mut ShellCtx<'_, D>,
+    sync: &mut OpenChatSync,
+    chat_id: i64,
+) {
     sync.messages_refresh_in_flight = true;
-    let topic_id = ctx.state.open_chat().topic_id();
-    ctx.dispatcher.dispatch_load_messages(open_id, topic_id);
+    let open = ctx.state.open_chat();
+    let topic_id = open.topic_id();
+    match open.selected_message().filter(|_| !open.at_latest()) {
+        Some(selected) => {
+            ctx.dispatcher
+                .dispatch_load_messages_around(chat_id, topic_id, selected.id)
+        }
+        None => ctx.dispatcher.dispatch_load_messages(chat_id, topic_id),
+    }
 }
 
 /// Runs the refresh an update asked for while another one was in flight.
@@ -228,7 +245,5 @@ pub(super) fn run_queued_messages_refresh<D: TaskDispatcher>(
     let Some(open_id) = ctx.state.open_chat().chat_id() else {
         return;
     };
-    sync.messages_refresh_in_flight = true;
-    let topic_id = ctx.state.open_chat().topic_id();
-    ctx.dispatcher.dispatch_load_messages(open_id, topic_id);
+    dispatch_messages_refresh(ctx, sync, open_id);
 }

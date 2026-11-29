@@ -31,6 +31,36 @@ fn render_fills_viewport_bottom_aligned() {
 }
 
 #[test]
+fn render_centres_the_selected_item_on_the_centre_sentinel() {
+    let items = make_items(&[1; 41]);
+    let widget = ChatMessageList::new(items.into_iter().map(|i| i.content).collect::<Vec<_>>())
+        .scroll_padding(5);
+
+    let area = Rect::new(0, 0, 20, 21);
+    let mut buf = Buffer::empty(area);
+    let mut state = ChatMessageListState::new(ScrollOffset::CENTER_SELECTED, Some(20));
+
+    widget.render(area, &mut buf, &mut state);
+
+    // Ten rows above the selected item, ten below.
+    assert_eq!(state.offset(), ScrollOffset { item: 10, line: 0 });
+}
+
+#[test]
+fn render_without_a_selected_item_shows_the_bottom_on_the_centre_sentinel() {
+    let items = make_items(&[1; 41]);
+    let widget = ChatMessageList::new(items.into_iter().map(|i| i.content).collect::<Vec<_>>());
+
+    let area = Rect::new(0, 0, 20, 21);
+    let mut buf = Buffer::empty(area);
+    let mut state = ChatMessageListState::new(ScrollOffset::CENTER_SELECTED, None);
+
+    widget.render(area, &mut buf, &mut state);
+
+    assert_eq!(state.offset(), ScrollOffset { item: 20, line: 0 });
+}
+
+#[test]
 fn render_all_items_fit_no_clipping() {
     let items = make_items(&[3, 3]); // 6 lines total
     let widget = ChatMessageList::new(items.into_iter().map(|i| i.content).collect::<Vec<_>>());

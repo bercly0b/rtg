@@ -156,24 +156,32 @@ pub(super) fn handle_messages_found<D: TaskDispatcher>(
 
 /// Opens a found chat the way a mention is opened: the chat may be in no
 /// chat list, and when the active list holds it the selection moves to it.
-/// A message opens its chat at the latest messages, or its forum topic.
+/// A message is a message jump: its chat, or its forum topic, opens on it.
 fn open_target<D: TaskDispatcher>(
     ctx: &mut ShellCtx<'_, D>,
     sync: &mut OpenChatSync,
     target: Target,
 ) {
-    let (chat, topic_id) = match target {
+    let (chat, message) = match target {
         Target::Chat(chat) => (chat, None),
-        Target::Message(message) => (message.chat, message.topic_id),
+        Target::Message(message) => (message.chat, Some((message.message_id, message.topic_id))),
     };
     ctx.state.chat_list_mut().select_chat(chat.chat_id);
-    match topic_id.filter(|_| chat.is_forum) {
-        Some(topic_id) => {
+    match message {
+        Some((message_id, Some(topic_id))) if chat.is_forum => {
             forum::enter_forum(ctx, sync, chat.chat_id, chat.title.clone());
             // The topic's name comes with the topic list `enter_forum` asked for.
-            forum::open_topic(ctx, sync, chat.chat_id, topic_id, chat.title);
+            forum::open_topic_at_message(ctx, sync, chat.chat_id, topic_id, chat.title, message_id);
         }
-        None => chat_open::open_chat(
+        Some((message_id, _)) if !chat.is_forum => chat_open::open_chat_at_message(
+            ctx,
+            sync,
+            chat.chat_id,
+            chat.title,
+            chat.chat_type,
+            message_id,
+        ),
+        _ => chat_open::open_chat(
             ctx,
             sync,
             chat.chat_id,

@@ -36,6 +36,22 @@ impl TaskDispatcher for StubTaskDispatcher {
     ) {
     }
 
+    fn dispatch_load_newer_messages(
+        &self,
+        _chat_id: i64,
+        _topic_id: Option<i32>,
+        _from_message_id: i64,
+    ) {
+    }
+
+    fn dispatch_load_messages_around(
+        &self,
+        _chat_id: i64,
+        _topic_id: Option<i32>,
+        _message_id: i64,
+    ) {
+    }
+
     fn dispatch_send_message(
         &self,
         _chat_id: i64,
@@ -404,7 +420,7 @@ mod send_rollback {
             _chat_id: i64,
             _topic_id: Option<i32>,
             _limit: usize,
-            _from_message_id: i64,
+            _part: crate::usecases::load_messages::HistoryPart,
         ) -> Result<Vec<Message>, MessagesSourceError> {
             Ok(Vec::new())
         }
