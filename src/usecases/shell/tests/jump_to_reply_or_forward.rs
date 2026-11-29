@@ -95,7 +95,7 @@ fn gd_on_a_reply_selects_the_loaded_message_it_answers() {
     ]);
 
     assert_eq!(selected_id(&o), Some(10));
-    assert!(o.dispatcher.located_messages().is_empty());
+    assert!(o.dispatcher.dispatched_message_lookups().is_empty());
     assert!(o.dispatcher.messages_around_dispatches().is_empty());
     assert_eq!(o.state().active_notification(), None);
 }
@@ -104,7 +104,7 @@ fn gd_on_a_reply_selects_the_loaded_message_it_answers() {
 fn gd_on_a_reply_to_a_message_that_is_not_loaded_looks_it_up() {
     let o = after_gd(vec![message(11, "other"), reply(12, Some(at(1, 5)))]);
 
-    assert_eq!(o.dispatcher.located_messages(), vec![at(1, 5)]);
+    assert_eq!(o.dispatcher.dispatched_message_lookups(), vec![at(1, 5)]);
     assert_eq!(selected_id(&o), Some(12));
     assert_eq!(o.state().open_chat().ui_state(), OpenChatUiState::Ready);
 }
@@ -130,7 +130,7 @@ fn a_found_target_of_the_open_chat_loads_the_history_around_it() {
 #[test]
 fn gd_on_a_forwarded_message_opens_the_chat_of_its_original_on_it() {
     let mut o = after_gd(vec![forward(12, Some(at(9, 5)))]);
-    assert_eq!(o.dispatcher.located_messages(), vec![at(9, 5)]);
+    assert_eq!(o.dispatcher.dispatched_message_lookups(), vec![at(9, 5)]);
 
     located(
         &mut o,
@@ -156,7 +156,7 @@ fn gd_on_a_forwarded_reply_goes_to_the_message_it_answers() {
     let o = after_gd(vec![message(10, "original"), msg]);
 
     assert_eq!(selected_id(&o), Some(10));
-    assert!(o.dispatcher.located_messages().is_empty());
+    assert!(o.dispatcher.dispatched_message_lookups().is_empty());
 }
 
 // ── forums ──
@@ -211,7 +211,7 @@ fn gd_on_a_message_that_is_neither_a_reply_nor_a_forward_says_so() {
         o.state().active_notification(),
         Some("Not a reply or a forwarded message")
     );
-    assert!(o.dispatcher.located_messages().is_empty());
+    assert!(o.dispatcher.dispatched_message_lookups().is_empty());
 }
 
 #[test]
@@ -219,7 +219,7 @@ fn gd_on_a_forward_telegram_names_no_original_for_says_it_is_unavailable() {
     let o = after_gd(vec![forward(12, None)]);
 
     assert_eq!(o.state().active_notification(), Some("Message unavailable"));
-    assert!(o.dispatcher.located_messages().is_empty());
+    assert!(o.dispatcher.dispatched_message_lookups().is_empty());
 }
 
 #[test]
@@ -276,6 +276,44 @@ fn a_target_found_after_the_user_left_the_chat_is_not_opened() {
     assert_eq!(o.state().active_pane(), ActivePane::ChatList);
     assert_eq!(o.state().open_chat().chat_id(), Some(1));
     assert!(o.dispatcher.messages_around_dispatches().is_empty());
+}
+
+#[test]
+fn a_target_found_after_the_selection_moved_on_is_not_opened() {
+    let mut o = after_gd(vec![message(11, "other"), forward(12, Some(at(9, 5)))]);
+    press(&mut o, "k");
+
+    located(
+        &mut o,
+        at(9, 5),
+        Ok(found_message(found_chat(9, "News"), 5, None)),
+    );
+
+    assert_eq!(o.state().open_chat().chat_id(), Some(1));
+    assert_eq!(selected_id(&o), Some(11));
+}
+
+#[test]
+fn a_jump_that_needs_no_lookup_drops_the_lookup_in_flight() {
+    let mut o = after_gd(vec![
+        message(10, "original"),
+        reply(11, Some(at(1, 10))),
+        forward(12, Some(at(9, 5))),
+    ]);
+    press(&mut o, "k");
+    gd(&mut o);
+    assert_eq!(selected_id(&o), Some(10));
+    press(&mut o, "j");
+    press(&mut o, "j");
+
+    located(
+        &mut o,
+        at(9, 5),
+        Ok(found_message(found_chat(9, "News"), 5, None)),
+    );
+
+    assert_eq!(o.state().open_chat().chat_id(), Some(1));
+    assert_eq!(selected_id(&o), Some(12));
 }
 
 #[test]

@@ -17,12 +17,13 @@ use super::{
     chat_updates, forum, key_dispatch, ShellCtx,
 };
 
-/// A lookup of a jump target in flight and the place the user asked for the
-/// jump from: it happens only if they are still there.
-pub(in crate::usecases::shell) struct PendingJumpTarget {
+/// A lookup of a jump target in flight and the message the user asked for
+/// the jump from: it happens only if that message is still selected.
+pub(super) struct PendingJumpTarget {
     target: MessageLocation,
     from_chat_id: i64,
     from_topic_id: Option<i32>,
+    from_message_id: i64,
 }
 
 /// Message jump from the selected message to the one it answers or, for a
@@ -33,10 +34,14 @@ pub(super) fn jump_to_reply_or_forward<D: TaskDispatcher>(
     ctx: &mut ShellCtx<'_, D>,
     sync: &mut OpenChatSync,
 ) {
+    // Whatever this jump comes to, it replaces the one still being looked up.
+    sync.pending_jump_target = None;
+
     let open = ctx.state.open_chat();
     let (Some(chat_id), Some(message)) = (open.chat_id(), open.selected_message()) else {
         return;
     };
+    let from_message_id = message.id;
     let target = match (&message.reply_to, &message.forward_info) {
         (Some(reply), _) => reply.target,
         (None, Some(forward)) => forward.origin,
@@ -59,6 +64,7 @@ pub(super) fn jump_to_reply_or_forward<D: TaskDispatcher>(
         target,
         from_chat_id: chat_id,
         from_topic_id: ctx.state.open_chat().topic_id(),
+        from_message_id,
     });
     ctx.dispatcher.dispatch_locate_message(target);
 }
@@ -83,8 +89,9 @@ pub(super) fn handle_message_located<D: TaskDispatcher>(
     if ctx.state.active_pane() != ActivePane::Messages
         || open.chat_id() != Some(pending.from_chat_id)
         || open.topic_id() != pending.from_topic_id
+        || open.selected_message().map(|message| message.id) != Some(pending.from_message_id)
     {
-        tracing::debug!("background: discarding stale jump target (user navigated away)");
+        tracing::debug!("background: discarding stale jump target (user moved on)");
         return;
     }
 

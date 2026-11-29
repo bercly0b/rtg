@@ -13,7 +13,7 @@ use crate::{
     },
 };
 
-use super::{ShellCtx, DEFAULT_CACHED_MESSAGES_LIMIT};
+use super::{message_jump::PendingJumpTarget, ShellCtx, DEFAULT_CACHED_MESSAGES_LIMIT};
 
 /// Keeps the open chat in sync with TDLib: which chat TDLib has open, which
 /// message loads are in flight, and where cached messages come from.
@@ -43,7 +43,7 @@ pub(super) struct OpenChatSync {
     /// The mention whose chat is being looked up.
     pub pending_mention: Option<PendingMention>,
     /// The jump target that is being looked up.
-    pub pending_jump_target: Option<super::message_jump::PendingJumpTarget>,
+    pub pending_jump_target: Option<PendingJumpTarget>,
 }
 
 /// A mention lookup in flight and the place the user started it from: the

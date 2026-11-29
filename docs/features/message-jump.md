@@ -36,7 +36,7 @@ latest ones; the message it lands on is the jump target (see "Messages" in
   as a reply.
 - **A forwarded message** leads to its original in the chat it comes from.
   Telegram names the original only for a post of a channel. For a message
-  forwarded from a user, a group or a hidden sender only the author is known,
+  forwarded from a user, a group or a hidden sender only the sender is known,
   unless the chat is one where Telegram also keeps the message it was
   forwarded from (Saved Messages, for one): then the jump leads there.
 
@@ -55,8 +55,9 @@ notification says why:
 | The target was deleted or is not in its chat | "Message not found" |
 | Telegram does not name the target, or the user cannot see it or its chat (a forward from a user, a private channel) | "Message unavailable" |
 
-An answer to the lookup is dropped when the user has left the chat or the
-topic meanwhile, or has asked for another jump.
+An answer to the lookup is dropped when the user has meanwhile moved the
+selection off the message, left the chat or the topic, or asked for another
+jump.
 
 ## History around the target
 
