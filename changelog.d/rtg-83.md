@@ -1,1 +1,0 @@
-- Jump from a reply to the message it answers, and from a forwarded message to its original, with `gd`.

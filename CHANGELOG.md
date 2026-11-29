@@ -3,6 +3,17 @@
 User-visible changes in each RTG release. Releases up to v0.1.14 are listed on
 [GitHub Releases](https://github.com/bercly0b/rtg/releases).
 
+## 0.1.20 - 2026-11-29
+
+- Global search: `s` in the chat list looks through the whole account and Telegram for chats, contacts and messages, and opens what you pick.
+- The `/` search is now called quick search. If you remapped it in `[keys]`, rename `search_chats` to `quick_search`: the old name is no longer read.
+- Global search: `Enter` on a found message opens its chat on that message, with the history around it, instead of on the latest messages. `G` returns to the latest messages.
+- A new message in the open chat no longer drops the older messages loaded above and no longer moves the selection to the end.
+- Long file names wrap onto the next lines instead of pushing a file's download status and size off the screen; the file name now comes last in the file details.
+- Single-column layout: in a window narrower than 100 columns RTG shows only the panel that has focus, the chat list or the open chat, over the whole width.
+- `L` switches between one and two columns until RTG is closed; `[layout] columns` in the config fixes the layout (`"auto"`, `"one"` or `"two"`).
+- Jump from a reply to the message it answers, and from a forwarded message to its original, with `gd`.
+
 ## 0.1.19 - 2026-11-21
 
 - RTG signs in without asking for `api_id` and `api_hash`: your own API credentials are no longer required. Credentials already in `config.toml` keep working and take precedence.
