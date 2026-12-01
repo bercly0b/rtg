@@ -10,7 +10,7 @@ use super::{make_formatted_text, make_test_file, make_test_message};
 
 #[test]
 fn normalize_preview_text_collapses_whitespace() {
-    use crate::telegram::tdlib_mappers::message::normalize_preview_text;
+    use crate::telegram::tdlib_mappers::message_content::normalize_preview_text;
 
     assert_eq!(
         normalize_preview_text("hello  world"),
@@ -24,7 +24,7 @@ fn normalize_preview_text_collapses_whitespace() {
 
 #[test]
 fn normalize_preview_text_returns_none_for_empty() {
-    use crate::telegram::tdlib_mappers::message::normalize_preview_text;
+    use crate::telegram::tdlib_mappers::message_content::normalize_preview_text;
 
     assert_eq!(normalize_preview_text(""), None);
     assert_eq!(normalize_preview_text("   "), None);

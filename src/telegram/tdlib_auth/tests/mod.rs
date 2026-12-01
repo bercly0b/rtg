@@ -6,9 +6,8 @@ use super::error_mapping::{
     map_list_chats_error, map_password_error, map_request_code_error, map_sign_in_error,
     map_tdlib_error, parse_flood_wait_seconds,
 };
-use super::messages::{
-    enrich_same_chat_reply_info, max_upload_bytes, reply_sender_name_for_message,
-};
+use super::message_resolution::{enrich_same_chat_reply_info, reply_sender_name_for_message};
+use super::sending::max_upload_bytes;
 
 #[test]
 fn upload_limit_doubles_with_premium() {
