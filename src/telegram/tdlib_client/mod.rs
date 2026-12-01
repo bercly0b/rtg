@@ -11,6 +11,7 @@ mod log_setup;
 mod messages;
 mod request_guard;
 mod search;
+mod sending;
 mod shutdown;
 mod types;
 mod update_loop;

@@ -13,15 +13,6 @@ ignores:
   # Exceptions. A listed file is not checked at all. Adding one needs the
   # user's agreement (AGENTS.md).
   #
-  # Awaiting refactoring: RTG-125
-  - src/telegram/chat_updates.rs
-  - src/telegram/message_pagination.rs
-  - src/telegram/tdlib_auth/error_mapping.rs
-  - src/telegram/tdlib_auth/message_details.rs
-  - src/telegram/tdlib_auth/messages.rs
-  - src/telegram/tdlib_auth/search.rs
-  - src/telegram/tdlib_client/messages.rs
-  - src/telegram/tdlib_mappers/message.rs
   # Awaiting refactoring: RTG-126
   - src/domain/chat_list_state.rs
   - src/domain/keymap/mod.rs

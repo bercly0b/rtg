@@ -13,9 +13,12 @@ mod chat_list;
 mod error_mapping;
 mod forum;
 mod message_details;
+mod message_mapper;
+mod message_resolution;
 mod messages;
 mod reactions;
 mod search;
+mod sending;
 
 use std::time::Duration;
 

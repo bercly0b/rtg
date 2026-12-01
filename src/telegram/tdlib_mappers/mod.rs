@@ -8,6 +8,7 @@ mod chat_folder;
 mod file_info;
 mod forum_topic;
 mod message;
+mod message_content;
 mod text_links;
 mod user;
 
@@ -21,9 +22,10 @@ pub use file_info::{effective_file_size, map_download_state, map_upload_progress
 pub use forum_topic::map_forum_topic_to_summary;
 #[allow(unused_imports, reason = "some re-exports are used only by tests")]
 pub use message::{
-    extract_forward_info, extract_message_media, extract_message_preview, extract_message_text,
-    extract_reply_info, map_tdlib_message_to_domain, sum_reaction_counts,
+    extract_forward_info, extract_reply_info, map_tdlib_message_to_domain, sum_reaction_counts,
 };
+#[allow(unused_imports, reason = "some re-exports are used only by tests")]
+pub use message_content::{extract_message_media, extract_message_preview, extract_message_text};
 pub use user::{
     format_user_name, get_private_chat_user_id, get_sender_user_id, is_user_online,
     map_user_status_to_subtitle,
