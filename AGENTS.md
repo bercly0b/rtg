@@ -91,7 +91,13 @@ Project structure and module layout guide: [docs/ARCHITECTURE.md](docs/ARCHITECT
 3. Every `#[allow(...)]` carries `reason = "..."` (enforced by
    `clippy::allow_attributes_without_reason`); prefer fixing the warning over
    suppressing it.
-4. Dependencies must pass `cargo deny check` (policy in `deny.toml`: RustSec
+4. Files stay within the size limits: 400 lines outside `tests/` directories,
+   1000 lines inside them (ast-grep rules `file-max-lines` and
+   `test-file-max-lines`, see "Size limits" in
+   [docs/MODULE-DECOMPOSITION.md](docs/MODULE-DECOMPOSITION.md)). Split a file that
+   grows past its limit. Never add a file to the `ignores` of
+   `ast-grep/rules/file-max-lines.yml` on your own: ask the user first.
+5. Dependencies must pass `cargo deny check` (policy in `deny.toml`: RustSec
    advisories, licences, sources); prefer updating or replacing a crate over
    adding an exception, and give every exception a `reason`.
 

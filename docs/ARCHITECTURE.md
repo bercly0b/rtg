@@ -51,6 +51,11 @@ The map of `src/` — layers, dependencies, and where new code belongs.
 | `tdlib-only-in-telegram` | `tdlib_rs` is used only in `telegram/` |
 | `jiff-only-in-local-time` | `jiff` is used only in `domain/local_time.rs` |
 | `tui-only-in-ui` | `ratatui` and `crossterm` are used only in `ui/` |
+| `file-max-lines` | a file outside a `tests/` directory is at most 400 lines |
+| `test-file-max-lines` | a file inside a `tests/` directory is at most 1000 lines |
+
+The two size rules and their list of exceptions are described in
+[`MODULE-DECOMPOSITION.md`](MODULE-DECOMPOSITION.md#size-limits).
 
 Each rule has valid and invalid examples in `ast-grep/rule-tests/`. When a rule
 changes, update its snapshot with `ast-grep test --update-all` and review the diff.
