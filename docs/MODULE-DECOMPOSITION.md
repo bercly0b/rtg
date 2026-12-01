@@ -71,6 +71,9 @@ The owning struct builds the root context with `as_ctx()`. Design rationale:
   plain parameter list is fine.
 - The function is tied to the struct's lifecycle (constructors, `Drop`) —
   keep it as a method.
+- The struct is a bag of state with thin accessors and still outgrows one
+  file — keep the methods and spread them over several `impl` blocks, one
+  per sub-module. Example: `src/domain/shell_state/`.
 
 ## File layout
 
@@ -96,14 +99,15 @@ slots into.
 ## Test layout
 
 Tests follow the same size discipline as production code. Inline
-`#[cfg(test)] mod tests` is fine for small modules. Once the test module
-exceeds ~300 LOC or makes the parent file hard to navigate, tests move into
-a `tests/` sub-directory.
+`#[cfg(test)] mod tests` is fine while the whole file, tests included, stays
+within the file limit (see [Size limits](#size-limits)). Once it does not, or
+the tests make the parent file hard to navigate, tests move into a `tests/`
+sub-directory.
 
 ### Tests must not inflate production modules
 
 A production file should contain production code. If an inline test module
-pushes the file well past the soft limit, extract the tests. Don't leave
+pushes the file past the limit, extract the tests. Don't leave
 thousands of LOC of tests at the bottom of a production module.
 
 ### Directory layout
@@ -168,12 +172,30 @@ Tests exercise the module through its public trait/struct API rather than
 calling internal free functions directly. This keeps tests stable when
 internal structure changes.
 
-## Size guidelines
+## Size limits
+
+Two limits are hard. `mise run quality` fails on a file that breaks one
+(ast-grep rules `file-max-lines` and `test-file-max-lines`). Lines are
+counted the way `wc -l` counts them. (Blank lines at the top of a file are
+not counted; rustfmt removes them.)
+
+| Files | Limit |
+|-------|-------|
+| a `.rs` file in `src/` outside a `tests/` directory | 400 lines, inline tests included |
+| a `.rs` file inside a `tests/` directory, the root `tests/` included | 1000 lines |
+
+Exceptions are the `ignores` of `ast-grep/rules/file-max-lines.yml`; a listed
+file is not checked. The list has two groups:
+
+- files that were already longer when the limit arrived, each with the ticket
+  that will shrink it and take it off the list;
+- files that do not split logically, each with a one-line reason.
+
+Do not add a file to either group on your own: agree it with the user first.
+
+Below the limits, these are guidelines, not hard caps — readability and
+cohesion trump line counts:
 
 - Each sub-module: ~50–250 LOC.
 - A fully decomposed `mod.rs`: ~200–400 LOC (struct, constructors, trait
   impl, delegates).
-- No single file beyond ~400 LOC inside a decomposed module.
-
-These are guidelines, not hard caps — readability and cohesion trump line
-counts.

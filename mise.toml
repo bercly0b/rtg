@@ -20,7 +20,7 @@ run = "cargo clippy --all-targets -- -D warnings"
 run = "cargo check"
 
 [tasks.ast-grep]
-description = "Test ast-grep rules, then scan the code with them (layer boundaries)"
+description = "Test ast-grep rules, then scan the code with them (layer boundaries, file size limits)"
 run = ["ast-grep test", "ast-grep scan"]
 
 [tasks.deny]

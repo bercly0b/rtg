@@ -87,11 +87,17 @@ Project structure and module layout guide: [docs/ARCHITECTURE.md](docs/ARCHITECT
    The ast-grep rules in `ast-grep/rules/` enforce them (see "Enforced boundaries" in
    [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)); fix the dependency instead of
    weakening or ignoring a rule.
-2. Avoid mixing business logic with infrastructure details in one module.
-3. Every `#[allow(...)]` carries `reason = "..."` (enforced by
+2. Files stay within the size limits: 400 lines in `src/` outside `tests/` directories,
+   1000 lines inside them (ast-grep rules `file-max-lines` and
+   `test-file-max-lines`, see "Size limits" in
+   [docs/MODULE-DECOMPOSITION.md](docs/MODULE-DECOMPOSITION.md)). Split a file that
+   grows past its limit. Never add a file to the `ignores` of
+   `ast-grep/rules/file-max-lines.yml` on your own: ask the user first.
+3. Avoid mixing business logic with infrastructure details in one module.
+4. Every `#[allow(...)]` carries `reason = "..."` (enforced by
    `clippy::allow_attributes_without_reason`); prefer fixing the warning over
    suppressing it.
-4. Dependencies must pass `cargo deny check` (policy in `deny.toml`: RustSec
+5. Dependencies must pass `cargo deny check` (policy in `deny.toml`: RustSec
    advisories, licences, sources); prefer updating or replacing a crate over
    adding an exception, and give every exception a `reason`.
 
