@@ -4,7 +4,8 @@ severity: error
 message: test file is longer than 1000 lines
 note: |
   Split the tests by feature area (docs/MODULE-DECOMPOSITION.md).
-  Lines are counted as `wc -l` counts them.
+  Lines are counted as `wc -l`
+  counts them, except blank lines at the top of a file: rustfmt removes them.
 files:
   - src/**/tests/**/*.rs
   - tests/**/*.rs

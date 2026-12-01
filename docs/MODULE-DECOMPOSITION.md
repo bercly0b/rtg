@@ -176,18 +176,22 @@ internal structure changes.
 
 Two limits are hard. `mise run quality` fails on a file that breaks one
 (ast-grep rules `file-max-lines` and `test-file-max-lines`). Lines are
-counted the way `wc -l` counts them.
+counted the way `wc -l` counts them. (Blank lines at the top of a file are
+not counted; rustfmt removes them.)
 
 | Files | Limit |
 |-------|-------|
-| any `.rs` file outside a `tests/` directory | 400 lines, inline tests included |
-| any `.rs` file inside a `tests/` directory | 1000 lines |
+| a `.rs` file in `src/` outside a `tests/` directory | 400 lines, inline tests included |
+| a `.rs` file inside a `tests/` directory, the root `tests/` included | 1000 lines |
 
-Files that were already longer when the limit arrived are listed in the
-`ignores` of `ast-grep/rules/file-max-lines.yml`, each group with the ticket
-that will shrink it. A listed file is not checked. Do not add a file to that
-list on your own: an exception is for a file that does not split logically,
-and it is agreed with the maintainer first.
+Exceptions are the `ignores` of `ast-grep/rules/file-max-lines.yml`; a listed
+file is not checked. The list has two groups:
+
+- files that were already longer when the limit arrived, each with the ticket
+  that will shrink it and take it off the list;
+- files that do not split logically, each with a one-line reason.
+
+Do not add a file to either group on your own: agree it with the user first.
 
 Below the limits, these are guidelines, not hard caps — readability and
 cohesion trump line counts:

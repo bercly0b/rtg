@@ -4,13 +4,14 @@ severity: error
 message: file is longer than 400 lines
 note: |
   Split the file into sub-modules or move its inline tests into tests/
-  (docs/MODULE-DECOMPOSITION.md). Lines are counted as `wc -l` counts them.
+  (docs/MODULE-DECOMPOSITION.md). Lines are counted as `wc -l`
+  counts them, except blank lines at the top of a file: rustfmt removes them.
 files:
   - src/**/*.rs
 ignores:
   - src/**/tests/**
   # Exceptions. A listed file is not checked at all. Adding one needs the
-  # maintainer's agreement (AGENTS.md).
+  # user's agreement (AGENTS.md).
   #
   # Awaiting refactoring: RTG-125
   - src/telegram/chat_updates.rs
@@ -37,7 +38,7 @@ ignores:
   - src/usecases/shell/background_results.rs
   - src/usecases/shell/chat_open.rs
   #
-  # Does not split logically, agreed with the maintainer (one-line reason each):
+  # Does not split logically, agreed with the user (one-line reason each):
   # (none)
 rule:
   kind: source_file
