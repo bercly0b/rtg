@@ -18,7 +18,7 @@ Terminal input (crossterm)
         |
     Action enum                 src/domain/keymap/action.rs
         |
-    key_dispatch                src/usecases/shell/key_dispatch.rs
+    key_dispatch (repeated)     src/usecases/shell/key_dispatch.rs
 ```
 
 ### Key modules
@@ -67,6 +67,25 @@ When the first key of a sequence is pressed, the keymap enters a **pending**
 state. If the next key completes the sequence within the timeout (~1 second),
 the action fires. Any other key (or timeout) cancels the pending state and
 the new key is resolved normally.
+
+### Navigation multipliers
+
+Type a decimal count before a navigation binding to repeat its action. With
+the default bindings, `12j` moves forward twelve steps and `3k` moves backward
+three. Counts work with the next and previous chat, forum topic, and message
+actions, including when those actions are rebound. Other actions run once;
+for example, `3dd` invokes delete once, not three times.
+
+When no key sequence is pending, the keymap collects digits before looking up
+bindings. A count on its own does not start the sequence timeout, and an
+unmatched key does not consume it. The count is cleared when an action resolves
+or a pending sequence times out.
+
+`Keymap::resolve()` returns the action and a `u64` multiplier. Both the active
+context and the action must permit multipliers. With no count, an out-of-range
+count, or an action or context that does not permit counts, the multiplier is
+`1`. A count of `0` skips dispatch for a supported action. The shell dispatches
+the action once per repetition.
 
 ## Adding a new hotkey
 
