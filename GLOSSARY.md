@@ -96,6 +96,10 @@ _Avoid_: chat search, local search, filter
 Looking through the whole account and Telegram itself for chats, contacts and messages that match the query, and showing what was found.
 _Avoid_: Telegram search, API search, full search
 
+**In-chat search**:
+Looking through the messages of the open chat, or of the open forum topic, for those that match the query, and showing what was found.
+_Avoid_: chat search, message search, local search
+
 ## Messages
 
 **Sender**:
