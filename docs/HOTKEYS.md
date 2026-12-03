@@ -16,9 +16,9 @@ Terminal input (crossterm)
         |
     Keymap::resolve()           src/domain/keymap/mod.rs
         |
-    Action enum                 src/domain/keymap/action.rs
+    Action + u64 multiplier
         |
-    key_dispatch (repeated)     src/usecases/shell/key_dispatch.rs
+    key_dispatch (once)         src/usecases/shell/key_dispatch.rs
 ```
 
 ### Key modules
@@ -70,23 +70,26 @@ the new key is resolved normally.
 
 ### Navigation multipliers
 
-Type a decimal count before a navigation binding to repeat its action. With
-the default bindings, `12j` moves forward twelve steps and `3k` moves backward
-three. Counts work with the next and previous chat, forum topic, and message
-actions, including when those actions are rebound. Only navigation commands support multipliers.
+With the default bindings, `12j` moves forward up to twelve items and `5k`
+moves back up to five. Counts apply only to the next and previous chat, forum
+topic, and message actions. Rebinding an action does not change this behavior.
 
-When no key sequence is pending, an unmodified digit extends the count only if
-it has no matching binding and does not start a key sequence in the active
-context. A count on its own does not start the sequence timeout, and an
-unmatched key does not consume it. The count is cleared when an action resolves
-or a pending sequence times out.
+A count starts with `1`–`9`; `0` can extend a count but cannot start one.
+Digits count only when unmodified and no key sequence is pending. A single-key
+binding or sequence prefix in the active or global context takes precedence.
+Each accepted digit restarts the one-second timeout. A sequence following a
+count shares that deadline. An unmatched key, a timeout, or a resolved action
+clears the count.
 
-`Keymap::resolve()` returns the action and a `u64` multiplier. Both the active
-context and the action must permit multipliers; otherwise the multiplier is `1`.
-A missing count or one that cannot be parsed as a `u64` also defaults to `1`.
-A parsed count above `1024`, such as `2000`, is capped at `1024`.
-A count of `0` skips dispatch for a supported action. The shell dispatches
-the action once per repetition.
+`Keymap::resolve()` returns the action and a `u64` multiplier capped at `1024`,
+even for counts too large to fit in a `u64`. The multiplier is `1` if no count
+was entered or if the action or context does not permit counts.
+
+The shell dispatches the action once. Only the selection step repeats;
+prefetch and pagination checks run after the loop. In messages, reaching a
+boundary partway through a count does not show a warning. “Beginning of
+messages” and “End of messages” appear only when no step moved in a nonempty
+list; the end warning also requires the latest messages to be loaded.
 
 ## Adding a new hotkey
 
