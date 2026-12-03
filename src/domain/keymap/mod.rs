@@ -38,7 +38,7 @@ pub struct KeyBinding {
 pub struct Keymap {
     bindings: Vec<KeyBinding>,
     pending_keys: Vec<String>,
-    pending_multiplier: Vec<String>,
+    pending_multiplier: Option<u64>,
     pending_since: Option<Instant>,
 }
 
@@ -47,7 +47,7 @@ impl Default for Keymap {
         Self {
             bindings: default_bindings(),
             pending_keys: Vec::new(),
-            pending_multiplier: Vec::new(),
+            pending_multiplier: None,
             pending_since: None,
         }
     }
@@ -81,34 +81,42 @@ impl Keymap {
     pub fn resolve(&mut self, key: &str, ctrl: bool, context: KeyContext) -> ResolveResult {
         if self.sequence_timed_out() {
             self.pending_keys.clear();
-            self.pending_multiplier.clear();
+            self.pending_multiplier = None;
             self.pending_since = None;
         }
 
         // we don't treat numeric keybinds as multipliers
-        if !ctrl
-            && !self.has_pending()
-            && Self::key_is_multiplier(key)
-            && self.find_single_match(key, ctrl, context).is_none()
-            && !self.has_sequence_prefix(&[key.to_owned()], context)
-        {
-            self.pending_multiplier.push(key.to_owned());
-            return ResolveResult::Pending;
+        if let Some(parsed) = Self::key_is_multiplier(key) {
+            if !ctrl
+                && !self.has_pending()
+                && self.find_single_match(key, ctrl, context).is_none()
+                && !self.has_sequence_prefix(&[key.to_owned()], context)
+            {
+                let mut valid_multiplier = true;
+                if let Some(pending) = self.pending_multiplier {
+                    self.pending_multiplier =
+                        Some(pending.saturating_mul(10).saturating_add(parsed));
+                } else {
+                    if parsed != 0 {
+                        self.pending_multiplier = Some(parsed);
+                    } else {
+                        valid_multiplier = false;
+                    }
+                }
+                if valid_multiplier {
+                    if self.pending_since.is_none() {
+                        self.pending_since = Some(Instant::now());
+                    }
+                    return ResolveResult::Pending;
+                }
+            }
         }
 
         let mut candidate_keys = self.pending_keys.clone();
         candidate_keys.push(key.to_owned());
 
         if let Some(action) = self.find_exact_match(&candidate_keys, ctrl, context) {
-            let multiplier = if action.permits_multiplier() && context.permits_multiplier() {
-                self.resolve_multiplier().unwrap_or(1)
-            } else {
-                1
-            };
-            self.pending_keys.clear();
-            self.pending_multiplier.clear();
-            self.pending_since = None;
-            return ResolveResult::Action(action, multiplier);
+            return self.fire_action(action, context);
         }
 
         if !ctrl && self.has_sequence_prefix(&candidate_keys, context) {
@@ -119,19 +127,12 @@ impl Keymap {
             return ResolveResult::Pending;
         }
 
-        self.pending_keys.clear();
-        self.pending_since = None;
-
         if let Some(action) = self.find_single_match(key, ctrl, context) {
-            let multiplier = if action.permits_multiplier() && context.permits_multiplier() {
-                self.resolve_multiplier().unwrap_or(1)
-            } else {
-                1
-            };
-            self.pending_multiplier.clear();
-            return ResolveResult::Action(action, multiplier);
+            return self.fire_action(action, context);
         }
 
+        self.pending_keys.clear();
+        self.pending_since = None;
         ResolveResult::Unmatched
     }
 
@@ -145,16 +146,24 @@ impl Keymap {
         !self.pending_keys.is_empty()
     }
 
-    fn key_is_multiplier(key: &str) -> bool {
-        key.parse::<u8>().is_ok()
+    fn key_is_multiplier(key: &str) -> Option<u64> {
+        key.parse::<u64>().ok()
     }
 
-    pub fn resolve_multiplier(&self) -> Option<u64> {
-        let multiplier_string = self.pending_multiplier.join("");
-        multiplier_string
-            .parse()
-            .ok()
-            .map(|mul: u64| mul.min(MAXIMUM_MULTIPLIER))
+    fn fire_action(&mut self, action: Action, context: KeyContext) -> ResolveResult {
+        let multiplier = if action.permits_multiplier() && context.permits_multiplier() {
+            if let Some(pending) = self.pending_multiplier {
+                pending.min(MAXIMUM_MULTIPLIER)
+            } else {
+                1
+            }
+        } else {
+            1
+        };
+        self.pending_keys.clear();
+        self.pending_multiplier = None;
+        self.pending_since = None;
+        ResolveResult::Action(action, multiplier)
     }
 
     fn rebind(&mut self, action: Action, new_pattern: KeyPattern) {
