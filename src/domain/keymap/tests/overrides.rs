@@ -89,6 +89,9 @@ fn display_label_for_patterns() {
 #[test]
 fn every_action_is_found_by_its_config_name() {
     for action in Action::iter() {
+        let name = <&str>::from(action);
+        assert_eq!(action.display_name(), name);
+        assert_eq!(Action::try_from(name), Ok(action));
         assert_eq!(
             Action::from_name(action.display_name()),
             Some(action),
@@ -108,6 +111,16 @@ fn open_link_action_keeps_its_old_config_name() {
         Action::from_name("open_link_in_browser"),
         Some(Action::OpenLink)
     );
+    assert_eq!(
+        Action::try_from("open_link_in_browser"),
+        Ok(Action::OpenLink)
+    );
+}
+
+#[test]
+fn action_conversion_rejects_unknown_names() {
+    assert!(Action::try_from("nonexistent_action").is_err());
+    assert_eq!(Action::from_name("nonexistent_action"), None);
 }
 
 #[test]

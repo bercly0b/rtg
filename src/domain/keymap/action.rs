@@ -1,4 +1,15 @@
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, strum::EnumIter)]
+#[derive(
+    Debug,
+    Clone,
+    Copy,
+    PartialEq,
+    Eq,
+    Hash,
+    strum::EnumIter,
+    strum::IntoStaticStr,
+    strum::EnumString,
+)]
+#[strum(serialize_all = "snake_case")]
 pub enum Action {
     // ChatList
     SelectNextChat,
@@ -20,21 +31,27 @@ pub enum Action {
     BackFromForum,
     ReloadForumTopics,
     // Messages
+    #[strum(serialize = "scroll_to_next_message")]
     ScrollNextMessage,
+    #[strum(serialize = "scroll_to_previous_message")]
     ScrollPreviousMessage,
     BackToChatList,
     EnterMessageInput,
     ReplyToMessage,
     EditMessage,
+    #[strum(serialize = "copy_message_to_clipboard")]
     CopyMessage,
     DeleteMessage,
     OpenMessage,
+    #[strum(to_string = "open_link_or_mention", serialize = "open_link_in_browser")]
     OpenLink,
+    #[strum(serialize = "record_voice_message")]
     RecordVoice,
     AttachFile,
     ShowMessageInfo,
     AddReaction,
     DownloadFile,
+    #[strum(serialize = "save_file_to_downloads")]
     SaveFile,
     ScrollToLastMessage,
     JumpToReplyOrForward,
@@ -47,91 +64,10 @@ pub enum Action {
 
 impl Action {
     pub fn display_name(self) -> &'static str {
-        match self {
-            Self::SelectNextChat => "select_next_chat",
-            Self::SelectPreviousChat => "select_previous_chat",
-            Self::OpenChat => "open_chat",
-            Self::RefreshChatList => "refresh_chat_list",
-            Self::MarkChatAsRead => "mark_chat_as_read",
-            Self::ShowChatInfo => "show_chat_info",
-            Self::QuickSearch => "quick_search",
-            Self::GlobalSearch => "global_search",
-            Self::SelectFirstChat => "select_first_chat",
-            Self::ShowChatFolders => "show_chat_folders",
-            Self::ToggleChatArchive => "toggle_chat_archive",
-            Self::SelectNextTopic => "select_next_topic",
-            Self::SelectPreviousTopic => "select_previous_topic",
-            Self::SelectFirstTopic => "select_first_topic",
-            Self::OpenForumTopic => "open_forum_topic",
-            Self::BackFromForum => "back_from_forum",
-            Self::ReloadForumTopics => "reload_forum_topics",
-            Self::ScrollNextMessage => "scroll_to_next_message",
-            Self::ScrollPreviousMessage => "scroll_to_previous_message",
-            Self::BackToChatList => "back_to_chat_list",
-            Self::EnterMessageInput => "enter_message_input",
-            Self::ReplyToMessage => "reply_to_message",
-            Self::EditMessage => "edit_message",
-            Self::CopyMessage => "copy_message_to_clipboard",
-            Self::DeleteMessage => "delete_message",
-            Self::OpenMessage => "open_message",
-            Self::OpenLink => "open_link_or_mention",
-            Self::RecordVoice => "record_voice_message",
-            Self::AttachFile => "attach_file",
-            Self::ShowMessageInfo => "show_message_info",
-            Self::AddReaction => "add_reaction",
-            Self::DownloadFile => "download_file",
-            Self::SaveFile => "save_file_to_downloads",
-            Self::ScrollToLastMessage => "scroll_to_last_message",
-            Self::JumpToReplyOrForward => "jump_to_reply_or_forward",
-            Self::Quit => "quit",
-            Self::ShowHelp => "show_help",
-            Self::ToggleLayout => "toggle_layout",
-            Self::InstallUpdate => "install_update",
-        }
+        self.into()
     }
 
     pub fn from_name(name: &str) -> Option<Self> {
-        match name {
-            "select_next_chat" => Some(Self::SelectNextChat),
-            "select_previous_chat" => Some(Self::SelectPreviousChat),
-            "open_chat" => Some(Self::OpenChat),
-            "refresh_chat_list" => Some(Self::RefreshChatList),
-            "mark_chat_as_read" => Some(Self::MarkChatAsRead),
-            "show_chat_info" => Some(Self::ShowChatInfo),
-            "quick_search" => Some(Self::QuickSearch),
-            "global_search" => Some(Self::GlobalSearch),
-            "select_first_chat" => Some(Self::SelectFirstChat),
-            "show_chat_folders" => Some(Self::ShowChatFolders),
-            "toggle_chat_archive" => Some(Self::ToggleChatArchive),
-            "select_next_topic" => Some(Self::SelectNextTopic),
-            "select_previous_topic" => Some(Self::SelectPreviousTopic),
-            "select_first_topic" => Some(Self::SelectFirstTopic),
-            "open_forum_topic" => Some(Self::OpenForumTopic),
-            "back_from_forum" => Some(Self::BackFromForum),
-            "reload_forum_topics" => Some(Self::ReloadForumTopics),
-            "scroll_to_next_message" => Some(Self::ScrollNextMessage),
-            "scroll_to_previous_message" => Some(Self::ScrollPreviousMessage),
-            "back_to_chat_list" => Some(Self::BackToChatList),
-            "enter_message_input" => Some(Self::EnterMessageInput),
-            "reply_to_message" => Some(Self::ReplyToMessage),
-            "edit_message" => Some(Self::EditMessage),
-            "copy_message_to_clipboard" => Some(Self::CopyMessage),
-            "delete_message" => Some(Self::DeleteMessage),
-            "open_message" => Some(Self::OpenMessage),
-            "open_link_or_mention" | "open_link_in_browser" => Some(Self::OpenLink),
-            "record_voice_message" => Some(Self::RecordVoice),
-            "attach_file" => Some(Self::AttachFile),
-            "show_message_info" => Some(Self::ShowMessageInfo),
-            "add_reaction" => Some(Self::AddReaction),
-            "download_file" => Some(Self::DownloadFile),
-            "save_file_to_downloads" => Some(Self::SaveFile),
-            "scroll_to_last_message" => Some(Self::ScrollToLastMessage),
-            "jump_to_reply_or_forward" => Some(Self::JumpToReplyOrForward),
-            "quit" => Some(Self::Quit),
-            "show_help" => Some(Self::ShowHelp),
-            "toggle_layout" => Some(Self::ToggleLayout),
-            "install_update" => Some(Self::InstallUpdate),
-            _ => None,
-        }
+        Self::try_from(name).ok()
     }
 }
