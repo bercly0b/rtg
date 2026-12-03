@@ -73,8 +73,7 @@ the new key is resolved normally.
 Type a decimal count before a navigation binding to repeat its action. With
 the default bindings, `12j` moves forward twelve steps and `3k` moves backward
 three. Counts work with the next and previous chat, forum topic, and message
-actions, including when those actions are rebound. Other actions run once;
-for example, `3dd` invokes delete once, not three times.
+actions, including when those actions are rebound. Only navigation commands support multipliers.
 
 When no key sequence is pending, the keymap collects digits before looking up
 bindings. A count on its own does not start the sequence timeout, and an
