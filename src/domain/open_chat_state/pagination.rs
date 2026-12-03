@@ -38,10 +38,6 @@ impl OpenChatState {
         self.at_latest
     }
 
-    pub fn pending_jump(&self) -> Option<i64> {
-        self.pending_jump
-    }
-
     pub fn newest_message_id(&self) -> Option<i64> {
         self.messages.last().map(|m| m.id)
     }

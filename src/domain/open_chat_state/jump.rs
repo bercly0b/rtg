@@ -2,6 +2,10 @@ use super::{MessageSource, OpenChatState, OpenChatUiState, ScrollOffset};
 use crate::domain::message::Message;
 
 impl OpenChatState {
+    pub fn pending_jump(&self) -> Option<i64> {
+        self.pending_jump
+    }
+
     /// Starts a message jump to a message that is not loaded: the panel
     /// shows loading until [`finish_jump`](Self::finish_jump) brings the
     /// history around the target.
