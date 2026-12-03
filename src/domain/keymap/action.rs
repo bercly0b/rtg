@@ -63,6 +63,17 @@ pub enum Action {
 }
 
 impl Action {
+    pub fn permits_multiplier(&self) -> bool {
+        matches!(
+            self,
+            Action::ScrollNextMessage
+                | Action::ScrollPreviousMessage
+                | Action::SelectNextChat
+                | Action::SelectPreviousChat
+                | Action::SelectNextTopic
+                | Action::SelectPreviousTopic
+        )
+    }
     pub fn display_name(self) -> &'static str {
         self.into()
     }

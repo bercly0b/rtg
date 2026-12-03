@@ -5,11 +5,11 @@ fn default_keymap_resolves_single_keys() {
     let mut km = Keymap::default();
     assert_eq!(
         km.resolve("j", false, KeyContext::ChatList),
-        ResolveResult::Action(Action::SelectNextChat)
+        ResolveResult::Action(Action::SelectNextChat, 1)
     );
     assert_eq!(
         km.resolve("j", false, KeyContext::Messages),
-        ResolveResult::Action(Action::ScrollNextMessage)
+        ResolveResult::Action(Action::ScrollNextMessage, 1)
     );
 }
 
@@ -19,12 +19,12 @@ fn chat_info_is_on_the_same_key_in_the_chat_list_and_in_messages() {
     for context in [KeyContext::ChatList, KeyContext::Messages] {
         assert_eq!(
             km.resolve("I", false, context),
-            ResolveResult::Action(Action::ShowChatInfo)
+            ResolveResult::Action(Action::ShowChatInfo, 1)
         );
     }
     assert_eq!(
         km.resolve("m", false, KeyContext::Messages),
-        ResolveResult::Action(Action::ShowMessageInfo)
+        ResolveResult::Action(Action::ShowMessageInfo, 1)
     );
 }
 
@@ -37,7 +37,7 @@ fn dd_sequence_resolved() {
     );
     assert_eq!(
         km.resolve("d", false, KeyContext::Messages),
-        ResolveResult::Action(Action::DeleteMessage)
+        ResolveResult::Action(Action::DeleteMessage, 1)
     );
 }
 
@@ -50,7 +50,7 @@ fn dd_sequence_cancelled_by_other_key() {
     );
     assert_eq!(
         km.resolve("j", false, KeyContext::Messages),
-        ResolveResult::Action(Action::ScrollNextMessage)
+        ResolveResult::Action(Action::ScrollNextMessage, 1)
     );
     assert!(!km.has_pending());
 }
@@ -74,11 +74,11 @@ fn global_bindings_available_in_all_contexts() {
     let mut km = Keymap::default();
     assert_eq!(
         km.resolve("q", false, KeyContext::ChatList),
-        ResolveResult::Action(Action::Quit)
+        ResolveResult::Action(Action::Quit, 1)
     );
     assert_eq!(
         km.resolve("q", false, KeyContext::Messages),
-        ResolveResult::Action(Action::Quit)
+        ResolveResult::Action(Action::Quit, 1)
     );
 }
 
@@ -92,7 +92,7 @@ fn shift_u_installs_an_update_in_every_context() {
     ] {
         assert_eq!(
             km.resolve("U", false, context),
-            ResolveResult::Action(Action::InstallUpdate),
+            ResolveResult::Action(Action::InstallUpdate, 1),
             "{context:?}"
         );
     }
@@ -104,7 +104,7 @@ fn context_specific_binding_overrides_global() {
     // "r" in ChatList context maps to MarkChatAsRead, not a global action
     assert_eq!(
         km.resolve("r", false, KeyContext::ChatList),
-        ResolveResult::Action(Action::MarkChatAsRead)
+        ResolveResult::Action(Action::MarkChatAsRead, 1)
     );
 }
 
@@ -132,7 +132,7 @@ fn shift_a_attaches_a_file_in_messages_only() {
 
     assert_eq!(
         km.resolve("A", false, KeyContext::Messages),
-        ResolveResult::Action(Action::AttachFile)
+        ResolveResult::Action(Action::AttachFile, 1)
     );
     assert_eq!(
         km.resolve("a", false, KeyContext::Messages),
@@ -150,7 +150,7 @@ fn gg_sequence_resolved_in_chat_list() {
     );
     assert_eq!(
         km.resolve("g", false, KeyContext::ChatList),
-        ResolveResult::Action(Action::SelectFirstChat)
+        ResolveResult::Action(Action::SelectFirstChat, 1)
     );
 }
 
@@ -173,7 +173,7 @@ fn gd_jumps_to_the_replied_or_forwarded_message() {
     );
     assert_eq!(
         km.resolve("d", false, KeyContext::Messages),
-        ResolveResult::Action(Action::JumpToReplyOrForward)
+        ResolveResult::Action(Action::JumpToReplyOrForward, 1)
     );
 }
 
@@ -182,7 +182,7 @@ fn shift_g_scrolls_to_last_message() {
     let mut km = Keymap::default();
     assert_eq!(
         km.resolve("G", false, KeyContext::Messages),
-        ResolveResult::Action(Action::ScrollToLastMessage)
+        ResolveResult::Action(Action::ScrollToLastMessage, 1)
     );
 }
 
@@ -200,11 +200,11 @@ fn enter_and_l_both_open_chat() {
     let mut km = Keymap::default();
     assert_eq!(
         km.resolve("enter", false, KeyContext::ChatList),
-        ResolveResult::Action(Action::OpenChat)
+        ResolveResult::Action(Action::OpenChat, 1)
     );
     assert_eq!(
         km.resolve("l", false, KeyContext::ChatList),
-        ResolveResult::Action(Action::OpenChat)
+        ResolveResult::Action(Action::OpenChat, 1)
     );
 }
 
@@ -213,11 +213,11 @@ fn forum_topic_list_navigation_keys_resolve() {
     let mut km = Keymap::default();
     assert_eq!(
         km.resolve("j", false, KeyContext::ForumTopicList),
-        ResolveResult::Action(Action::SelectNextTopic)
+        ResolveResult::Action(Action::SelectNextTopic, 1)
     );
     assert_eq!(
         km.resolve("k", false, KeyContext::ForumTopicList),
-        ResolveResult::Action(Action::SelectPreviousTopic)
+        ResolveResult::Action(Action::SelectPreviousTopic, 1)
     );
 }
 
@@ -226,12 +226,12 @@ fn forum_topic_list_open_keys_resolve_to_open_forum_topic() {
     let mut km = Keymap::default();
     assert_eq!(
         km.resolve("enter", false, KeyContext::ForumTopicList),
-        ResolveResult::Action(Action::OpenForumTopic)
+        ResolveResult::Action(Action::OpenForumTopic, 1)
     );
     let mut km = Keymap::default();
     assert_eq!(
         km.resolve("l", false, KeyContext::ForumTopicList),
-        ResolveResult::Action(Action::OpenForumTopic)
+        ResolveResult::Action(Action::OpenForumTopic, 1)
     );
 }
 
@@ -240,7 +240,7 @@ fn h_in_forum_topic_list_returns_to_root_chat_list() {
     let mut km = Keymap::default();
     assert_eq!(
         km.resolve("h", false, KeyContext::ForumTopicList),
-        ResolveResult::Action(Action::BackFromForum)
+        ResolveResult::Action(Action::BackFromForum, 1)
     );
 }
 
@@ -253,7 +253,7 @@ fn gg_in_forum_topic_list_selects_first_topic() {
     );
     assert_eq!(
         km.resolve("g", false, KeyContext::ForumTopicList),
-        ResolveResult::Action(Action::SelectFirstTopic)
+        ResolveResult::Action(Action::SelectFirstTopic, 1)
     );
 }
 
@@ -262,7 +262,7 @@ fn open_chat_action_is_not_resolved_in_forum_topic_list_context() {
     let mut km = Keymap::default();
     // `l` resolves to OpenForumTopic, never OpenChat, in ForumTopicList ctx.
     match km.resolve("l", false, KeyContext::ForumTopicList) {
-        ResolveResult::Action(Action::OpenForumTopic) => {}
+        ResolveResult::Action(Action::OpenForumTopic, 1) => {}
         other => panic!("expected OpenForumTopic, got {other:?}"),
     }
 }
@@ -272,7 +272,7 @@ fn f_shows_chat_folders_only_in_chat_list() {
     let mut km = Keymap::default();
     assert_eq!(
         km.resolve("f", false, KeyContext::ChatList),
-        ResolveResult::Action(Action::ShowChatFolders)
+        ResolveResult::Action(Action::ShowChatFolders, 1)
     );
     assert_eq!(
         km.resolve("f", false, KeyContext::ForumTopicList),
@@ -289,7 +289,7 @@ fn shift_a_toggles_chat_archive_only_in_chat_list() {
     let mut km = Keymap::default();
     assert_eq!(
         km.resolve("A", false, KeyContext::ChatList),
-        ResolveResult::Action(Action::ToggleChatArchive)
+        ResolveResult::Action(Action::ToggleChatArchive, 1)
     );
     assert_eq!(
         km.resolve("A", false, KeyContext::ForumTopicList),
@@ -297,7 +297,7 @@ fn shift_a_toggles_chat_archive_only_in_chat_list() {
     );
     assert_eq!(
         km.resolve("A", false, KeyContext::Messages),
-        ResolveResult::Action(Action::AttachFile)
+        ResolveResult::Action(Action::AttachFile, 1)
     );
 }
 
@@ -306,7 +306,7 @@ fn reload_forum_topics_resolves_in_forum_context() {
     let mut km = Keymap::default();
     assert_eq!(
         km.resolve("R", false, KeyContext::ForumTopicList),
-        ResolveResult::Action(Action::ReloadForumTopics)
+        ResolveResult::Action(Action::ReloadForumTopics, 1)
     );
 }
 
@@ -320,7 +320,7 @@ fn shift_l_toggles_the_layout_in_every_context() {
     ] {
         assert_eq!(
             km.resolve("L", false, context),
-            ResolveResult::Action(Action::ToggleLayout),
+            ResolveResult::Action(Action::ToggleLayout, 1),
             "{context:?}"
         );
     }
@@ -331,11 +331,11 @@ fn slash_starts_quick_search_and_s_starts_global_search_only_in_chat_list() {
     let mut km = Keymap::default();
     assert_eq!(
         km.resolve("/", false, KeyContext::ChatList),
-        ResolveResult::Action(Action::QuickSearch)
+        ResolveResult::Action(Action::QuickSearch, 1)
     );
     assert_eq!(
         km.resolve("s", false, KeyContext::ChatList),
-        ResolveResult::Action(Action::GlobalSearch)
+        ResolveResult::Action(Action::GlobalSearch, 1)
     );
     assert_eq!(
         km.resolve("s", false, KeyContext::ForumTopicList),

@@ -19,6 +19,13 @@ pub enum KeyContext {
     Global,
 }
 
+impl KeyContext {
+    fn permits_multiplier(&self) -> bool {
+        // explicitly permit in contexts (this is for future proofing)
+        matches!(self, Self::ChatList | Self::ForumTopicList | Self::Messages)
+    }
+}
+
 #[derive(Debug, Clone)]
 pub struct KeyBinding {
     pub pattern: KeyPattern,
@@ -30,6 +37,7 @@ pub struct KeyBinding {
 pub struct Keymap {
     bindings: Vec<KeyBinding>,
     pending_keys: Vec<String>,
+    pending_multiplier: Vec<String>,
     pending_since: Option<Instant>,
 }
 
@@ -38,6 +46,7 @@ impl Default for Keymap {
         Self {
             bindings: default_bindings(),
             pending_keys: Vec::new(),
+            pending_multiplier: Vec::new(),
             pending_since: None,
         }
     }
@@ -71,16 +80,27 @@ impl Keymap {
     pub fn resolve(&mut self, key: &str, ctrl: bool, context: KeyContext) -> ResolveResult {
         if self.sequence_timed_out() {
             self.pending_keys.clear();
+            self.pending_multiplier.clear();
             self.pending_since = None;
+        }
+        if !self.has_pending() && Self::key_is_multiplier(key) {
+            self.pending_multiplier.push(key.to_owned());
+            return ResolveResult::Pending;
         }
 
         let mut candidate_keys = self.pending_keys.clone();
         candidate_keys.push(key.to_owned());
 
         if let Some(action) = self.find_exact_match(&candidate_keys, ctrl, context) {
+            let multiplier = if action.permits_multiplier() && context.permits_multiplier() {
+                self.resolve_multiplier().unwrap_or(1)
+            } else {
+                1
+            };
             self.pending_keys.clear();
+            self.pending_multiplier.clear();
             self.pending_since = None;
-            return ResolveResult::Action(action);
+            return ResolveResult::Action(action, multiplier);
         }
 
         if !ctrl && self.has_sequence_prefix(&candidate_keys, context) {
@@ -95,7 +115,13 @@ impl Keymap {
         self.pending_since = None;
 
         if let Some(action) = self.find_single_match(key, ctrl, context) {
-            return ResolveResult::Action(action);
+            let multiplier = if action.permits_multiplier() && context.permits_multiplier() {
+                self.resolve_multiplier().unwrap_or(1)
+            } else {
+                1
+            };
+            self.pending_multiplier.clear();
+            return ResolveResult::Action(action, multiplier);
         }
 
         ResolveResult::Unmatched
@@ -107,9 +133,17 @@ impl Keymap {
         self.pending_since = None;
     }
 
-    #[allow(dead_code, reason = "used only by tests")]
     pub fn has_pending(&self) -> bool {
         !self.pending_keys.is_empty()
+    }
+
+    fn key_is_multiplier(key: &str) -> bool {
+        key.parse::<u8>().is_ok()
+    }
+
+    pub fn resolve_multiplier(&self) -> Option<u64> {
+        let multiplier_string = self.pending_multiplier.join("");
+        multiplier_string.parse().ok()
     }
 
     fn rebind(&mut self, action: Action, new_pattern: KeyPattern) {
@@ -189,7 +223,7 @@ impl Keymap {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ResolveResult {
-    Action(Action),
+    Action(Action, u64),
     Pending,
     Unmatched,
 }

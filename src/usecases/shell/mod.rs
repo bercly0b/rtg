@@ -305,14 +305,18 @@ where
                 let context = self.state.key_context();
 
                 match self.keymap.resolve(&key.key, key.ctrl, context) {
-                    ResolveResult::Action(action) => match context {
-                        KeyContext::ChatList => self.handle_chat_list_action(action)?,
-                        KeyContext::ForumTopicList => {
-                            self.handle_forum_topic_list_action(action)?
+                    ResolveResult::Action(action, multiplier) => {
+                        for _ in 0..multiplier {
+                            match context {
+                                KeyContext::ChatList => self.handle_chat_list_action(action)?,
+                                KeyContext::ForumTopicList => {
+                                    self.handle_forum_topic_list_action(action)?
+                                }
+                                KeyContext::Messages => self.handle_messages_action(action)?,
+                                KeyContext::Global => {}
+                            }
                         }
-                        KeyContext::Messages => self.handle_messages_action(action)?,
-                        KeyContext::Global => {}
-                    },
+                    }
                     ResolveResult::Pending | ResolveResult::Unmatched => {}
                 }
             }

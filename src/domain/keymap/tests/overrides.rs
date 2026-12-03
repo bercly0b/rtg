@@ -47,7 +47,7 @@ fn with_overrides_rebinds_action() {
     let mut km = Keymap::with_overrides(&overrides);
     assert_eq!(
         km.resolve("n", false, KeyContext::ChatList),
-        ResolveResult::Action(Action::SelectNextChat)
+        ResolveResult::Action(Action::SelectNextChat, 1)
     );
     assert_eq!(
         km.resolve("j", false, KeyContext::ChatList),
@@ -74,7 +74,7 @@ fn with_overrides_sequence() {
     );
     assert_eq!(
         km.resolve("x", false, KeyContext::Messages),
-        ResolveResult::Action(Action::DeleteMessage)
+        ResolveResult::Action(Action::DeleteMessage, 1)
     );
 }
 
@@ -130,6 +130,6 @@ fn back_from_forum_can_be_remapped_via_override() {
     let mut km = Keymap::with_overrides(&overrides);
     assert_eq!(
         km.resolve("b", false, KeyContext::ForumTopicList),
-        ResolveResult::Action(Action::BackFromForum)
+        ResolveResult::Action(Action::BackFromForum, 1)
     );
 }
