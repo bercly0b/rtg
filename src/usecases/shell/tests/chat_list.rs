@@ -175,10 +175,10 @@ fn key_contract_navigates_chat_list_with_vim_keys() {
 }
 
 #[test]
-fn multiplier_moves_the_chat_selection_by_the_requested_count() {
+fn two_j_navigates_in_the_chat_list_but_is_literal_in_quick_search() {
     let mut o = orchestrator_with_chats(vec![
         chat(1, "General"),
-        chat(2, "Backend"),
+        chat(2, "Team 2j"),
         chat(3, "Ops"),
         chat(4, "Support"),
     ]);
@@ -189,6 +189,13 @@ fn multiplier_moves_the_chat_selection_by_the_requested_count() {
     o.handle_event(AppEvent::InputKey(KeyInput::new("j", false)))
         .unwrap();
     assert_eq!(o.state().chat_list().selected_index(), Some(2));
+
+    for key in ["/", "2", "j"] {
+        o.handle_event(AppEvent::InputKey(KeyInput::new(key, false)))
+            .unwrap();
+    }
+    assert_eq!(o.state().chat_search().unwrap().query(), "2j");
+    assert_eq!(o.state().chat_list().selected_index(), Some(1));
 }
 
 #[test]
