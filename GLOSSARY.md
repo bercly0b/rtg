@@ -16,6 +16,10 @@ _Avoid_: binary install, standalone install, install.sh
 RTG finding out that a newer release exists and telling the user about it.
 _Avoid_: auto-update, update notification
 
+**Update notice**:
+The status bar line that names a newer release and the command that installs it; what the update check shows the user.
+_Avoid_: update hint, update banner, update notification
+
 **Self-update**:
 RTG replacing its own installed files with a newer release; only possible for the release installer channel.
 _Avoid_: auto-update, upgrade
