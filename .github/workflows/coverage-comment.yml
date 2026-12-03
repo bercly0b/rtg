@@ -1,0 +1,53 @@
+name: Coverage Comment
+
+# Posts the report the Quality Gate saved. It runs from `main` with a token
+# that may comment, and never checks out or runs the pull request's code, so
+# it also works for pull requests from forks.
+on:
+  workflow_run:
+    workflows: ["Quality Gate"]
+    types: [completed]
+
+permissions:
+  actions: read
+  pull-requests: write
+
+jobs:
+  comment:
+    if: github.event.workflow_run.event == 'pull_request'
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUN_ID: ${{ github.event.workflow_run.id }}
+      HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+
+    steps:
+      # The artifact comes from the pull request's code, so the pull request
+      # number in it is trusted only if that pull request's head is the commit
+      # the Quality Gate ran on.
+      - name: Download the coverage report
+        id: report
+        run: |
+          if ! gh run download "$RUN_ID" --name coverage-report --dir coverage-report; then
+            echo "::notice::The Quality Gate run saved no coverage report"
+            exit 0
+          fi
+          number=$(cat coverage-report/pr-number)
+          if ! [[ "$number" =~ ^[0-9]+$ ]]; then
+            echo "::error::The saved pull request number is not a number"
+            exit 1
+          fi
+          if [[ "$(gh api "repos/$GH_REPO/pulls/$number" --jq .head.sha)" != "$HEAD_SHA" ]]; then
+            echo "::notice::Pull request #$number is no longer at $HEAD_SHA"
+            exit 0
+          fi
+          echo "number=$number" >> "$GITHUB_OUTPUT"
+
+      - name: Post coverage comment on PR
+        if: steps.report.outputs.number != ''
+        uses: marocchino/sticky-pull-request-comment@v2
+        with:
+          header: coverage-report
+          number: ${{ steps.report.outputs.number }}
+          path: coverage-report/report.md
