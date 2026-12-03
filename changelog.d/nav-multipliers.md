@@ -1,0 +1,1 @@
+- Type a count before a navigation key to move several chats, forum topics, or messages at once (for example, `3j` moves down three).
