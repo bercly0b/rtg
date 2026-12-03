@@ -80,9 +80,7 @@ impl Keymap {
 
     pub fn resolve(&mut self, key: &str, ctrl: bool, context: KeyContext) -> ResolveResult {
         if self.sequence_timed_out() {
-            self.pending_keys.clear();
-            self.pending_multiplier = None;
-            self.pending_since = None;
+            self.reset_pending();
         }
 
         // we don't treat numeric keybinds as multipliers
@@ -104,9 +102,7 @@ impl Keymap {
                     }
                 }
                 if valid_multiplier {
-                    if self.pending_since.is_none() {
-                        self.pending_since = Some(Instant::now());
-                    }
+                    self.pending_since = Some(Instant::now());
                     return ResolveResult::Pending;
                 }
             }
@@ -131,14 +127,13 @@ impl Keymap {
             return self.fire_action(action, context);
         }
 
-        self.pending_keys.clear();
-        self.pending_since = None;
+        self.reset_pending();
         ResolveResult::Unmatched
     }
 
-    #[allow(dead_code, reason = "used only by tests")]
     pub fn reset_pending(&mut self) {
         self.pending_keys.clear();
+        self.pending_multiplier = None;
         self.pending_since = None;
     }
 
@@ -160,9 +155,7 @@ impl Keymap {
         } else {
             1
         };
-        self.pending_keys.clear();
-        self.pending_multiplier = None;
-        self.pending_since = None;
+        self.reset_pending();
         ResolveResult::Action(action, multiplier)
     }
 
