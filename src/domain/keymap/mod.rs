@@ -84,20 +84,20 @@ impl Keymap {
         }
 
         // we don't treat numeric keybinds as multipliers
-        if let Some(parsed) = Self::key_is_multiplier(key) {
+        if let Some(digit) = Self::key_to_multiplier(key) {
             if !ctrl
                 && !self.has_pending()
                 && self.find_single_match(key, ctrl, context).is_none()
                 && !self.has_sequence_prefix(&[key.to_owned()], context)
             {
                 let mut valid_multiplier = true;
-                if let Some(pending) = self.pending_multiplier {
-                    self.pending_multiplier =
-                        Some(pending.saturating_mul(10).saturating_add(parsed));
-                } else {
-                    if parsed != 0 {
-                        self.pending_multiplier = Some(parsed);
-                    } else {
+                match (self.pending_multiplier, digit) {
+                    (Some(pending), digit) => {
+                        self.pending_multiplier =
+                            Some(pending.saturating_mul(10).saturating_add(digit))
+                    }
+                    (None, 1..9) => self.pending_multiplier = Some(digit),
+                    _ => {
                         valid_multiplier = false;
                     }
                 }
@@ -141,7 +141,7 @@ impl Keymap {
         !self.pending_keys.is_empty()
     }
 
-    fn key_is_multiplier(key: &str) -> Option<u64> {
+    fn key_to_multiplier(key: &str) -> Option<u64> {
         key.parse::<u64>().ok()
     }
 
