@@ -30,8 +30,6 @@ jobs:
 
   coverage:
     runs-on: ubuntu-24.04
-    permissions:
-      pull-requests: write
 
     steps:
       - name: Repository checkout
@@ -113,17 +111,19 @@ jobs:
             echo 'EOF'
           } >> "$GITHUB_OUTPUT"
 
-      - name: Write coverage report to the job summary
+      # A pull request from a fork gets a read-only token, so this job cannot
+      # comment on it: the Coverage Comment workflow posts the saved report.
+      - name: Save the coverage report
         env:
           REPORT: ${{ steps.coverage.outputs.REPORT }}
-        run: echo "$REPORT" >> "$GITHUB_STEP_SUMMARY"
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          mkdir coverage-report
+          echo "$REPORT" | tee -a "$GITHUB_STEP_SUMMARY" > coverage-report/report.md
+          echo "$PR_NUMBER" > coverage-report/pr-number
 
-      # A pull request from a fork gets a read-only token, so the comment
-      # cannot be posted there; the job summary carries the report instead.
-      - name: Post coverage comment on PR
-        if: github.event.pull_request.head.repo.full_name == github.repository
-        uses: marocchino/sticky-pull-request-comment@v2
+      - name: Upload the coverage report
+        uses: actions/upload-artifact@v7
         with:
-          header: coverage-report
-          message: |
-            ${{ steps.coverage.outputs.REPORT }}
+          name: coverage-report
+          path: coverage-report/
