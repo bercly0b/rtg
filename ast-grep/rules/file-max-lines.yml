@@ -13,13 +13,6 @@ ignores:
   # Exceptions. A listed file is not checked at all. Adding one needs the
   # user's agreement (AGENTS.md).
   #
-  # Awaiting refactoring: RTG-126
-  - src/domain/chat_list_state.rs
-  - src/domain/keymap/mod.rs
-  - src/domain/message_input_state.rs
-  - src/domain/open_chat_state/mod.rs
-  - src/infra/config/app_config.rs
-  - src/infra/config/file_config.rs
   # Awaiting refactoring: RTG-127
   - src/ui/message_info_popup.rs
   - src/ui/message_input.rs
