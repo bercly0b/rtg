@@ -10,6 +10,7 @@ use default_bindings::default_bindings;
 pub use key_pattern::KeyPattern;
 
 const SEQUENCE_TIMEOUT: Duration = Duration::from_secs(1);
+const MAXIMUM_MULTIPLIER: u64 = 1024;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum KeyContext {
@@ -143,7 +144,10 @@ impl Keymap {
 
     pub fn resolve_multiplier(&self) -> Option<u64> {
         let multiplier_string = self.pending_multiplier.join("");
-        multiplier_string.parse().ok()
+        multiplier_string
+            .parse()
+            .ok()
+            .map(|mul: u64| mul.min(MAXIMUM_MULTIPLIER))
     }
 
     fn rebind(&mut self, action: Action, new_pattern: KeyPattern) {
