@@ -56,6 +56,23 @@ fn dd_sequence_cancelled_by_other_key() {
 }
 
 #[test]
+fn multiplier_is_discarded_when_an_input_action_interrupts_a_sequence() {
+    let mut km = Keymap::default();
+    let context = KeyContext::Messages;
+
+    assert_eq!(km.resolve("3", false, context), ResolveResult::Pending);
+    assert_eq!(km.resolve("d", false, context), ResolveResult::Pending);
+    assert_eq!(
+        km.resolve("i", false, context),
+        ResolveResult::Action(Action::EnterMessageInput, 1)
+    );
+    assert_eq!(
+        km.resolve("j", false, context),
+        ResolveResult::Action(Action::ScrollNextMessage, 1)
+    );
+}
+
+#[test]
 fn dd_sequence_timeout() {
     let mut km = Keymap::default();
     assert_eq!(

@@ -173,6 +173,24 @@ fn key_contract_navigates_chat_list_with_vim_keys() {
         .unwrap();
     assert_eq!(o.state().chat_list().selected_index(), Some(0));
 }
+
+#[test]
+fn multiplier_moves_the_chat_selection_by_the_requested_count() {
+    let mut o = orchestrator_with_chats(vec![
+        chat(1, "General"),
+        chat(2, "Backend"),
+        chat(3, "Ops"),
+        chat(4, "Support"),
+    ]);
+
+    o.handle_event(AppEvent::InputKey(KeyInput::new("2", false)))
+        .unwrap();
+    assert_eq!(o.state().chat_list().selected_index(), Some(0));
+    o.handle_event(AppEvent::InputKey(KeyInput::new("j", false)))
+        .unwrap();
+    assert_eq!(o.state().chat_list().selected_index(), Some(2));
+}
+
 #[test]
 fn refresh_key_dispatches_chat_list() {
     let mut o = orchestrator_with_chats(vec![chat(1, "General")]);
