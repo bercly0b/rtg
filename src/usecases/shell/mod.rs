@@ -208,23 +208,33 @@ where
         }
     }
 
-    fn handle_chat_list_action(&mut self, action: crate::domain::keymap::Action) -> Result<()> {
-        let save_action = key_dispatch::dispatch_chat_list_action(&mut self.as_ctx(), action)?;
+    fn handle_chat_list_action(
+        &mut self,
+        action: crate::domain::keymap::Action,
+        multiplier: u64,
+    ) -> Result<()> {
+        let save_action =
+            key_dispatch::dispatch_chat_list_action(&mut self.as_ctx(), action, multiplier)?;
         if save_action {
             self.storage.save_last_action("open_chat")?;
         }
         Ok(())
     }
 
-    fn handle_messages_action(&mut self, action: crate::domain::keymap::Action) -> Result<()> {
-        key_dispatch::dispatch_messages_action(&mut self.as_ctx(), action)
+    fn handle_messages_action(
+        &mut self,
+        action: crate::domain::keymap::Action,
+        multiplier: u64,
+    ) -> Result<()> {
+        key_dispatch::dispatch_messages_action(&mut self.as_ctx(), action, multiplier)
     }
 
     fn handle_forum_topic_list_action(
         &mut self,
         action: crate::domain::keymap::Action,
+        multiplier: u64,
     ) -> Result<()> {
-        key_dispatch::dispatch_forum_topic_list_action(&mut self.as_ctx(), action)
+        key_dispatch::dispatch_forum_topic_list_action(&mut self.as_ctx(), action, multiplier)
     }
 
     #[cfg(test)]
@@ -306,13 +316,17 @@ where
 
                 match self.keymap.resolve(&key.key, key.ctrl, context) {
                     ResolveResult::Action(action, multiplier) => {
-                        for _ in 0..multiplier {
+                        if multiplier > 0 {
                             match context {
-                                KeyContext::ChatList => self.handle_chat_list_action(action)?,
-                                KeyContext::ForumTopicList => {
-                                    self.handle_forum_topic_list_action(action)?
+                                KeyContext::ChatList => {
+                                    self.handle_chat_list_action(action, multiplier)?
                                 }
-                                KeyContext::Messages => self.handle_messages_action(action)?,
+                                KeyContext::ForumTopicList => {
+                                    self.handle_forum_topic_list_action(action, multiplier)?
+                                }
+                                KeyContext::Messages => {
+                                    self.handle_messages_action(action, multiplier)?
+                                }
                                 KeyContext::Global => {}
                             }
                         }

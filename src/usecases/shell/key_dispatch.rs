@@ -61,10 +61,13 @@ pub(super) fn dispatch_modal_key<D: TaskDispatcher>(
 pub(super) fn dispatch_chat_list_action<D: TaskDispatcher>(
     ctx: &mut OrchestratorCtx<'_, D>,
     action: Action,
+    multiplier: u64,
 ) -> Result<bool> {
     match action {
         Action::SelectNextChat => {
-            ctx.shell.state.chat_list_mut().select_next();
+            for _ in 0..multiplier {
+                ctx.shell.state.chat_list_mut().select_next();
+            }
             chat_open::maybe_prefetch_selected_chat(&mut ctx.shell, ctx.open_chat_sync);
             if ctx.shell.state.chat_list().needs_more_chats() && !ctx.chat_list_loads.in_flight {
                 ctx.shell.state.chat_list_mut().request_more_chats();
@@ -72,7 +75,9 @@ pub(super) fn dispatch_chat_list_action<D: TaskDispatcher>(
             }
         }
         Action::SelectPreviousChat => {
-            ctx.shell.state.chat_list_mut().select_previous();
+            for _ in 0..multiplier {
+                ctx.shell.state.chat_list_mut().select_previous();
+            }
             chat_open::maybe_prefetch_selected_chat(&mut ctx.shell, ctx.open_chat_sync);
         }
         Action::SelectFirstChat => {
@@ -127,10 +132,18 @@ pub(super) fn dispatch_chat_list_action<D: TaskDispatcher>(
 pub(super) fn dispatch_messages_action<D: TaskDispatcher>(
     ctx: &mut OrchestratorCtx<'_, D>,
     action: Action,
+    multiplier: u64,
 ) -> Result<()> {
     match action {
         Action::ScrollNextMessage => {
-            let moved = ctx.shell.state.open_chat_mut().select_next();
+            let moved = 'moved: {
+                for _ in 0..multiplier {
+                    if !ctx.shell.state.open_chat_mut().select_next() {
+                        break 'moved false;
+                    }
+                }
+                true
+            };
             let open = ctx.shell.state.open_chat();
             if !moved && !open.messages().is_empty() && open.at_latest() {
                 ctx.shell.state.set_notification("End of messages");
@@ -138,7 +151,14 @@ pub(super) fn dispatch_messages_action<D: TaskDispatcher>(
             message_jump::maybe_load_newer_messages(&mut ctx.shell, ctx.open_chat_sync);
         }
         Action::ScrollPreviousMessage => {
-            let moved = ctx.shell.state.open_chat_mut().select_previous();
+            let moved = 'moved: {
+                for _ in 0..multiplier {
+                    if !ctx.shell.state.open_chat_mut().select_previous() {
+                        break 'moved false;
+                    }
+                }
+                true
+            };
             if !moved && !ctx.shell.state.open_chat().messages().is_empty() {
                 ctx.shell.state.set_notification("Beginning of messages");
             }
@@ -308,16 +328,21 @@ pub(super) fn maybe_load_older_messages<D: TaskDispatcher>(
 pub(super) fn dispatch_forum_topic_list_action<D: TaskDispatcher>(
     ctx: &mut OrchestratorCtx<'_, D>,
     action: Action,
+    multiplier: u64,
 ) -> Result<()> {
     match action {
         Action::SelectNextTopic => {
             if let Some(list) = ctx.shell.state.forum_topic_list_mut() {
-                list.select_next();
+                for _ in 0..multiplier {
+                    list.select_next();
+                }
             }
         }
         Action::SelectPreviousTopic => {
             if let Some(list) = ctx.shell.state.forum_topic_list_mut() {
-                list.select_previous();
+                for _ in 0..multiplier {
+                    list.select_previous();
+                }
             }
         }
         Action::SelectFirstTopic => {
