@@ -99,15 +99,11 @@ pub enum Action {
 }
 ```
 
-Update both `display_name()` and `from_name()` in the `impl Action` block
-to include the new variant with a snake_case name:
-
-```rust
-Self::MyNewAction => "my_new_action",
-```
-
-`from_name()` ends with a catch-all arm, so the compiler does not notice a
-missing name; the `every_action_is_found_by_its_config_name` test does.
+Strum derives the config name from the variant in snake_case: `MyNewAction`
+is displayed and parsed as `my_new_action`. To use a different name, set
+`#[strum(serialize = "...")]` on the variant. To keep an old name as an alias,
+follow `OpenLink`: `to_string` sets the displayed name and `serialize` adds
+the old spelling. Both names work in `[keys]`.
 
 ### Step 2: Add the default binding
 
