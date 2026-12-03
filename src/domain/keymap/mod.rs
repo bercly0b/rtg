@@ -88,8 +88,9 @@ impl Keymap {
         // we don't treat numeric keybinds as multipliers
         if !ctrl
             && !self.has_pending()
-            && !self.has_sequence_prefix(&[key.to_owned()], context)
             && Self::key_is_multiplier(key)
+            && self.find_single_match(key, ctrl, context).is_none()
+            && !self.has_sequence_prefix(&[key.to_owned()], context)
         {
             self.pending_multiplier.push(key.to_owned());
             return ResolveResult::Pending;

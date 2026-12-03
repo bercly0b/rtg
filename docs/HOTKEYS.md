@@ -75,15 +75,17 @@ the default bindings, `12j` moves forward twelve steps and `3k` moves backward
 three. Counts work with the next and previous chat, forum topic, and message
 actions, including when those actions are rebound. Only navigation commands support multipliers.
 
-When no key sequence is pending, the keymap collects digits before looking up
-bindings. A count on its own does not start the sequence timeout, and an
+When no key sequence is pending, an unmodified digit extends the count only if
+it has no matching binding and does not start a key sequence in the active
+context. A count on its own does not start the sequence timeout, and an
 unmatched key does not consume it. The count is cleared when an action resolves
 or a pending sequence times out.
 
 `Keymap::resolve()` returns the action and a `u64` multiplier. Both the active
-context and the action must permit multipliers. With no count, an out-of-range
-count, or an action or context that does not permit counts, the multiplier is
-`1`. A count of `0` skips dispatch for a supported action. The shell dispatches
+context and the action must permit multipliers; otherwise the multiplier is `1`.
+A missing count or one that cannot be parsed as a `u64` also defaults to `1`.
+A parsed count above `1024`, such as `2000`, is capped at `1024`.
+A count of `0` skips dispatch for a supported action. The shell dispatches
 the action once per repetition.
 
 ## Adding a new hotkey

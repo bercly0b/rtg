@@ -56,6 +56,25 @@ fn with_overrides_rebinds_action() {
 }
 
 #[test]
+fn digit_override_takes_precedence_over_a_count_only_in_its_context() {
+    let mut overrides = std::collections::HashMap::new();
+    overrides.insert("select_next_chat".to_owned(), "3".to_owned());
+    let mut km = Keymap::with_overrides(&overrides);
+    assert_eq!(
+        km.resolve("3", false, KeyContext::ChatList),
+        ResolveResult::Action(Action::SelectNextChat, 1)
+    );
+    assert_eq!(
+        km.resolve("3", false, KeyContext::Messages),
+        ResolveResult::Pending
+    );
+    assert_eq!(
+        km.resolve("j", false, KeyContext::Messages),
+        ResolveResult::Action(Action::ScrollNextMessage, 3)
+    );
+}
+
+#[test]
 fn with_overrides_unknown_action_ignored() {
     let mut overrides = std::collections::HashMap::new();
     overrides.insert("nonexistent_action".to_owned(), "x".to_owned());
