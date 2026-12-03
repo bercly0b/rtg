@@ -105,7 +105,7 @@ In the chat list:
 
 | Key | Action |
 | --- | --- |
-| `j` / `k` | Next / previous chat |
+| `j` / `k` | Next / previous chat (e.g. `3j` moves down 3 chats) |
 | `gg` | First chat |
 | `Enter` / `l` | Open the chat |
 | `/` | Quick search: jump to a chat of the list by its title |
@@ -119,7 +119,7 @@ In an open chat:
 
 | Key | Action |
 | --- | --- |
-| `j` / `k` | Next / previous message |
+| `j` / `k` | Next / previous message (e.g. `3k` moves up 3 messages) |
 | `G` | Last message |
 | `gd` | Jump to replied or forwarded message |
 | `h` / `Esc` | Back to the chat list |
