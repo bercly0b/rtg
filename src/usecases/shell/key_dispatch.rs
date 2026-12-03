@@ -136,14 +136,12 @@ pub(super) fn dispatch_messages_action<D: TaskDispatcher>(
 ) -> Result<()> {
     match action {
         Action::ScrollNextMessage => {
-            let moved = 'moved: {
-                for _ in 0..multiplier {
-                    if !ctx.shell.state.open_chat_mut().select_next() {
-                        break 'moved false;
-                    }
+            let mut moved = false;
+            for _ in 0..multiplier {
+                if ctx.shell.state.open_chat_mut().select_next() {
+                    moved = true;
                 }
-                true
-            };
+            }
             let open = ctx.shell.state.open_chat();
             if !moved && !open.messages().is_empty() && open.at_latest() {
                 ctx.shell.state.set_notification("End of messages");
@@ -151,14 +149,12 @@ pub(super) fn dispatch_messages_action<D: TaskDispatcher>(
             message_jump::maybe_load_newer_messages(&mut ctx.shell, ctx.open_chat_sync);
         }
         Action::ScrollPreviousMessage => {
-            let moved = 'moved: {
-                for _ in 0..multiplier {
-                    if ctx.shell.state.open_chat_mut().select_previous() {
-                        break 'moved true;
-                    }
+            let mut moved = false;
+            for _ in 0..multiplier {
+                if ctx.shell.state.open_chat_mut().select_previous() {
+                    moved = true;
                 }
-                false
-            };
+            }
             if !moved && !ctx.shell.state.open_chat().messages().is_empty() {
                 ctx.shell.state.set_notification("Beginning of messages");
             }

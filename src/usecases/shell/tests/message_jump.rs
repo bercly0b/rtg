@@ -304,9 +304,10 @@ fn an_empty_newer_page_means_the_window_reached_the_latest_messages() {
     newer_loaded(&mut o, 524, vec![]);
 
     assert!(o.state().open_chat().at_latest());
-    for _ in 0..24 {
-        press(&mut o, "j");
-    }
+    press(&mut o, "2");
+    press(&mut o, "5");
+    press(&mut o, "j");
+    assert_eq!(selected_id(&o), Some(524));
     assert_eq!(o.state().active_notification(), None);
     press(&mut o, "j");
     assert_eq!(o.state().active_notification(), Some("End of messages"));
@@ -319,6 +320,17 @@ fn a_newer_page_asked_from_a_replaced_history_is_dropped() {
     newer_loaded(&mut o, 400, messages(401..=450));
 
     assert_eq!(loaded_ids(&o), (476..=524).collect::<Vec<_>>());
+}
+
+#[test]
+fn pressing_5k_moves_up_five_messages() {
+    let mut o = jumped();
+    assert_eq!(selected_id(&o), Some(500));
+
+    press(&mut o, "5");
+    press(&mut o, "k");
+
+    assert_eq!(selected_id(&o), Some(495));
 }
 
 #[test]
