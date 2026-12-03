@@ -113,7 +113,15 @@ jobs:
             echo 'EOF'
           } >> "$GITHUB_OUTPUT"
 
+      - name: Write coverage report to the job summary
+        env:
+          REPORT: ${{ steps.coverage.outputs.REPORT }}
+        run: echo "$REPORT" >> "$GITHUB_STEP_SUMMARY"
+
+      # A pull request from a fork gets a read-only token, so the comment
+      # cannot be posted there; the job summary carries the report instead.
       - name: Post coverage comment on PR
+        if: github.event.pull_request.head.repo.full_name == github.repository
         uses: marocchino/sticky-pull-request-comment@v2
         with:
           header: coverage-report
