@@ -4,4 +4,5 @@ mod resolve;
 
 use strum::IntoEnumIterator;
 
+use super::help::HOTKEY_GROUPS;
 use super::*;

@@ -16,7 +16,7 @@ Terminal input (crossterm)
         |
     Keymap::resolve()           src/domain/keymap/mod.rs
         |
-    Action enum                 src/domain/keymap/mod.rs
+    Action enum                 src/domain/keymap/action.rs
         |
     key_dispatch                src/usecases/shell/key_dispatch.rs
 ```
@@ -25,10 +25,10 @@ Terminal input (crossterm)
 
 | Module | Layer | Responsibility |
 |--------|-------|----------------|
-| `domain/keymap/mod.rs` | domain | `Action` enum, `KeyPattern`, `Keymap` (resolve + defaults) |
+| `domain/keymap/` | domain | `Action` enum, `KeyPattern`, `Keymap` (resolve + defaults) |
 | `usecases/shell/key_dispatch.rs` | usecases | Maps `Action` to orchestrator calls |
 | `usecases/shell/mod.rs` | usecases | Routes `InputKey` events through `Keymap::resolve()` |
-| `infra/config/app_config.rs` | infra | `KeysConfig` for user overrides from TOML |
+| `infra/config/app_config/mod.rs` | infra | `KeysConfig` for user overrides from TOML |
 | `ui/help_popup.rs` | ui | Renders help popup from `Keymap::help_groups()` |
 
 ### Contexts
@@ -72,7 +72,7 @@ the new key is resolved normally.
 
 ### Step 1: Add the action
 
-In `src/domain/keymap/mod.rs`, add a variant to the `Action` enum:
+In `src/domain/keymap/action.rs`, add a variant to the `Action` enum:
 
 ```rust
 pub enum Action {
@@ -93,7 +93,7 @@ missing name; the `every_action_is_found_by_its_config_name` test does.
 
 ### Step 2: Add the default binding
 
-In the `default_bindings()` function at the bottom of `keymap/mod.rs`, add a
+In the `default_bindings()` function of `keymap/default_bindings.rs`, add a
 `KeyBinding`:
 
 ```rust
@@ -106,7 +106,7 @@ KeyBinding {
 
 ### Step 3: Put the action in a hotkey group
 
-The help popup lists hotkeys by hotkey group. In `keymap/mod.rs`, add the action to
+The help popup lists hotkeys by hotkey group. In `keymap/help.rs`, add the action to
 exactly one group in `HOTKEY_GROUPS`, at the place where its row should appear:
 the order of the table is the order of the help popup, whatever key the action
 is bound to.
