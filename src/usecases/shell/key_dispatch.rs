@@ -153,11 +153,11 @@ pub(super) fn dispatch_messages_action<D: TaskDispatcher>(
         Action::ScrollPreviousMessage => {
             let moved = 'moved: {
                 for _ in 0..multiplier {
-                    if !ctx.shell.state.open_chat_mut().select_previous() {
-                        break 'moved false;
+                    if ctx.shell.state.open_chat_mut().select_previous() {
+                        break 'moved true;
                     }
                 }
-                true
+                false
             };
             if !moved && !ctx.shell.state.open_chat().messages().is_empty() {
                 ctx.shell.state.set_notification("Beginning of messages");
