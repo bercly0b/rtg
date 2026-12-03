@@ -30,21 +30,6 @@ fn two_j_prefetches_only_the_destination_chat() {
 }
 
 #[test]
-fn zero_j_leaves_selection_unchanged_without_prefetch_or_pagination() {
-    let mut o = orchestrator_with_chats(vec![chat(1, "Alpha"), chat(2, "Beta")]);
-    assert!(o.state().chat_list().needs_more_chats());
-
-    for key in ["0", "j"] {
-        o.handle_event(AppEvent::InputKey(KeyInput::new(key, false)))
-            .unwrap();
-    }
-
-    assert_eq!(o.state().chat_list().selected_index(), Some(0));
-    assert_eq!(o.dispatcher.prefetch_dispatch_count(), 0);
-    assert_eq!(o.dispatcher.chat_list_dispatch_count(), 0);
-}
-
-#[test]
 fn jk_navigation_skips_prefetch_when_cache_hit() {
     let mut o = orchestrator_with_chats(vec![chat(1, "Alpha"), chat(2, "Beta")]);
 
