@@ -73,6 +73,99 @@ fn multiplier_is_discarded_when_an_input_action_interrupts_a_sequence() {
 }
 
 #[test]
+fn every_nonzero_digit_can_start_a_count() {
+    let mut km = Keymap::default();
+    for digit in 1..=9 {
+        assert_eq!(
+            km.resolve(&digit.to_string(), false, KeyContext::ChatList),
+            ResolveResult::Pending,
+            "first digit: {digit}"
+        );
+        assert_eq!(
+            km.resolve("j", false, KeyContext::ChatList),
+            ResolveResult::Action(Action::SelectNextChat, digit)
+        );
+    }
+}
+
+#[test]
+fn zero_only_extends_an_existing_count() {
+    let mut km = Keymap::default();
+    let ctx = KeyContext::ChatList;
+    assert_eq!(km.resolve("0", false, ctx), ResolveResult::Unmatched);
+    assert_eq!(km.resolve("2", false, ctx), ResolveResult::Pending);
+    assert_eq!(km.resolve("0", false, ctx), ResolveResult::Pending);
+    assert_eq!(
+        km.resolve("j", false, ctx),
+        ResolveResult::Action(Action::SelectNextChat, 20)
+    );
+}
+
+#[test]
+fn count_expires_before_navigation() {
+    let mut km = Keymap::default();
+    let ctx = KeyContext::ChatList;
+    assert_eq!(km.resolve("5", false, ctx), ResolveResult::Pending);
+    assert!(km.pending_since.is_some());
+    km.pending_since = Some(Instant::now() - Duration::from_secs(1));
+    assert_eq!(
+        km.resolve("j", false, ctx),
+        ResolveResult::Action(Action::SelectNextChat, 1)
+    );
+}
+
+#[test]
+fn next_digit_restarts_the_count_timeout() {
+    let mut km = Keymap::default();
+    let ctx = KeyContext::ChatList;
+    assert_eq!(km.resolve("1", false, ctx), ResolveResult::Pending);
+    let before_second_digit = Instant::now();
+    km.pending_since = Some(before_second_digit - Duration::from_millis(100));
+    assert_eq!(km.resolve("2", false, ctx), ResolveResult::Pending);
+    assert!(km.pending_since.unwrap() >= before_second_digit);
+    assert_eq!(
+        km.resolve("j", false, ctx),
+        ResolveResult::Action(Action::SelectNextChat, 12)
+    );
+}
+
+#[test]
+fn unbound_key_clears_the_count() {
+    let mut km = Keymap::default();
+    let ctx = KeyContext::ChatList;
+    assert_eq!(km.resolve("5", false, ctx), ResolveResult::Pending);
+    assert_eq!(km.resolve("z", false, ctx), ResolveResult::Unmatched);
+    assert_eq!(
+        km.resolve("j", false, ctx),
+        ResolveResult::Action(Action::SelectNextChat, 1)
+    );
+}
+
+#[test]
+fn count_is_capped_at_1024_even_when_input_exceeds_u64() {
+    let mut km = Keymap::default();
+    let ctx = KeyContext::ChatList;
+    for (count, expected) in [
+        ("1023", 1023),
+        ("1024", 1024),
+        ("1025", 1024),
+        ("18446744073709551616", 1024),
+    ] {
+        for digit in count.chars() {
+            assert_eq!(
+                km.resolve(&digit.to_string(), false, ctx),
+                ResolveResult::Pending
+            );
+        }
+        assert_eq!(
+            km.resolve("j", false, ctx),
+            ResolveResult::Action(Action::SelectNextChat, expected),
+            "count: {count}"
+        );
+    }
+}
+
+#[test]
 fn dd_sequence_timeout() {
     let mut km = Keymap::default();
     assert_eq!(
