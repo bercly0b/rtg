@@ -140,6 +140,8 @@ pub(super) fn dispatch_messages_action<D: TaskDispatcher>(
             for _ in 0..multiplier {
                 if ctx.shell.state.open_chat_mut().select_next() {
                     moved = true;
+                } else {
+                    break;
                 }
             }
             let open = ctx.shell.state.open_chat();
@@ -153,6 +155,8 @@ pub(super) fn dispatch_messages_action<D: TaskDispatcher>(
             for _ in 0..multiplier {
                 if ctx.shell.state.open_chat_mut().select_previous() {
                     moved = true;
+                } else {
+                    break;
                 }
             }
             if !moved && !ctx.shell.state.open_chat().messages().is_empty() {
