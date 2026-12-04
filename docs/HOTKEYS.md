@@ -16,7 +16,7 @@ Terminal input (crossterm)
         |
     Keymap::resolve()           src/domain/keymap/mod.rs
         |
-    Action + u64 multiplier
+    Action + u64 multiplier     src/domain/keymap/action.rs 
         |
     key_dispatch (once)         src/usecases/shell/key_dispatch.rs
 ```
