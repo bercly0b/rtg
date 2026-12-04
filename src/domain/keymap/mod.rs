@@ -96,7 +96,7 @@ impl Keymap {
                         self.pending_multiplier =
                             Some(pending.saturating_mul(10).saturating_add(digit))
                     }
-                    (None, 1..9) => self.pending_multiplier = Some(digit),
+                    (None, 1..=9) => self.pending_multiplier = Some(digit),
                     _ => {
                         valid_multiplier = false;
                     }
