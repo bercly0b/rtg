@@ -258,3 +258,46 @@ fn a_message_of_a_chat_unknown_to_tdlib_is_not_found() {
 
     assert_eq!(found_message(&resolver, &message_in(9, 100)), None);
 }
+
+// ── in-chat search ──
+
+fn found_in_chat(next_from_message_id: i64) -> FoundChatMessages {
+    FoundChatMessages {
+        total_count: 2,
+        messages: vec![message_in(9, 200), message_in(9, 100)],
+        next_from_message_id,
+    }
+}
+
+#[test]
+fn a_page_of_chat_messages_names_the_page_after_it() {
+    let page = chat_messages_page(&resolver_with_forum(9), &found_in_chat(100));
+
+    let ids: Vec<i64> = page.messages.iter().map(|m| m.message_id).collect();
+    assert_eq!(ids, vec![200, 100]);
+    assert_eq!(page.next_offset.as_deref(), Some("100"));
+}
+
+#[test]
+fn a_zero_next_message_id_ends_the_chat_messages() {
+    let page = chat_messages_page(&resolver_with_forum(9), &found_in_chat(0));
+
+    assert_eq!(page.next_offset, None);
+}
+
+#[test]
+fn a_secret_chat_is_found_as_a_secret_chat() {
+    let resolver = CachedOnly(TdLibCache::new());
+    resolver.0.upsert_chat(Chat {
+        r#type: TdChatType::Secret(tdlib_rs::types::ChatTypeSecret {
+            secret_chat_id: 3,
+            user_id: 1,
+        }),
+        ..make_test_chat(7, "Alice")
+    });
+
+    assert_eq!(
+        found_chat(&resolver, 7).unwrap().chat_type,
+        ChatType::Secret
+    );
+}

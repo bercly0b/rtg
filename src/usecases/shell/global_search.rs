@@ -2,8 +2,11 @@ use std::time::Instant;
 
 use crate::{
     domain::{
+        chat::ChatType,
         events::KeyInput,
-        global_search_state::{ChatScope, FoundChat, FoundMessage, FoundMessagesPage, SearchHit},
+        global_search_state::{
+            ChatScope, FoundChat, FoundMessage, FoundMessagesPage, SearchHit, SearchedChat,
+        },
     },
     usecases::background::{BackgroundError, TaskDispatcher},
 };
@@ -17,6 +20,25 @@ use super::{
 enum Target {
     Chat(FoundChat),
     Message(FoundMessage),
+}
+
+/// Opens the in-chat search of the open chat, or of the open forum topic:
+/// the one remembered since the popup was last closed, or an empty one.
+pub(super) fn open_in_chat_search<D: TaskDispatcher>(ctx: &mut ShellCtx<'_, D>) {
+    let open = ctx.state.open_chat();
+    let Some(chat_id) = open.chat_id() else {
+        return;
+    };
+    if open.chat_type() == ChatType::Secret {
+        ctx.state
+            .set_notification("Search is not available in secret chats");
+        return;
+    }
+    let topic_id = open.topic_id();
+    let topic = topic_id.and_then(|topic_id| ctx.state.forum_topic_list()?.find_topic(topic_id));
+    let title = topic.map_or_else(|| open.chat_title().to_owned(), |topic| topic.name.clone());
+    ctx.state
+        .open_in_chat_search(SearchedChat { chat_id, topic_id }, title);
 }
 
 pub(super) fn handle_global_search_key<D: TaskDispatcher>(
@@ -33,8 +55,11 @@ pub(super) fn handle_global_search_key<D: TaskDispatcher>(
             if let (Some(offset), Some(query)) =
                 (search.request_more_messages(), search.search_text())
             {
-                ctx.dispatcher
-                    .dispatch_search_messages(query.to_owned(), offset);
+                ctx.dispatcher.dispatch_search_messages(
+                    search.searched_chat(),
+                    query.to_owned(),
+                    offset,
+                );
             }
         }
         ("k", true) | ("up", _) => search.select_previous(),
@@ -63,32 +88,39 @@ pub(super) fn handle_global_search_key<D: TaskDispatcher>(
     }
 }
 
-/// Known chats are found without the server, so they are searched for on
-/// every change of the query.
+/// Known chats are found without the server, so global search looks for
+/// them on every change of the query.
 fn search_known_chats<D: TaskDispatcher>(ctx: &mut ShellCtx<'_, D>) {
-    if let Some(query) = ctx.state.global_search().and_then(|s| s.search_text()) {
+    let Some(search) = ctx.state.global_search() else {
+        return;
+    };
+    if let (None, Some(query)) = (search.searched_chat(), search.search_text()) {
         ctx.dispatcher
             .dispatch_search_chats(query.to_owned(), ChatScope::Known);
     }
 }
 
 /// Sends the requests that need the server once the user has stopped typing.
+/// An in-chat search closed during the pause is still searched for: it is
+/// shown again as it was.
 pub(super) fn send_due_network_search<D: TaskDispatcher>(ctx: &mut ShellCtx<'_, D>) {
-    let Some(search) = ctx.state.global_search_mut() else {
-        return;
-    };
-    if !search.take_due_network_search(Instant::now()) {
-        return;
-    }
-    let Some(query) = search.search_text() else {
-        return;
-    };
-    for scope in ChatScope::NETWORK {
+    for search in ctx.state.searches_mut() {
+        if !search.take_due_network_search(Instant::now()) {
+            continue;
+        }
+        let Some(query) = search.search_text() else {
+            continue;
+        };
+        let chat = search.searched_chat();
+        if chat.is_none() {
+            for scope in ChatScope::NETWORK {
+                ctx.dispatcher
+                    .dispatch_search_chats(query.to_owned(), scope);
+            }
+        }
         ctx.dispatcher
-            .dispatch_search_chats(query.to_owned(), scope);
+            .dispatch_search_messages(chat, query.to_owned(), String::new());
     }
-    ctx.dispatcher
-        .dispatch_search_messages(query.to_owned(), String::new());
 }
 
 /// A failed request counts as one that found no chats, so that the other
@@ -120,13 +152,20 @@ pub(super) fn handle_chats_found<D: TaskDispatcher>(
     }
 }
 
+/// The answer goes to the search that asked: the open popup, or the in-chat
+/// search remembered while its popup is closed.
 pub(super) fn handle_messages_found<D: TaskDispatcher>(
     ctx: &mut ShellCtx<'_, D>,
+    chat: Option<SearchedChat>,
     query: &str,
     offset: &str,
     result: Result<FoundMessagesPage, BackgroundError>,
 ) {
-    let Some(search) = ctx.state.global_search_mut() else {
+    let Some(search) = ctx
+        .state
+        .searches_mut()
+        .find(|search| search.searched_chat() == chat)
+    else {
         return;
     };
     let page = match result {
@@ -149,7 +188,7 @@ pub(super) fn handle_messages_found<D: TaskDispatcher>(
     if found_nothing {
         if let Some(offset) = search.request_more_messages() {
             ctx.dispatcher
-                .dispatch_search_messages(query.to_owned(), offset);
+                .dispatch_search_messages(chat, query.to_owned(), offset);
         }
     }
 }

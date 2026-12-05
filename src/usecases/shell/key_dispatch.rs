@@ -174,7 +174,9 @@ pub(super) fn dispatch_messages_action<D: TaskDispatcher>(
         Action::JumpToReplyOrForward => {
             message_jump::jump_to_reply_or_forward(&mut ctx.shell, ctx.open_chat_sync);
         }
+        Action::InChatSearch => global_search::open_in_chat_search(&mut ctx.shell),
         Action::BackToChatList => {
+            ctx.shell.state.open_chat_mut().forget_search();
             // A topic-open state implies an active forum_topic_list panel —
             // they're installed and dropped together. If a topic is open, `h`
             // returns to the topic list without closing the parent chat.

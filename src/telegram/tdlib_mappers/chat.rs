@@ -42,7 +42,7 @@ pub fn map_chat_to_summary(
     // For private chats, is_online comes from the user's status
     // For groups/channels, is_online is None
     let is_online = match chat_type {
-        ChatType::Private => is_sender_online,
+        ChatType::Private | ChatType::Secret => is_sender_online,
         _ => None,
     };
 
@@ -57,7 +57,7 @@ pub fn map_chat_to_summary(
         chat_type,
         last_message_sender: match chat_type {
             ChatType::Group | ChatType::Channel => sender_name,
-            ChatType::Private => None, // Don't show sender name in private chats
+            ChatType::Private | ChatType::Secret => None, // Don't show sender name in private chats
         },
         is_online,
         is_bot,
@@ -82,7 +82,8 @@ pub fn chat_display_title(chat: &TdChat) -> String {
 /// Maps TDLib ChatType to domain ChatType.
 pub fn map_chat_type(td_type: &TdChatType) -> ChatType {
     match td_type {
-        TdChatType::Private(_) | TdChatType::Secret(_) => ChatType::Private,
+        TdChatType::Private(_) => ChatType::Private,
+        TdChatType::Secret(_) => ChatType::Secret,
         TdChatType::BasicGroup(_) => ChatType::Group,
         TdChatType::Supergroup(sg) => {
             if sg.is_channel {

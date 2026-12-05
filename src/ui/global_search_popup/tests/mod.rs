@@ -3,7 +3,7 @@ use std::time::Instant;
 use super::*;
 use crate::domain::{
     chat::ChatType,
-    global_search_state::{ChatScope, FoundMessagesPage},
+    global_search_state::{ChatScope, FoundMessagesPage, SearchedChat},
 };
 
 const WIDTH: usize = 40;
@@ -261,4 +261,62 @@ fn a_finished_search_with_results_says_nothing_more() {
     let state = finished(vec![chat(1, "Rust", None)], Vec::new(), Vec::new());
 
     assert_eq!(texts(&state, 3)[5], "");
+}
+
+// ── in-chat search ──
+
+/// A finished search for `r` in the chat "Rust chat".
+fn finished_in_chat(messages: Vec<FoundMessage>) -> GlobalSearchState {
+    let chat = SearchedChat {
+        chat_id: 1,
+        topic_id: None,
+    };
+    let mut state = GlobalSearchState::in_chat(chat, "Rust chat".to_owned());
+    state.insert_char('r', Instant::now());
+    state.apply_messages(
+        "r",
+        "",
+        FoundMessagesPage {
+            messages,
+            next_offset: None,
+        },
+    );
+    state
+}
+
+#[test]
+fn the_popup_is_titled_after_what_it_searches() {
+    assert_eq!(title(&GlobalSearchState::default()), " Global search ");
+    assert_eq!(
+        title(&finished_in_chat(Vec::new())),
+        " Search in Rust chat "
+    );
+}
+
+#[test]
+fn messages_of_one_chat_are_one_list_of_senders_without_the_chat() {
+    let state = finished_in_chat(vec![
+        message("Rust chat", "Bob", at(2026, 11, 12, 9, 5), "the release"),
+        message("Rust chat", "Rust chat", at(2026, 11, 11, 9, 5), "a post"),
+        message("Rust chat", "You", at(2026, 11, 10, 9, 5), "my words"),
+    ]);
+
+    assert_eq!(
+        texts(&state, 6)[2..8],
+        [
+            "  Bob                             12 Nov",
+            "    the release",
+            "  Rust chat                       11 Nov",
+            "    a post",
+            "  You                             10 Nov",
+            "    my words",
+        ]
+    );
+}
+
+#[test]
+fn an_in_chat_search_that_found_nothing_says_so() {
+    let lines = texts(&finished_in_chat(Vec::new()), 2);
+
+    assert_eq!(lines[4], NOTHING_FOUND);
 }

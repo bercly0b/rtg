@@ -7,7 +7,9 @@ use crate::{
         chat_subtitle::ChatSubtitle,
         file_picker_state::FileEntry,
         forum_topic::ForumTopicSummary,
-        global_search_state::{ChatScope, FoundChat, FoundMessage, FoundMessagesPage},
+        global_search_state::{
+            ChatScope, FoundChat, FoundMessage, FoundMessagesPage, SearchedChat,
+        },
         message::{Message, MessageLocation},
         message_info_state::MessageInfo,
         message_input_state::OutgoingMessage,
@@ -166,9 +168,11 @@ pub enum BackgroundTaskResult {
         scope: ChatScope,
         result: Result<Vec<FoundChat>, BackgroundError>,
     },
-    /// Global search found a page of messages for `query`, starting at
-    /// `offset` (empty for the first page).
+    /// A page of messages was found for `query`, starting at `offset` (empty
+    /// for the first page): by the in-chat search of `chat`, or by global
+    /// search when `chat` is `None`.
     MessagesFound {
+        chat: Option<SearchedChat>,
         query: String,
         offset: String,
         result: Result<FoundMessagesPage, BackgroundError>,

@@ -322,3 +322,46 @@ fn a_messages_page_that_is_not_awaited_is_refused() {
 
     assert_eq!(state.messages(), [message(1, 100)]);
 }
+
+// ── in-chat search ──
+
+const TOPIC: SearchedChat = SearchedChat {
+    chat_id: 7,
+    topic_id: Some(3),
+};
+
+fn searching_in_chat(query: &str) -> GlobalSearchState {
+    let mut state = GlobalSearchState::in_chat(TOPIC, "Releases".to_owned());
+    let now = Instant::now();
+    query.chars().for_each(|ch| state.insert_char(ch, now));
+    state
+}
+
+#[test]
+fn a_global_search_looks_in_no_single_chat() {
+    let state = searching("rust");
+
+    assert_eq!(state.searched_chat(), None);
+    assert_eq!(state.chat_title(), None);
+}
+
+#[test]
+fn an_in_chat_search_keeps_its_chat_and_title_while_the_query_is_edited() {
+    let mut state = searching_in_chat("rust");
+    state.delete_char_before(Instant::now());
+
+    assert_eq!(state.searched_chat(), Some(TOPIC));
+    assert_eq!(state.chat_title(), Some("Releases"));
+}
+
+#[test]
+fn an_in_chat_search_waits_for_messages_only() {
+    let mut state = searching_in_chat("rust");
+
+    assert!(!state.apply_chats("rust", ChatScope::Known, chats([1])));
+    assert!(state.is_searching());
+
+    assert!(state.apply_messages("rust", "", page(vec![message(7, 10)], None)));
+    assert!(!state.is_searching());
+    assert_eq!(state.hits(), vec![SearchHit::Message(&message(7, 10))]);
+}

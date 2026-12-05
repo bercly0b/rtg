@@ -55,6 +55,7 @@ pub enum Action {
     SaveFile,
     ScrollToLastMessage,
     JumpToReplyOrForward,
+    InChatSearch,
     // Global
     Quit,
     ShowHelp,

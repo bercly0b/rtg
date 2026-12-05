@@ -11,7 +11,7 @@ use super::{
     events::ConnectivityStatus,
     file_picker_state::FilePickerState,
     forum_topic_list_state::ForumTopicListState,
-    global_search_state::GlobalSearchState,
+    global_search_state::{GlobalSearchState, SearchedChat},
     info_picker_state::{InfoPickerEntry, InfoPickerState},
     keymap::KeyContext,
     layout::{ColumnLayout, LayoutColumns},

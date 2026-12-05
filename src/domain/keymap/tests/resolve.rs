@@ -437,7 +437,7 @@ fn shift_l_toggles_the_layout_in_every_context() {
 }
 
 #[test]
-fn slash_starts_quick_search_and_s_starts_global_search_only_in_chat_list() {
+fn slash_starts_quick_search_and_s_starts_the_search_of_its_panel() {
     let mut km = Keymap::default();
     assert_eq!(
         km.resolve("/", false, KeyContext::ChatList),
@@ -453,7 +453,7 @@ fn slash_starts_quick_search_and_s_starts_global_search_only_in_chat_list() {
     );
     assert_eq!(
         km.resolve("s", false, KeyContext::Messages),
-        ResolveResult::Unmatched
+        ResolveResult::Action(Action::InChatSearch, 1)
     );
 }
 

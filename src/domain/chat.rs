@@ -4,6 +4,8 @@ pub enum ChatType {
     /// Private 1-to-1 conversation with a user.
     #[default]
     Private,
+    /// Secret chat: a private conversation that only this device holds.
+    Secret,
     /// Group chat (small group or megagroup).
     Group,
     /// Broadcast channel.

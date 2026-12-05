@@ -57,12 +57,14 @@ pub(super) fn chat_list_item_line(chat: &ChatSummary, width: usize) -> Line<'sta
     // counts it as 1 column, but terminals configured for CJK locales may draw
     // it 2 cells wide, overflowing the row by one cell. Revisit (e.g. detect
     // the locale or pick a narrow glyph) if CJK users report it.
-    let online_indicator =
-        if chat.chat_type == ChatType::Private && !chat.is_bot && chat.is_online == Some(true) {
-            " \u{2022}" // bullet
-        } else {
-            ""
-        };
+    let online_indicator = if matches!(chat.chat_type, ChatType::Private | ChatType::Secret)
+        && !chat.is_bot
+        && chat.is_online == Some(true)
+    {
+        " \u{2022}" // bullet
+    } else {
+        ""
+    };
 
     let fixed_prefix_width = 5 + 3; // timestamp (5) + " | " (3)
     let suffix_width = outgoing_suffix_width

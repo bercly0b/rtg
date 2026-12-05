@@ -75,7 +75,7 @@ pub(super) fn handle_chat_updates<D: TaskDispatcher>(
                 // to the user whose status changed.
                 if let Some(chat_id) = ctx.shell.state.open_chat().chat_id() {
                     let chat_type = ctx.shell.state.open_chat().chat_type();
-                    if chat_type == ChatType::Private {
+                    if matches!(chat_type, ChatType::Private | ChatType::Secret) {
                         ctx.shell
                             .dispatcher
                             .dispatch_chat_subtitle(ChatSubtitleQuery { chat_id, chat_type });

@@ -463,10 +463,11 @@ pub(super) fn handle_background_result<D: TaskDispatcher>(
             result,
         } => global_search::handle_chats_found(&mut ctx.shell, &query, scope, result),
         BackgroundTaskResult::MessagesFound {
+            chat,
             query,
             offset,
             result,
-        } => global_search::handle_messages_found(&mut ctx.shell, &query, &offset, result),
+        } => global_search::handle_messages_found(&mut ctx.shell, chat, &query, &offset, result),
         BackgroundTaskResult::UpdateAvailable(update) => {
             ctx.shell.state.set_available_update(update);
         }

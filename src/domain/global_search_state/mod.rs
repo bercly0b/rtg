@@ -43,6 +43,13 @@ pub struct FoundMessagesPage {
     pub next_offset: Option<String>,
 }
 
+/// The chat, or the forum topic of it, that an in-chat search looks through.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SearchedChat {
+    pub chat_id: i64,
+    pub topic_id: Option<i32>,
+}
+
 /// Where chats are looked for. Each scope is one request, and the requests
 /// run side by side.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -77,11 +84,17 @@ enum HitKey {
     Message(i64, i64),
 }
 
-/// The global search popup: the query and what Telegram has found for it so
-/// far. Every result shown belongs to the current query: editing the query
-/// drops the results, and an answer to an earlier query is refused.
+/// The search popup: the query and what Telegram has found for it so far.
+/// Every result shown belongs to the current query: editing the query drops
+/// the results, and an answer to an earlier query is refused.
+///
+/// The popup serves global search and, when made with [`Self::in_chat`],
+/// in-chat search: that one looks for messages only, in one chat.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct GlobalSearchState {
+    /// The chat an in-chat search looks through and the title it is shown
+    /// under; `None` for global search.
+    in_chat: Option<(SearchedChat, String)>,
     query: String,
     known_chats: Vec<FoundChat>,
     server_chats: Vec<FoundChat>,
@@ -101,6 +114,22 @@ pub struct GlobalSearchState {
 }
 
 impl GlobalSearchState {
+    /// An in-chat search of `chat`, shown under `title`.
+    pub fn in_chat(chat: SearchedChat, title: String) -> Self {
+        Self {
+            in_chat: Some((chat, title)),
+            ..Self::default()
+        }
+    }
+
+    pub fn searched_chat(&self) -> Option<SearchedChat> {
+        self.in_chat.as_ref().map(|(chat, _)| *chat)
+    }
+
+    pub fn chat_title(&self) -> Option<&str> {
+        self.in_chat.as_ref().map(|(_, title)| title.as_str())
+    }
+
     pub fn query(&self) -> &str {
         &self.query
     }
@@ -263,15 +292,17 @@ impl GlobalSearchState {
     /// Starts over for the edited query.
     fn restart(&mut self, now: Instant) {
         let searching = self.search_text().is_some();
+        let in_chat = self.in_chat.take();
         *self = Self {
             query: std::mem::take(&mut self.query),
-            awaited_chats: if searching {
+            awaited_chats: if searching && in_chat.is_none() {
                 ChatScope::ALL.to_vec()
             } else {
                 Vec::new()
             },
             awaited_messages: searching.then(String::new),
             network_search_due: searching.then(|| now + NETWORK_SEARCH_DELAY),
+            in_chat,
             ..Self::default()
         };
     }
