@@ -32,6 +32,9 @@ pub(super) fn enter_forum<D: TaskDispatcher>(
     sync.tdlib_opened_chat_id = Some(chat_id);
 
     ctx.state.enter_forum(chat_id, chat_title);
+    // The open chat stays in the messages panel, but the user has left it:
+    // its in-chat search must not come back if they open it again.
+    ctx.state.open_chat_mut().forget_search();
     // Forum chats keep the left pane active — it now renders topics.
     ctx.state.set_active_pane(ActivePane::ChatList);
     ctx.dispatcher.dispatch_load_forum_topics(chat_id);

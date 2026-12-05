@@ -3,6 +3,7 @@ use super::*;
 use crate::domain::{
     chat::ChatType,
     global_search_state::{FoundMessagesPage, SearchedChat},
+    message::{LinkTarget, TextLink},
 };
 
 const ALICE: SearchedChat = SearchedChat {
@@ -412,5 +413,36 @@ fn leaving_to_the_topic_list_forgets_the_search() {
     press(&mut o, "s");
 
     let search = o.state().global_search().expect("the popup is open");
+    assert_eq!(search.query(), "");
+}
+
+#[test]
+fn leaving_for_a_forum_forgets_the_search_even_for_the_same_chat() {
+    let mut mentioning = message(1, "see @forum");
+    mentioning.links = vec![TextLink {
+        offset: 4,
+        length: 6,
+        target: LinkTarget::Mention("forum".to_owned()),
+    }];
+    let mut o = orchestrator_with_open_chat(vec![chat(1, "Alice")], 1, vec![mentioning]);
+    press(&mut o, "s");
+    type_query(&mut o, "x");
+    press(&mut o, "esc");
+
+    press(&mut o, "o");
+    o.handle_event(AppEvent::BackgroundTasksCompleted(vec![
+        BackgroundTaskResult::MentionResolved {
+            username: "forum".to_owned(),
+            result: Ok(Some(forum_chat(100, "Topics"))),
+        },
+    ]))
+    .unwrap();
+    assert!(o.state().forum_topic_list().is_some());
+    press(&mut o, "h");
+    press(&mut o, "enter");
+    press(&mut o, "s");
+
+    let search = o.state().global_search().expect("the popup is open");
+    assert_eq!(search.searched_chat(), Some(ALICE));
     assert_eq!(search.query(), "");
 }
