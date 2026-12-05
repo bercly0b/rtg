@@ -47,11 +47,30 @@ fn with_overrides_rebinds_action() {
     let mut km = Keymap::with_overrides(&overrides);
     assert_eq!(
         km.resolve("n", false, KeyContext::ChatList),
-        ResolveResult::Action(Action::SelectNextChat)
+        ResolveResult::Action(Action::SelectNextChat, 1)
     );
     assert_eq!(
         km.resolve("j", false, KeyContext::ChatList),
         ResolveResult::Unmatched
+    );
+}
+
+#[test]
+fn digit_override_takes_precedence_over_a_count_only_in_its_context() {
+    let mut overrides = std::collections::HashMap::new();
+    overrides.insert("select_next_chat".to_owned(), "3".to_owned());
+    let mut km = Keymap::with_overrides(&overrides);
+    assert_eq!(
+        km.resolve("3", false, KeyContext::ChatList),
+        ResolveResult::Action(Action::SelectNextChat, 1)
+    );
+    assert_eq!(
+        km.resolve("3", false, KeyContext::Messages),
+        ResolveResult::Pending
+    );
+    assert_eq!(
+        km.resolve("j", false, KeyContext::Messages),
+        ResolveResult::Action(Action::ScrollNextMessage, 3)
     );
 }
 
@@ -74,7 +93,7 @@ fn with_overrides_sequence() {
     );
     assert_eq!(
         km.resolve("x", false, KeyContext::Messages),
-        ResolveResult::Action(Action::DeleteMessage)
+        ResolveResult::Action(Action::DeleteMessage, 1)
     );
 }
 
@@ -89,6 +108,9 @@ fn display_label_for_patterns() {
 #[test]
 fn every_action_is_found_by_its_config_name() {
     for action in Action::iter() {
+        let name = <&str>::from(action);
+        assert_eq!(action.display_name(), name);
+        assert_eq!(Action::try_from(name), Ok(action));
         assert_eq!(
             Action::from_name(action.display_name()),
             Some(action),
@@ -108,6 +130,16 @@ fn open_link_action_keeps_its_old_config_name() {
         Action::from_name("open_link_in_browser"),
         Some(Action::OpenLink)
     );
+    assert_eq!(
+        Action::try_from("open_link_in_browser"),
+        Ok(Action::OpenLink)
+    );
+}
+
+#[test]
+fn action_conversion_rejects_unknown_names() {
+    assert!(Action::try_from("nonexistent_action").is_err());
+    assert_eq!(Action::from_name("nonexistent_action"), None);
 }
 
 #[test]
@@ -117,6 +149,6 @@ fn back_from_forum_can_be_remapped_via_override() {
     let mut km = Keymap::with_overrides(&overrides);
     assert_eq!(
         km.resolve("b", false, KeyContext::ForumTopicList),
-        ResolveResult::Action(Action::BackFromForum)
+        ResolveResult::Action(Action::BackFromForum, 1)
     );
 }

@@ -16,6 +16,20 @@ fn jk_navigation_dispatches_prefetch_for_uncached_chat() {
 }
 
 #[test]
+fn two_j_prefetches_only_the_destination_chat() {
+    let mut o = orchestrator_with_chats(vec![chat(1, "Alpha"), chat(2, "Beta"), chat(3, "Gamma")]);
+
+    for key in ["2", "j"] {
+        o.handle_event(AppEvent::InputKey(KeyInput::new(key, false)))
+            .unwrap();
+    }
+
+    assert_eq!(o.state().chat_list().selected_index(), Some(2));
+    assert_eq!(o.dispatcher.prefetch_dispatch_count(), 1);
+    assert_eq!(o.dispatcher.last_prefetch_chat_id(), Some(3));
+}
+
+#[test]
 fn jk_navigation_skips_prefetch_when_cache_hit() {
     let mut o = orchestrator_with_chats(vec![chat(1, "Alpha"), chat(2, "Beta")]);
 

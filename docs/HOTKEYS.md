@@ -16,9 +16,9 @@ Terminal input (crossterm)
         |
     Keymap::resolve()           src/domain/keymap/mod.rs
         |
-    Action enum                 src/domain/keymap/action.rs
+    Action + u64 multiplier     src/domain/keymap/action.rs 
         |
-    key_dispatch                src/usecases/shell/key_dispatch.rs
+    key_dispatch (once)         src/usecases/shell/key_dispatch.rs
 ```
 
 ### Key modules
@@ -68,6 +68,29 @@ state. If the next key completes the sequence within the timeout (~1 second),
 the action fires. Any other key (or timeout) cancels the pending state and
 the new key is resolved normally.
 
+### Navigation multipliers
+
+With the default bindings, `12j` moves forward up to twelve items and `5k`
+moves back up to five. Counts apply only to the next and previous chat, forum
+topic, and message actions. Rebinding an action does not change this behavior.
+
+A count starts with `1`–`9`; `0` can extend a count but cannot start one.
+Digits count only when unmodified and no key sequence is pending. A single-key
+binding or sequence prefix in the active or global context takes precedence.
+Each accepted digit restarts the one-second timeout. A sequence following a
+count shares that deadline. An unmatched key, a timeout, or a resolved action
+clears the count.
+
+`Keymap::resolve()` returns the action and a `u64` multiplier capped at `1024`,
+even for counts too large to fit in a `u64`. The multiplier is `1` if no count
+was entered or if the action or context does not permit counts.
+
+The shell dispatches the action once. Only the selection step repeats;
+prefetch and pagination checks run after the loop. In messages, reaching a
+boundary partway through a count does not show a warning. “Beginning of
+messages” and “End of messages” appear only when no step moved in a nonempty
+list; the end warning also requires the latest messages to be loaded.
+
 ## Adding a new hotkey
 
 ### Step 1: Add the action
@@ -81,15 +104,11 @@ pub enum Action {
 }
 ```
 
-Update both `display_name()` and `from_name()` in the `impl Action` block
-to include the new variant with a snake_case name:
-
-```rust
-Self::MyNewAction => "my_new_action",
-```
-
-`from_name()` ends with a catch-all arm, so the compiler does not notice a
-missing name; the `every_action_is_found_by_its_config_name` test does.
+Strum derives the config name from the variant in snake_case: `MyNewAction`
+is displayed and parsed as `my_new_action`. To use a different name, set
+`#[strum(serialize = "...")]` on the variant. To keep an old name as an alias,
+follow `OpenLink`: `to_string` sets the displayed name and `serialize` adds
+the old spelling. Both names work in `[keys]`.
 
 ### Step 2: Add the default binding
 

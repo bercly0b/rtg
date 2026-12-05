@@ -67,6 +67,18 @@ fn topic_list_navigation_works_in_forum_context() {
         .unwrap();
     let list = o.state().forum_topic_list().unwrap();
     assert_eq!(list.selected_topic().map(|t| t.topic_id), Some(1));
+
+    for (key, expected_topic_id) in [("j", 3), ("k", 1)] {
+        for input in ["2", key] {
+            o.handle_event(AppEvent::InputKey(KeyInput::new(input, false)))
+                .unwrap();
+        }
+        let list = o.state().forum_topic_list().unwrap();
+        assert_eq!(
+            list.selected_topic().map(|t| t.topic_id),
+            Some(expected_topic_id)
+        );
+    }
 }
 
 #[test]
