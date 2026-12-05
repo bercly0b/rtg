@@ -4,6 +4,7 @@ use crate::domain::chat::{ChatSummary, ChatType, OutgoingReadStatus};
 mod chat_folders;
 mod notification;
 mod overlays;
+mod update;
 
 fn chat(id: i64, title: &str) -> ChatSummary {
     ChatSummary {

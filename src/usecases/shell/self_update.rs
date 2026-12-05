@@ -8,40 +8,41 @@ use super::ShellCtx;
 /// Starts `rtg update` in the background. While it runs, and after it has
 /// installed a release, the key does nothing: running it again would reinstall
 /// the same release, since the running RTG keeps its version until it
-/// restarts.
+/// restarts. A run that installed nothing can be repeated right away.
 pub(super) fn start_self_update<D: TaskDispatcher>(shell: &mut ShellCtx<'_, D>) {
-    if shell.state.self_update().is_some() {
+    if !matches!(
+        shell.state.self_update(),
+        None | Some(SelfUpdateProgress::NotInstalled { .. })
+    ) {
         return;
     }
 
+    shell.state.set_self_update(SelfUpdateProgress::Checking);
+    shell.dispatcher.dispatch_self_update();
+}
+
+pub(super) fn handle_self_update_installing<D: TaskDispatcher>(
+    shell: &mut ShellCtx<'_, D>,
+    version: String,
+) {
     shell
         .state
-        .set_self_update(Some(SelfUpdateProgress::Running));
-    shell.dispatcher.dispatch_self_update();
+        .set_self_update(SelfUpdateProgress::Installing { version });
 }
 
 pub(super) fn handle_self_update_finished<D: TaskDispatcher>(
     shell: &mut ShellCtx<'_, D>,
     result: Result<SelfUpdated, String>,
 ) {
-    match result {
+    let progress = match result {
         Ok(SelfUpdated::To { version }) => {
             tracing::info!(version, "self-update: installed");
-            shell
-                .state
-                .set_self_update(Some(SelfUpdateProgress::Installed { version }));
+            SelfUpdateProgress::Installed { version }
         }
-        Ok(SelfUpdated::AlreadyLatest) => {
-            shell.state.set_self_update(None);
-            shell.state.set_notification(concat!(
-                "rtg ",
-                env!("CARGO_PKG_VERSION"),
-                " is the latest release"
-            ));
-        }
-        Err(message) => {
-            shell.state.set_self_update(None);
-            shell.state.set_notification(message);
-        }
-    }
+        Ok(SelfUpdated::AlreadyLatest) => SelfUpdateProgress::NotInstalled {
+            message: concat!("rtg ", env!("CARGO_PKG_VERSION"), " is up to date").to_owned(),
+        },
+        Err(message) => SelfUpdateProgress::NotInstalled { message },
+    };
+    shell.state.set_self_update(progress);
 }

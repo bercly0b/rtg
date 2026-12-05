@@ -471,6 +471,9 @@ pub(super) fn handle_background_result<D: TaskDispatcher>(
         BackgroundTaskResult::UpdateAvailable(update) => {
             ctx.shell.state.set_available_update(update);
         }
+        BackgroundTaskResult::SelfUpdateInstalling { version } => {
+            self_update::handle_self_update_installing(&mut ctx.shell, version);
+        }
         BackgroundTaskResult::SelfUpdateFinished(result) => {
             self_update::handle_self_update_finished(&mut ctx.shell, result);
         }

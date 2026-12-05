@@ -319,22 +319,82 @@ fn update_notice_names_how_to_update_the_install_channel() {
 }
 
 #[test]
-fn running_self_update_takes_the_place_of_the_update_notice() {
+fn update_check_takes_the_place_of_the_update_notice() {
     let mut state = state_with_update(InstallChannel::ReleaseInstaller);
-    state.set_self_update(Some(SelfUpdateProgress::Running));
+    state.set_self_update(SelfUpdateProgress::Checking);
 
     let text = line_to_string(&status_line::status_line(&state, STATUS_WIDTH));
 
-    assert!(text.ends_with("Updating rtg...  ? for help "), "{text}");
+    assert!(
+        text.ends_with("Checking for updates...  ? for help "),
+        "{text}"
+    );
+    assert!(!text.contains("available"), "{text}");
+}
+
+#[test]
+fn running_installer_names_the_version_it_installs() {
+    let mut state = state_with_update(InstallChannel::ReleaseInstaller);
+    state.set_self_update(SelfUpdateProgress::Installing {
+        version: "0.2.0".to_owned(),
+    });
+
+    let text = line_to_string(&status_line::status_line(&state, STATUS_WIDTH));
+
+    assert!(
+        text.ends_with("Updating to v0.2.0...  ? for help "),
+        "{text}"
+    );
+}
+
+#[test]
+fn reason_nothing_was_installed_is_shown_until_it_expires() {
+    let mut state = state_with_update(InstallChannel::ReleaseInstaller);
+    let not_installed = SelfUpdateProgress::NotInstalled {
+        message: "rtg 0.1.14 is up to date".to_owned(),
+    };
+    state.set_self_update(not_installed.clone());
+
+    let text = line_to_string(&status_line::status_line(&state, STATUS_WIDTH));
+
+    assert!(
+        text.ends_with("rtg 0.1.14 is up to date  ? for help "),
+        "{text}"
+    );
+    assert!(text.starts_with(" \u{25CF} Connected  "), "{text}");
+
+    state.set_self_update_at(not_installed, Instant::now() - Duration::from_secs(11));
+
+    let text = line_to_string(&status_line::status_line(&state, STATUS_WIDTH));
+
+    assert!(
+        text.ends_with("v0.2.0 available: rtg update  ? for help "),
+        "{text}"
+    );
+}
+
+#[test]
+fn update_notice_is_hidden_after_a_minute() {
+    let mut state = state_with_update(InstallChannel::ReleaseInstaller);
+    state.set_available_update_at(
+        AvailableUpdate {
+            version: "0.2.0".to_owned(),
+            channel: InstallChannel::ReleaseInstaller,
+        },
+        Instant::now() - Duration::from_secs(61),
+    );
+
+    let text = line_to_string(&status_line::status_line(&state, STATUS_WIDTH));
+
     assert!(!text.contains("available"), "{text}");
 }
 
 #[test]
 fn installed_self_update_asks_for_a_restart() {
     let mut state = state_with_update(InstallChannel::ReleaseInstaller);
-    state.set_self_update(Some(SelfUpdateProgress::Installed {
+    state.set_self_update(SelfUpdateProgress::Installed {
         version: "0.2.0".to_owned(),
-    }));
+    });
 
     let text = line_to_string(&status_line::status_line(&state, STATUS_WIDTH));
 
@@ -357,15 +417,24 @@ fn status_line_without_update_has_no_update_notice() {
 }
 
 #[test]
-fn status_line_drops_update_notice_that_does_not_fit() {
+fn status_line_cuts_update_notice_to_the_room_left() {
     let state = state_with_update(InstallChannel::CratesIo);
 
     let line = status_line::status_line(&state, 40);
     let text = line_to_string(&line);
 
-    assert!(!text.contains("available"), "{text}");
-    assert!(text.ends_with("? for help "), "{text}");
+    assert_eq!(text, " \u{25CF} Connected  v0.2.0 ava...  ? for help ");
     assert_eq!(text.width(), 40);
+}
+
+#[test]
+fn status_line_drops_update_notice_without_room_for_it() {
+    let state = state_with_update(InstallChannel::CratesIo);
+
+    let line = status_line::status_line(&state, 27);
+    let text = line_to_string(&line);
+
+    assert_eq!(text, " \u{25CF} Connected    ? for help ");
 }
 
 #[test]

@@ -42,7 +42,7 @@ rtg is updated to 0.2.0.
 
        https://github.com/bercly0b/rtg/releases/latest
    ```
-4. **Is there a newer release** (`is_update_needed`): the latest stable GitHub
+4. **Is there a newer release** (`newer_release`): the latest stable GitHub
    release is compared with the running version, not with the version in the
    receipt, so `rtg update` agrees with the status bar notice.
 5. **Can RTG write to the install directory**: the installer stages the new
@@ -72,25 +72,35 @@ does not affect a running RTG.
 
 `U` (`install_update`, in every pane) runs the same flow on a background
 thread, so the TUI stays usable while the installer downloads. The status bar
-shows its progress where the [update notice](update-check.md#status-bar) is:
+shows each step where the [update notice](update-check.md#status-bar) is:
 
 ```
- ● Connected                                    Updating rtg...  ? for help
+ ● Connected                            Checking for updates...  ? for help
+ ● Connected                              Updating to v0.2.0...  ? for help
  ● Connected                     Updated to v0.2.0, restart rtg  ? for help
 ```
 
-The running RTG keeps its version until it restarts, so once a release is
-installed, `U` does nothing: running it again would install the same release
-again. `U` also does nothing while the update runs.
+`Checking for updates...` is always the first step, even when the update
+notice already names a release: `U` asks GitHub itself, while the notice may
+come from the update check's cache. `Updating to v…` appears only once a newer
+release is found and its installer starts; `axoupdater` does not tell
+downloading from installing, so they are one step.
 
-When nothing is installed, a notification says why, in one line:
+`Updated to v…, restart rtg` stays until RTG exits. The running RTG keeps its
+version until it restarts, so once a release is installed, `U` does nothing:
+running it again would install the same release again. `U` also does nothing
+during the check and the install.
 
-| Outcome | Notification |
-|---------|--------------|
+When nothing is installed, the same place says why, in one line, for 10
+seconds (`NOT_INSTALLED_TTL` in `domain/shell_state/update.rs`). `U` during
+that time starts a new check right away.
+
+| Outcome | Status bar |
+|---------|------------|
 | Homebrew or crates.io install | `Update with: brew upgrade rtg`, `Update with: cargo install --locked rtg-tui` |
 | Any other install | `Download the update from https://github.com/bercly0b/rtg/releases/latest` |
 | The install directory needs root | `Update as root: sudo /usr/local/bin/rtg update` |
-| No newer release | `rtg 0.1.14 is the latest release` |
+| No newer release | `rtg 0.1.14 is up to date` |
 | Failure | `Update failed: the release installer failed` (the full error is in the log) |
 
 The installer's output is captured instead of going to the terminal, where it

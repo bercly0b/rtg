@@ -73,7 +73,7 @@ pub fn run(cli: Cli) -> Result<()> {
 
 fn update() -> Result<SelfUpdated, SelfUpdateError> {
     match AxoReleaseInstall::detect()? {
-        Some(mut install) => self_update(&mut install),
+        Some(mut install) => self_update(&mut install, &mut |_| {}),
         None => Err(SelfUpdateError::OtherInstallChannel(
             infra::update_check::detect_install_channel(),
         )),

@@ -10,10 +10,13 @@ this install:
 
 - **Never blocks startup**: the check runs on its own thread; the notice
   appears whenever the answer arrives.
+- **Shown for a minute**: the notice hides a minute after it appears
+  (`UPDATE_NOTICE_TTL` in `domain/shell_state/update.rs`) and comes back on
+  the next start of RTG. `U` works after it is hidden too.
 - **At most once a day**: GitHub is asked only when the last successful check
   is older than 24 hours (`CHECK_INTERVAL` in `usecases/update_check.rs`). In
   between, the latest version from that check is reused, so a known update
-  stays in the status bar across restarts. A failed request is not recorded:
+  is shown again on every start. A failed request is not recorded:
   the next start asks again, and meanwhile the cached version (however old) is
   used.
 - **Source**: `GET https://api.github.com/repos/bercly0b/rtg/releases/latest`,
@@ -29,10 +32,14 @@ this install:
 ## Status bar
 
 The notice sits right before `? for help`. `U` installs the update from the
-TUI ([Self-update](self-update.md#from-the-tui)); while it runs and once it is
-installed, its progress takes the notice's place. A notification is short-lived and
-keeps priority: when there is no room for both, the notice is hidden until the
-notification expires. On a terminal too narrow for the notice, it is not shown.
+TUI ([Self-update](self-update.md#from-the-tui)); its steps and its outcome
+take the notice's place. When `U` installed nothing, the notice comes back
+after the outcome, if its minute is not over: the minute keeps running during
+the update. A release that only `U` found gets no notice.
+
+A notification is short-lived and keeps priority: everything about updates is
+cut to the room the notification leaves, and hidden when there is none, until
+the notification expires. The same happens on a narrow terminal.
 
 ## Install channel
 

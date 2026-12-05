@@ -64,13 +64,14 @@ pub(super) fn status_line<'a>(state: &'a ShellState, width: usize) -> Line<'a> {
 
     // A notification is short-lived, so it may take the room the update
     // notice needs; the notice comes back once the notification expires.
+    let notice_budget =
+        width.saturating_sub(left_width + 2 * separator.width() + right_text.width());
     let update_notice = state
         .self_update()
         .map(format_self_update_notice)
-        .or_else(|| state.available_update().map(format_update_notice))
-        .filter(|notice| {
-            left_width + notice.width() + separator.width() + right_text.width() <= width
-        });
+        .or_else(|| state.update_notice().map(format_update_notice))
+        .map(|notice| truncate_to_display_width(&notice, notice_budget).0)
+        .filter(|notice| !notice.is_empty());
     let notice_width = update_notice
         .as_ref()
         .map_or(0, |notice| notice.width() + separator.width());
@@ -96,8 +97,10 @@ pub(super) fn format_update_notice(update: &AvailableUpdate) -> String {
 
 pub(super) fn format_self_update_notice(progress: &SelfUpdateProgress) -> String {
     match progress {
-        SelfUpdateProgress::Running => "Updating rtg...".to_owned(),
+        SelfUpdateProgress::Checking => "Checking for updates...".to_owned(),
+        SelfUpdateProgress::Installing { version } => format!("Updating to v{version}..."),
         SelfUpdateProgress::Installed { version } => format!("Updated to v{version}, restart rtg"),
+        SelfUpdateProgress::NotInstalled { message } => message.clone(),
     }
 }
 

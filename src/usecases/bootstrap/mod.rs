@@ -184,9 +184,9 @@ fn compose_shell_with_factory(
 }
 
 /// `rtg update`, run from the TUI.
-fn update_from_tui() -> Result<SelfUpdated, SelfUpdateError> {
+fn update_from_tui(on_install: &mut dyn FnMut(&str)) -> Result<SelfUpdated, SelfUpdateError> {
     match AxoReleaseInstall::detect()? {
-        Some(install) => self_update(&mut install.capture_installer_output()),
+        Some(install) => self_update(&mut install.capture_installer_output(), on_install),
         None => Err(SelfUpdateError::OtherInstallChannel(
             detect_install_channel(),
         )),

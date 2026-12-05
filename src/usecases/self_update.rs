@@ -10,9 +10,9 @@ use crate::{domain::update_check::InstallChannel, usecases::background::Backgrou
 
 /// An install made by the release installer, for the running binary.
 pub trait ReleaseInstall {
-    /// Whether the latest release is newer than the running RTG; asks the
-    /// release source.
-    fn is_update_needed(&mut self) -> anyhow::Result<bool>;
+    /// The version of the latest release when it is newer than the running
+    /// RTG; asks the release source.
+    fn newer_release(&mut self) -> anyhow::Result<Option<String>>;
     /// The running binary; the installer replaces it in its directory.
     fn executable(&self) -> &Path;
     fn can_write_install_dir(&self) -> bool;
@@ -53,11 +53,15 @@ fn how_to_update(channel: &InstallChannel) -> String {
 ///
 /// The install directory is checked before the installer runs, so a directory
 /// that needs root ends with a ready `sudo` command instead of the
-/// installer's permission error.
-pub fn self_update(install: &mut dyn ReleaseInstall) -> Result<SelfUpdated, SelfUpdateError> {
-    if !install.is_update_needed()? {
+/// installer's permission error. `on_install` gets the version right before
+/// its installer runs.
+pub fn self_update(
+    install: &mut dyn ReleaseInstall,
+    on_install: &mut dyn FnMut(&str),
+) -> Result<SelfUpdated, SelfUpdateError> {
+    let Some(newer) = install.newer_release()? else {
         return Ok(SelfUpdated::AlreadyLatest);
-    }
+    };
 
     if !install.can_write_install_dir() {
         let exe = install.executable();
@@ -67,21 +71,28 @@ pub fn self_update(install: &mut dyn ReleaseInstall) -> Result<SelfUpdated, Self
         });
     }
 
+    on_install(&newer);
     let version = install.install_latest()?;
     Ok(SelfUpdated::To { version })
 }
 
-/// What `rtg update` does, from finding the install to running the installer.
-pub type UpdateRtg = fn() -> Result<SelfUpdated, SelfUpdateError>;
+/// What `rtg update` does, from finding the install to running the installer;
+/// the argument is `self_update`'s `on_install`.
+pub type UpdateRtg = fn(&mut dyn FnMut(&str)) -> Result<SelfUpdated, SelfUpdateError>;
 
 /// Runs `update` on its own thread, so the TUI stays usable while the
-/// installer downloads, and sends how it ended to the shell, with an error
-/// worded for the status bar.
+/// installer downloads, and sends the shell the version it installs and how
+/// it ended, with an error worded for the status bar.
 pub fn spawn_self_update(update: UpdateRtg, results: Sender<BackgroundTaskResult>) {
     if let Err(error) = std::thread::Builder::new()
         .name("rtg-self-update".into())
         .spawn(move || {
-            let result = update().map_err(|error| {
+            let mut on_install = |version: &str| {
+                let _ = results.send(BackgroundTaskResult::SelfUpdateInstalling {
+                    version: version.to_owned(),
+                });
+            };
+            let result = update(&mut on_install).map_err(|error| {
                 tracing::warn!(error = ?error, "self-update: the latest release is not installed");
                 status_message(&error)
             });
@@ -135,8 +146,8 @@ mod tests {
     }
 
     impl ReleaseInstall for FakeInstall {
-        fn is_update_needed(&mut self) -> anyhow::Result<bool> {
-            Ok(self.latest.is_some())
+        fn newer_release(&mut self) -> anyhow::Result<Option<String>> {
+            Ok(self.latest.map(str::to_owned))
         }
 
         fn executable(&self) -> &Path {
@@ -155,11 +166,15 @@ mod tests {
         }
     }
 
+    fn update(install: &mut FakeInstall) -> Result<SelfUpdated, SelfUpdateError> {
+        self_update(install, &mut |_| {})
+    }
+
     #[test]
     fn newer_release_is_installed() {
         let mut install = FakeInstall::with_latest(Some("0.2.0"));
 
-        let updated = self_update(&mut install).expect("update");
+        let updated = update(&mut install).expect("update");
 
         assert_eq!(
             updated,
@@ -174,10 +189,45 @@ mod tests {
     fn nothing_is_installed_when_rtg_is_the_latest_release() {
         let mut install = FakeInstall::with_latest(None);
 
-        let updated = self_update(&mut install).expect("update");
+        let mut announced = Vec::new();
+
+        let updated = self_update(&mut install, &mut |version| {
+            announced.push(version.to_owned());
+        })
+        .expect("update");
 
         assert_eq!(updated, SelfUpdated::AlreadyLatest);
         assert_eq!(install.installed, None);
+        assert!(announced.is_empty());
+    }
+
+    #[test]
+    fn version_is_announced_before_its_installer_runs() {
+        let mut install = FakeInstall::with_latest(Some("0.2.0"));
+        let mut announced = Vec::new();
+
+        self_update(&mut install, &mut |version| {
+            announced.push(version.to_owned());
+        })
+        .expect("update");
+
+        assert_eq!(announced, ["0.2.0"]);
+    }
+
+    #[test]
+    fn install_dir_that_needs_root_announces_no_install() {
+        let mut install = FakeInstall {
+            writable: false,
+            ..FakeInstall::with_latest(Some("0.2.0"))
+        };
+        let mut announced = Vec::new();
+
+        self_update(&mut install, &mut |version| {
+            announced.push(version.to_owned());
+        })
+        .expect_err("needs root");
+
+        assert!(announced.is_empty());
     }
 
     #[test]
@@ -188,7 +238,7 @@ mod tests {
         };
 
         assert_eq!(
-            self_update(&mut install).expect("update"),
+            update(&mut install).expect("update"),
             SelfUpdated::AlreadyLatest
         );
     }
@@ -201,7 +251,7 @@ mod tests {
             ..FakeInstall::with_latest(Some("0.2.0"))
         };
 
-        let error = self_update(&mut install).expect_err("needs root");
+        let error = update(&mut install).expect_err("needs root");
 
         assert_eq!(install.installed, None);
         assert_eq!(
@@ -218,8 +268,7 @@ mod tests {
             ..FakeInstall::with_latest(Some("0.2.0"))
         };
 
-        let Err(SelfUpdateError::InstallDirNotWritable { dir, command }) =
-            self_update(&mut install)
+        let Err(SelfUpdateError::InstallDirNotWritable { dir, command }) = update(&mut install)
         else {
             panic!("expected InstallDirNotWritable");
         };
@@ -258,7 +307,7 @@ mod tests {
     #[test]
     fn spawned_update_sends_the_installed_version() {
         assert_eq!(
-            spawned_result(|| Ok(SelfUpdated::To {
+            spawned_result(|_| Ok(SelfUpdated::To {
                 version: "0.2.0".to_owned()
             })),
             BackgroundTaskResult::SelfUpdateFinished(Ok(SelfUpdated::To {
@@ -268,9 +317,37 @@ mod tests {
     }
 
     #[test]
+    fn spawned_update_sends_the_version_it_installs_before_the_result() {
+        let (tx, rx) = mpsc::channel();
+
+        spawn_self_update(
+            |on_install| {
+                on_install("0.2.0");
+                Ok(SelfUpdated::To {
+                    version: "0.2.0".to_owned(),
+                })
+            },
+            tx,
+        );
+
+        assert_eq!(
+            rx.recv_timeout(Duration::from_secs(5)).expect("install"),
+            BackgroundTaskResult::SelfUpdateInstalling {
+                version: "0.2.0".to_owned()
+            }
+        );
+        assert_eq!(
+            rx.recv_timeout(Duration::from_secs(5)).expect("result"),
+            BackgroundTaskResult::SelfUpdateFinished(Ok(SelfUpdated::To {
+                version: "0.2.0".to_owned()
+            }))
+        );
+    }
+
+    #[test]
     fn spawned_update_words_errors_for_the_status_bar() {
         assert_eq!(
-            spawned_result(|| Err(SelfUpdateError::OtherInstallChannel(
+            spawned_result(|_| Err(SelfUpdateError::OtherInstallChannel(
                 InstallChannel::Homebrew
             ))),
             BackgroundTaskResult::SelfUpdateFinished(Err(
@@ -278,7 +355,7 @@ mod tests {
             ))
         );
         assert_eq!(
-            spawned_result(|| Err(SelfUpdateError::OtherInstallChannel(
+            spawned_result(|_| Err(SelfUpdateError::OtherInstallChannel(
                 InstallChannel::CratesIo
             ))),
             BackgroundTaskResult::SelfUpdateFinished(Err(
@@ -286,7 +363,7 @@ mod tests {
             ))
         );
         assert_eq!(
-            spawned_result(|| Err(SelfUpdateError::OtherInstallChannel(
+            spawned_result(|_| Err(SelfUpdateError::OtherInstallChannel(
                 InstallChannel::Unknown
             ))),
             BackgroundTaskResult::SelfUpdateFinished(Err(
@@ -295,7 +372,7 @@ mod tests {
             ))
         );
         assert_eq!(
-            spawned_result(|| Err(SelfUpdateError::InstallDirNotWritable {
+            spawned_result(|_| Err(SelfUpdateError::InstallDirNotWritable {
                 dir: PathBuf::from("/usr/local/bin"),
                 command: "sudo /usr/local/bin/rtg update".to_owned(),
             })),
@@ -308,7 +385,7 @@ mod tests {
     #[test]
     fn failed_update_shows_only_the_outer_error_in_the_status_bar() {
         assert_eq!(
-            spawned_result(|| Err(SelfUpdateError::Failed(
+            spawned_result(|_| Err(SelfUpdateError::Failed(
                 anyhow::anyhow!("exit status 1").context("the release installer failed")
             ))),
             BackgroundTaskResult::SelfUpdateFinished(Err(

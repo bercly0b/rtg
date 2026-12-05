@@ -33,11 +33,15 @@ pub struct AvailableUpdate {
 /// An update the user started from the TUI.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SelfUpdateProgress {
-    /// `rtg update` runs in the background.
-    Running,
+    /// RTG asks the release source whether a newer release exists.
+    Checking,
+    /// The installer of release `version` runs in the background.
+    Installing { version: String },
     /// The release is installed; the running RTG keeps its version until it
     /// restarts.
     Installed { version: String },
+    /// Nothing was installed; `message` says why.
+    NotInstalled { message: String },
 }
 
 /// Whether release `candidate` is newer than `current`.
