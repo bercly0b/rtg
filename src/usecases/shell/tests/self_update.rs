@@ -20,7 +20,7 @@ fn u_in_the_chat_list_starts_the_self_update_in_the_background() {
     press_u(&mut o);
 
     assert_eq!(o.dispatcher.self_update_dispatch_count(), 1);
-    assert_eq!(o.state().self_update(), Some(&SelfUpdateProgress::Running));
+    assert_eq!(o.state().self_update(), Some(&SelfUpdateProgress::Checking));
 }
 
 #[test]
@@ -54,6 +54,28 @@ fn u_while_the_self_update_runs_does_not_start_another() {
 }
 
 #[test]
+fn found_release_is_named_while_its_installer_runs() {
+    let mut o = make_orchestrator();
+    press_u(&mut o);
+
+    o.handle_event(AppEvent::BackgroundTasksCompleted(vec![
+        BackgroundTaskResult::SelfUpdateInstalling {
+            version: "0.2.0".to_owned(),
+        },
+    ]))
+    .unwrap();
+    press_u(&mut o);
+
+    assert_eq!(
+        o.state().self_update(),
+        Some(&SelfUpdateProgress::Installing {
+            version: "0.2.0".to_owned()
+        })
+    );
+    assert_eq!(o.dispatcher.self_update_dispatch_count(), 1);
+}
+
+#[test]
 fn installed_release_asks_for_a_restart_and_is_not_installed_again() {
     let mut o = make_orchestrator();
     press_u(&mut o);
@@ -76,21 +98,19 @@ fn installed_release_asks_for_a_restart_and_is_not_installed_again() {
 }
 
 #[test]
-fn latest_release_already_running_is_reported_in_a_notification() {
+fn latest_release_already_running_is_reported_where_the_update_runs() {
     let mut o = make_orchestrator();
     press_u(&mut o);
 
     finish_self_update(&mut o, Ok(SelfUpdated::AlreadyLatest));
 
-    assert_eq!(o.state().self_update(), None);
     assert_eq!(
-        o.state().active_notification(),
-        Some(concat!(
-            "rtg ",
-            env!("CARGO_PKG_VERSION"),
-            " is the latest release"
-        ))
+        o.state().self_update(),
+        Some(&SelfUpdateProgress::NotInstalled {
+            message: concat!("rtg ", env!("CARGO_PKG_VERSION"), " is up to date").to_owned()
+        })
     );
+    assert_eq!(o.state().active_notification(), None);
 }
 
 #[test]
@@ -100,12 +120,15 @@ fn update_that_installed_nothing_shows_why_and_can_be_retried() {
 
     finish_self_update(&mut o, Err("Update with: brew upgrade rtg".to_owned()));
 
-    assert_eq!(o.state().self_update(), None);
     assert_eq!(
-        o.state().active_notification(),
-        Some("Update with: brew upgrade rtg")
+        o.state().self_update(),
+        Some(&SelfUpdateProgress::NotInstalled {
+            message: "Update with: brew upgrade rtg".to_owned()
+        })
     );
+    assert_eq!(o.state().active_notification(), None);
 
     press_u(&mut o);
     assert_eq!(o.dispatcher.self_update_dispatch_count(), 2);
+    assert_eq!(o.state().self_update(), Some(&SelfUpdateProgress::Checking));
 }

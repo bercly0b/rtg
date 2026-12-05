@@ -166,5 +166,5 @@ fn update_available_result_marks_the_update_in_state() {
     ]))
     .unwrap();
 
-    assert_eq!(o.state().available_update(), Some(&update));
+    assert_eq!(o.state().update_notice(), Some(&update));
 }
