@@ -62,8 +62,9 @@ pub(super) fn status_line<'a>(state: &'a ShellState, width: usize) -> Line<'a> {
 
     let left_width: usize = spans.iter().map(|s| s.content.width()).sum();
 
-    // A notification is short-lived, so it may take the room the update
-    // notice needs; the notice comes back once the notification expires.
+    // A notification is short-lived, so it keeps its room: the update notice
+    // is cut to what is left and comes back whole once the notification
+    // expires.
     let notice_budget =
         width.saturating_sub(left_width + 2 * separator.width() + right_text.width());
     let update_notice = state

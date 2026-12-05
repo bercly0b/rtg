@@ -36,9 +36,13 @@ impl ShellState {
     }
 
     pub fn set_available_update(&mut self, update: AvailableUpdate) {
-        self.set_available_update_at(update, Instant::now());
+        self.available_update = Some(Shown {
+            value: update,
+            since: Instant::now(),
+        });
     }
 
+    #[cfg(test)]
     pub fn set_available_update_at(&mut self, update: AvailableUpdate, at: Instant) {
         self.available_update = Some(Shown {
             value: update,
@@ -59,9 +63,13 @@ impl ShellState {
     }
 
     pub fn set_self_update(&mut self, progress: SelfUpdateProgress) {
-        self.set_self_update_at(progress, Instant::now());
+        self.self_update = Some(Shown {
+            value: progress,
+            since: Instant::now(),
+        });
     }
 
+    #[cfg(test)]
     pub fn set_self_update_at(&mut self, progress: SelfUpdateProgress, at: Instant) {
         self.self_update = Some(Shown {
             value: progress,
