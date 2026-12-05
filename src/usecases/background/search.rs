@@ -1,6 +1,9 @@
 use std::sync::{mpsc::Sender, Arc};
 
-use crate::{domain::global_search_state::ChatScope, usecases::global_search::GlobalSearchSource};
+use crate::{
+    domain::global_search_state::{ChatScope, SearchedChat},
+    usecases::global_search::GlobalSearchSource,
+};
 
 use super::{BackgroundError, BackgroundTaskResult};
 
@@ -46,6 +49,7 @@ pub(super) fn dispatch_search_chats<C: GlobalSearchSource + Send + Sync + 'stati
 pub(super) fn dispatch_search_messages<C: GlobalSearchSource + Send + Sync + 'static>(
     source: &Arc<C>,
     tx: &Sender<BackgroundTaskResult>,
+    chat: Option<SearchedChat>,
     query: String,
     offset: String,
 ) {
@@ -59,11 +63,14 @@ pub(super) fn dispatch_search_messages<C: GlobalSearchSource + Send + Sync + 'st
         .name("rtg-bg-search-messages".into())
         .spawn(move || {
             tracing::debug!("background: searching messages");
-            let result = source
-                .search_messages(&query, &offset)
-                .map_err(|_| BackgroundError::new(SEARCH_UNAVAILABLE));
+            let result = match chat {
+                Some(chat) => source.search_chat_messages(chat, &query, &offset),
+                None => source.search_messages(&query, &offset),
+            }
+            .map_err(|_| BackgroundError::new(SEARCH_UNAVAILABLE));
 
             let _ = tx.send(BackgroundTaskResult::MessagesFound {
+                chat,
                 query,
                 offset,
                 result,
@@ -73,6 +80,7 @@ pub(super) fn dispatch_search_messages<C: GlobalSearchSource + Send + Sync + 'st
     if let Err(error) = spawn_result {
         tracing::error!(error = %error, "failed to spawn message search background thread");
         let _ = tx_fallback.send(BackgroundTaskResult::MessagesFound {
+            chat,
             query: query_fallback,
             offset: offset_fallback,
             result: Err(BackgroundError::new(THREAD_SPAWN_FAILED)),

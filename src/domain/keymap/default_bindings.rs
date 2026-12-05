@@ -111,6 +111,11 @@ pub(super) fn default_bindings() -> Vec<KeyBinding> {
             context: KeyContext::Messages,
         },
         KeyBinding {
+            pattern: KeyPattern::single("s"),
+            action: Action::InChatSearch,
+            context: KeyContext::Messages,
+        },
+        KeyBinding {
             pattern: KeyPattern::single("j"),
             action: Action::ScrollNextMessage,
             context: KeyContext::Messages,

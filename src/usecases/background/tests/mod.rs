@@ -131,7 +131,13 @@ impl TaskDispatcher for StubTaskDispatcher {
     ) {
     }
 
-    fn dispatch_search_messages(&self, _query: String, _offset: String) {}
+    fn dispatch_search_messages(
+        &self,
+        _chat: Option<crate::domain::global_search_state::SearchedChat>,
+        _query: String,
+        _offset: String,
+    ) {
+    }
 
     fn dispatch_self_update(&self) {}
 }
@@ -795,7 +801,9 @@ mod global_search {
     use std::time::Duration;
 
     use crate::domain::chat::ChatType;
-    use crate::domain::global_search_state::{ChatScope, FoundChat, FoundMessagesPage};
+    use crate::domain::global_search_state::{
+        ChatScope, FoundChat, FoundMessage, FoundMessagesPage, SearchedChat,
+    };
     use crate::usecases::background::search::{dispatch_search_chats, dispatch_search_messages};
     use crate::usecases::background::{BackgroundError, BackgroundTaskResult};
     use crate::usecases::global_search::{GlobalSearchError, GlobalSearchSource};
@@ -850,6 +858,28 @@ mod global_search {
             }
             Ok(last_page())
         }
+
+        fn search_chat_messages(
+            &self,
+            chat: SearchedChat,
+            _query: &str,
+            _offset: &str,
+        ) -> Result<FoundMessagesPage, GlobalSearchError> {
+            Ok(FoundMessagesPage {
+                messages: vec![FoundMessage {
+                    chat: FoundChat {
+                        chat_id: chat.chat_id,
+                        ..rust_chat()
+                    },
+                    message_id: 1,
+                    topic_id: chat.topic_id,
+                    sender_name: "Alice".to_owned(),
+                    timestamp_ms: 0,
+                    preview: "text".to_owned(),
+                }],
+                next_offset: None,
+            })
+        }
     }
 
     fn search_chats(source: &Arc<StubSearchSource>) -> BackgroundTaskResult {
@@ -861,7 +891,7 @@ mod global_search {
 
     fn search_messages(source: &Arc<StubSearchSource>) -> BackgroundTaskResult {
         let (tx, rx) = std::sync::mpsc::channel();
-        dispatch_search_messages(source, &tx, "rust".to_owned(), "p2".to_owned());
+        dispatch_search_messages(source, &tx, None, "rust".to_owned(), "p2".to_owned());
         rx.recv_timeout(Duration::from_secs(5))
             .expect("message search result should arrive")
     }
@@ -899,6 +929,7 @@ mod global_search {
         assert_eq!(
             search_messages(&StubSearchSource::new(false)),
             BackgroundTaskResult::MessagesFound {
+                chat: None,
                 query: "rust".to_owned(),
                 offset: "p2".to_owned(),
                 result: Ok(last_page()),
@@ -911,10 +942,42 @@ mod global_search {
         assert_eq!(
             search_messages(&StubSearchSource::new(true)),
             BackgroundTaskResult::MessagesFound {
+                chat: None,
                 query: "rust".to_owned(),
                 offset: "p2".to_owned(),
                 result: Err(unavailable()),
             }
         );
+    }
+
+    #[test]
+    fn an_in_chat_search_asks_for_the_messages_of_its_chat_and_reports_it() {
+        let topic = SearchedChat {
+            chat_id: 42,
+            topic_id: Some(3),
+        };
+        let (tx, rx) = std::sync::mpsc::channel();
+
+        dispatch_search_messages(
+            &StubSearchSource::new(false),
+            &tx,
+            Some(topic),
+            "rust".to_owned(),
+            String::new(),
+        );
+
+        let BackgroundTaskResult::MessagesFound {
+            chat,
+            result: Ok(page),
+            ..
+        } = rx
+            .recv_timeout(Duration::from_secs(5))
+            .expect("message search result should arrive")
+        else {
+            panic!("expected found messages");
+        };
+        assert_eq!(chat, Some(topic));
+        assert_eq!(page.messages[0].chat.chat_id, 42);
+        assert_eq!(page.messages[0].topic_id, Some(3));
     }
 }

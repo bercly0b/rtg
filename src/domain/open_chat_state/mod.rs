@@ -6,6 +6,7 @@ mod scroll_offset;
 
 use super::chat::ChatType;
 use super::chat_subtitle::ChatSubtitle;
+use super::global_search_state::{GlobalSearchState, SearchedChat};
 use super::message::Message;
 use super::typing_state::TypingState;
 
@@ -71,6 +72,9 @@ pub struct OpenChatState {
     at_latest: bool,
     /// The jump target whose surroundings are being loaded.
     pending_jump: Option<i64>,
+    /// The in-chat search of this chat whose popup is closed: opening the
+    /// popup again shows it as it was.
+    remembered_search: Option<GlobalSearchState>,
 }
 
 impl Default for OpenChatState {
@@ -93,6 +97,7 @@ impl Default for OpenChatState {
             last_acked_max_id: 0,
             at_latest: true,
             pending_jump: None,
+            remembered_search: None,
         }
     }
 }
@@ -229,6 +234,30 @@ impl OpenChatState {
         self.last_acked_max_id = 0;
         self.at_latest = true;
         self.pending_jump = None;
+        self.remembered_search = None;
+    }
+
+    /// Keeps `search` for the next time its popup is opened, unless it is
+    /// not a search of the chat, or of the topic, that is open.
+    pub fn remember_search(&mut self, search: GlobalSearchState) {
+        let open = self.chat_id.map(|chat_id| SearchedChat {
+            chat_id,
+            topic_id: self.topic_id,
+        });
+        self.remembered_search =
+            (open.is_some() && search.searched_chat() == open).then_some(search);
+    }
+
+    pub fn take_remembered_search(&mut self) -> Option<GlobalSearchState> {
+        self.remembered_search.take()
+    }
+
+    pub fn remembered_search_mut(&mut self) -> Option<&mut GlobalSearchState> {
+        self.remembered_search.as_mut()
+    }
+
+    pub fn forget_search(&mut self) {
+        self.remembered_search = None;
     }
 
     /// Returns ids of loaded messages newer than the last ones returned here
@@ -298,6 +327,7 @@ impl OpenChatState {
         self.last_acked_max_id = 0;
         self.at_latest = true;
         self.pending_jump = None;
+        self.remembered_search = None;
     }
 
     pub fn is_open(&self) -> bool {

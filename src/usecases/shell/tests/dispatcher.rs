@@ -1,4 +1,5 @@
 use super::*;
+use crate::domain::global_search_state::SearchedChat;
 use crate::usecases::chat_subtitle::ChatInfoQuery;
 
 // ── Recording task dispatcher for tests ──
@@ -13,6 +14,7 @@ type AttachmentSendRecord = (
 type FileListingRecord = (u64, String, Vec<String>);
 type MarkAsReadRecord = (i64, Option<i32>, Vec<i64>);
 type ChatScopeRecord = (String, crate::domain::global_search_state::ChatScope);
+type ChatMessageSearchRecord = (SearchedChat, String, String);
 
 /// Records what the orchestrator dispatched and allows inspection.
 pub(super) struct RecordingDispatcher {
@@ -46,6 +48,7 @@ pub(super) struct RecordingDispatcher {
     dispatched_message_lookups: RefCell<Vec<crate::domain::message::MessageLocation>>,
     dispatched_chat_searches: RefCell<Vec<ChatScopeRecord>>,
     dispatched_message_searches: RefCell<Vec<(String, String)>>,
+    dispatched_chat_message_searches: RefCell<Vec<ChatMessageSearchRecord>>,
     dispatched_self_updates: RefCell<usize>,
 }
 
@@ -82,6 +85,7 @@ impl RecordingDispatcher {
             dispatched_message_lookups: RefCell::new(Vec::new()),
             dispatched_chat_searches: RefCell::new(Vec::new()),
             dispatched_message_searches: RefCell::new(Vec::new()),
+            dispatched_chat_message_searches: RefCell::new(Vec::new()),
             dispatched_self_updates: RefCell::new(0),
         }
     }
@@ -307,7 +311,12 @@ impl RecordingDispatcher {
         self.dispatched_chat_searches.borrow().clone()
     }
 
-    /// The query and the offset of every dispatched message search.
+    /// The chat, the query and the offset of every dispatched in-chat search.
+    pub(super) fn dispatched_chat_message_searches(&self) -> Vec<ChatMessageSearchRecord> {
+        self.dispatched_chat_message_searches.borrow().clone()
+    }
+
+    /// The query and the offset of every dispatched global message search.
     pub(super) fn dispatched_message_searches(&self) -> Vec<(String, String)> {
         self.dispatched_message_searches.borrow().clone()
     }
@@ -509,10 +518,17 @@ impl TaskDispatcher for RecordingDispatcher {
             .push((query, scope));
     }
 
-    fn dispatch_search_messages(&self, query: String, offset: String) {
-        self.dispatched_message_searches
-            .borrow_mut()
-            .push((query, offset));
+    fn dispatch_search_messages(&self, chat: Option<SearchedChat>, query: String, offset: String) {
+        match chat {
+            Some(chat) => self
+                .dispatched_chat_message_searches
+                .borrow_mut()
+                .push((chat, query, offset)),
+            None => self
+                .dispatched_message_searches
+                .borrow_mut()
+                .push((query, offset)),
+        }
     }
 
     fn dispatch_self_update(&self) {

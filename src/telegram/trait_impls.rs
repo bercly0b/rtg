@@ -92,6 +92,18 @@ impl GlobalSearchSource for TelegramAdapter {
             None => Err(GlobalSearchError::Unavailable),
         }
     }
+
+    fn search_chat_messages(
+        &self,
+        chat: crate::domain::global_search_state::SearchedChat,
+        query: &str,
+        offset: &str,
+    ) -> Result<crate::domain::global_search_state::FoundMessagesPage, GlobalSearchError> {
+        match self.tdlib_backend.as_ref() {
+            Some(backend) => backend.search_chat_messages(chat, query, offset),
+            None => Err(GlobalSearchError::Unavailable),
+        }
+    }
 }
 
 impl MessageLocator for TelegramAdapter {

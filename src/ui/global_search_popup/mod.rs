@@ -39,7 +39,7 @@ struct ResultLine {
 pub fn render_global_search(frame: &mut Frame<'_>, area: Rect, state: &GlobalSearchState) {
     let popup_area = popup_utils::centered_rect(area, 80, 70);
     let block = Block::default()
-        .title(" Global search ")
+        .title(title(state))
         .borders(Borders::ALL)
         .border_style(styles::help_popup_border_style())
         .padding(Padding::horizontal(HORIZONTAL_PADDING));
@@ -58,6 +58,13 @@ pub fn render_global_search(frame: &mut Frame<'_>, area: Rect, state: &GlobalSea
     let cursor_x = inner.x + (QUERY_PROMPT.width() + state.query().width()) as u16;
     if cursor_x < inner.right() && inner.height > 0 {
         frame.set_cursor_position((cursor_x, inner.y));
+    }
+}
+
+fn title(state: &GlobalSearchState) -> String {
+    match state.chat_title() {
+        Some(chat_title) => format!(" Search in {chat_title} "),
+        None => " Global search ".to_owned(),
     }
 }
 
@@ -139,18 +146,22 @@ fn visible_results(
 }
 
 /// Every section that found something, under its title. Rows are numbered
-/// as the selection walks them.
+/// as the selection walks them. An in-chat search has messages only, and
+/// lists them without a title.
 fn result_lines(state: &GlobalSearchState, width: usize, now: LocalTime) -> Vec<ResultLine> {
+    let in_chat = state.searched_chat().is_some();
     let mut lines = Vec::new();
     let mut hit = 0;
     let mut section = |title: &str, rows: Vec<Vec<String>>| {
         if rows.is_empty() {
             return;
         }
-        lines.push(ResultLine {
-            text: title.to_owned(),
-            hit: None,
-        });
+        if !in_chat {
+            lines.push(ResultLine {
+                text: title.to_owned(),
+                hit: None,
+            });
+        }
         for row in rows {
             lines.extend(row.into_iter().map(|text| ResultLine {
                 text,
@@ -173,7 +184,7 @@ fn result_lines(state: &GlobalSearchState, width: usize, now: LocalTime) -> Vec<
         state
             .messages()
             .iter()
-            .map(|message| message_row(message, width, now).to_vec())
+            .map(|message| message_row(message, in_chat, width, now).to_vec())
             .collect(),
     );
     lines
@@ -187,12 +198,15 @@ fn chat_row(chat: &FoundChat, width: usize) -> String {
     fit(&text, width)
 }
 
-/// Two lines: the chat, the sender and the date, then the message text.
-fn message_row(message: &FoundMessage, width: usize, now: LocalTime) -> [String; 2] {
+/// Two lines: the chat, the sender and the date, then the message text. A
+/// message found `in_chat` is not labelled with that chat.
+fn message_row(message: &FoundMessage, in_chat: bool, width: usize, now: LocalTime) -> [String; 2] {
     let date = LocalTime::from_unix_millis(message.timestamp_ms)
         .map(|sent| format_date(sent, now))
         .unwrap_or_default();
-    let origin = if message.sender_name == message.chat.title {
+    let origin = if in_chat {
+        format!("{ROW_INDENT}{}", message.sender_name)
+    } else if message.sender_name == message.chat.title {
         format!("{ROW_INDENT}{}", message.chat.title)
     } else {
         format!(

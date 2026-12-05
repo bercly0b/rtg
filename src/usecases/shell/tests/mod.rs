@@ -11,6 +11,7 @@ mod fixtures;
 mod forum;
 mod global_search;
 mod help_popup;
+mod in_chat_search;
 mod info_picker;
 mod jump_to_reply_or_forward;
 mod layout;

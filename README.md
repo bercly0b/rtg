@@ -29,8 +29,8 @@ ads. No notifications. Enjoy the silence.
 
 ## Features
 
-- Chat list with unread counters, search, folders and archive
-- Global search across chats, contacts and messages
+- Chat list with unread counters, folders and archive
+- Search: quick search in the chat list, global search across chats, contacts and messages, search inside the open chat
 - Forum topics
 - Read, send, reply to, edit, delete and copy messages
 - Reactions
@@ -122,6 +122,7 @@ In an open chat:
 | `j` / `k` | Next / previous message (e.g. `3k` moves up 3 messages) |
 | `G` | Last message |
 | `gd` | Jump to replied or forwarded message |
+| `s` | Search the messages of the chat |
 | `h` / `Esc` | Back to the chat list |
 | `i` | Write a message |
 | `r` | Reply to the message |

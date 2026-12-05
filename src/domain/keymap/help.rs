@@ -14,6 +14,7 @@ pub(super) const HOTKEY_GROUPS: &[(&str, &[Action])] = &[
             Action::ScrollPreviousMessage,
             Action::ScrollToLastMessage,
             Action::JumpToReplyOrForward,
+            Action::InChatSearch,
             Action::BackToChatList,
             Action::SelectNextTopic,
             Action::SelectPreviousTopic,

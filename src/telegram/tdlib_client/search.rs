@@ -94,4 +94,43 @@ impl TdLibClient {
             Ok(found)
         })
     }
+
+    /// Finds messages of one chat, or of one forum topic of it, via
+    /// `searchChatMessages`, newest first, without a sender or a filter.
+    /// `from_message_id` is 0 for the first page, or the
+    /// `next_from_message_id` of the page before. Secret chats are not
+    /// searched this way.
+    pub fn search_chat_messages(
+        &self,
+        chat_id: i64,
+        topic_id: Option<i32>,
+        query: &str,
+        from_message_id: i64,
+        limit: i32,
+    ) -> Result<tdlib_rs::types::FoundChatMessages, TdLibError> {
+        let client_id = self.client_id;
+        let query = query.to_owned();
+        let topic = topic_id.map(|id| {
+            tdlib_rs::enums::MessageTopic::Forum(tdlib_rs::types::MessageTopicForum {
+                forum_topic_id: id,
+            })
+        });
+
+        self.block_on_request("searchChatMessages", async {
+            let tdlib_rs::enums::FoundChatMessages::FoundChatMessages(found) =
+                tdlib_rs::functions::search_chat_messages(
+                    chat_id,
+                    topic,
+                    query,
+                    None,
+                    from_message_id,
+                    0,
+                    limit,
+                    None,
+                    client_id,
+                )
+                .await?;
+            Ok(found)
+        })
+    }
 }

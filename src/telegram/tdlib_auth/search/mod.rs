@@ -1,8 +1,9 @@
 use tdlib_rs::enums::{ChatType as TdChatType, MessageSender, MessageTopic};
-use tdlib_rs::types::{Chat, Message, Usernames};
+use tdlib_rs::types::{Chat, FoundChatMessages, Message, Usernames};
 
 use crate::domain::global_search_state::{
-    ChatScope, FoundChat, FoundMessage, FoundMessagesPage, CHATS_LIMIT, MESSAGES_PAGE_SIZE,
+    ChatScope, FoundChat, FoundMessage, FoundMessagesPage, SearchedChat, CHATS_LIMIT,
+    MESSAGES_PAGE_SIZE,
 };
 use crate::domain::message::MessageLocation;
 use crate::telegram::tdlib_client::TdLibError;
@@ -61,6 +62,25 @@ impl TdLibAuthBackend {
         })
     }
 
+    /// Finds a page of messages of `chat` matching `query` via
+    /// `searchChatMessages`. The offset of a page is the
+    /// `next_from_message_id` of the page before.
+    pub fn search_chat_messages(
+        &self,
+        chat: SearchedChat,
+        query: &str,
+        offset: &str,
+    ) -> Result<FoundMessagesPage, GlobalSearchError> {
+        let limit = i32::try_from(MESSAGES_PAGE_SIZE).unwrap_or(i32::MAX);
+        let from_message_id = offset.parse().unwrap_or(0);
+        let found = self
+            .client
+            .search_chat_messages(chat.chat_id, chat.topic_id, query, from_message_id, limit)
+            .map_err(|error| unavailable(&error))?;
+
+        Ok(chat_messages_page(&self.client, &found))
+    }
+
     /// Looks up the message at `location` via `getMessage`, which asks the
     /// server when TDLib does not hold the message.
     pub fn locate_message(
@@ -89,8 +109,25 @@ impl TdLibAuthBackend {
     }
 }
 
+/// `next_from_message_id` is 0 on the last page.
+fn chat_messages_page(
+    resolver: &dyn ChatDataResolver,
+    found: &FoundChatMessages,
+) -> FoundMessagesPage {
+    FoundMessagesPage {
+        messages: found
+            .messages
+            .iter()
+            .filter_map(|message| found_message(resolver, message))
+            .collect(),
+        next_offset: Some(found.next_from_message_id)
+            .filter(|&id| id != 0)
+            .map(|id| id.to_string()),
+    }
+}
+
 fn unavailable(error: &TdLibError) -> GlobalSearchError {
-    tracing::warn!(error = %error, "global search request failed");
+    tracing::warn!(error = %error, "search request failed");
     GlobalSearchError::Unavailable
 }
 

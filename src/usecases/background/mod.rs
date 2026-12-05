@@ -13,8 +13,11 @@ mod task_result;
 use std::sync::{mpsc::Sender, Arc, Mutex, PoisonError};
 
 use crate::domain::{
-    attachment::OutgoingAttachment, chat_folder::ChatListKind, global_search_state::ChatScope,
-    message::MessageLocation, message_input_state::OutgoingMessage,
+    attachment::OutgoingAttachment,
+    chat_folder::ChatListKind,
+    global_search_state::{ChatScope, SearchedChat},
+    message::MessageLocation,
+    message_input_state::OutgoingMessage,
 };
 
 pub use lifecycle::{CHAT_INFO_NOT_FOUND, MESSAGE_NOT_FOUND};
@@ -196,10 +199,10 @@ pub trait TaskDispatcher {
     /// answer arrives as `ChatsFound`.
     fn dispatch_search_chats(&self, query: String, scope: ChatScope);
 
-    /// Asks global search for the page of messages matching `query` that
-    /// starts at `offset` (empty for the first page); the answer arrives as
-    /// `MessagesFound`.
-    fn dispatch_search_messages(&self, query: String, offset: String);
+    /// Asks for the page of messages matching `query` that starts at
+    /// `offset` (empty for the first page): in `chat` for in-chat search,
+    /// everywhere for global search. The answer arrives as `MessagesFound`.
+    fn dispatch_search_messages(&self, chat: Option<SearchedChat>, query: String, offset: String);
 
     /// Runs `rtg update` in the background; how it ended arrives as
     /// `SelfUpdateFinished`.
@@ -558,8 +561,8 @@ where
         search::dispatch_search_chats(&self.chats_source, &self.result_tx, query, scope);
     }
 
-    fn dispatch_search_messages(&self, query: String, offset: String) {
-        search::dispatch_search_messages(&self.chats_source, &self.result_tx, query, offset);
+    fn dispatch_search_messages(&self, chat: Option<SearchedChat>, query: String, offset: String) {
+        search::dispatch_search_messages(&self.chats_source, &self.result_tx, chat, query, offset);
     }
 
     fn dispatch_self_update(&self) {

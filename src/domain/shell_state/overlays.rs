@@ -122,8 +122,27 @@ impl ShellState {
         self.global_search = Some(GlobalSearchState::default());
     }
 
+    /// Opens the in-chat search of `chat`: the one the open chat remembers,
+    /// or an empty one under `title`.
+    pub fn open_in_chat_search(&mut self, chat: SearchedChat, title: String) {
+        let remembered = self.open_chat.take_remembered_search();
+        self.global_search =
+            Some(remembered.unwrap_or_else(|| GlobalSearchState::in_chat(chat, title)));
+    }
+
+    /// Closes the search popup. An in-chat search stays with the open chat.
     pub fn close_global_search(&mut self) {
-        self.global_search = None;
+        if let Some(search) = self.global_search.take() {
+            self.open_chat.remember_search(search);
+        }
+    }
+
+    /// Every search that may still be asking Telegram: the open popup and
+    /// the in-chat search the open chat remembers.
+    pub fn searches_mut(&mut self) -> impl Iterator<Item = &mut GlobalSearchState> {
+        self.global_search
+            .iter_mut()
+            .chain(self.open_chat.remembered_search_mut())
     }
 
     pub fn link_picker(&self) -> Option<&LinkPickerState> {

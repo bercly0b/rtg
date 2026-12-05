@@ -9,8 +9,9 @@ within the current chat list and asks Telegram nothing.
 ## Opening the popup
 
 `s` in the chat list (rebindable as `global_search`) opens the popup. The key
-works only when the chat list has the focus: in the topic list of a forum and
-in the messages panel it does nothing.
+works only when the chat list has the focus: in the topic list of a forum it
+does nothing, and in the messages panel it opens in-chat search (see
+[in-chat-search.md](in-chat-search.md)).
 
 The popup takes every key while it is open:
 
@@ -114,5 +115,6 @@ results is its own request, and the requests run side by side:
 
 ## Out of scope
 
-Search inside the open chat (`searchChatMessages`, RTG-122). Recent searches,
-top chats, joining a found public chat, filters by chat type and date.
+Recent searches, top chats, joining a found public chat, filters by chat type
+and date. Search inside the open chat is a feature of its own, see
+[in-chat-search.md](in-chat-search.md).

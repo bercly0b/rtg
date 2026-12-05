@@ -86,6 +86,7 @@ pub(super) fn messages_found(
 ) {
     o.handle_event(AppEvent::BackgroundTasksCompleted(vec![
         BackgroundTaskResult::MessagesFound {
+            chat: None,
             query: query.to_owned(),
             offset: offset.to_owned(),
             result,
@@ -125,15 +126,6 @@ fn s_in_the_chat_list_opens_an_empty_popup_that_asks_telegram_nothing() {
     assert_eq!(search.query(), "");
     assert!(!search.is_searching());
     assert!(o.dispatcher.dispatched_chat_searches().is_empty());
-}
-
-#[test]
-fn s_in_the_messages_panel_does_not_open_global_search() {
-    let mut o = orchestrator_with_open_chat(vec![chat(1, "Alice")], 1, vec![message(1, "hi")]);
-
-    press(&mut o, "s");
-
-    assert!(o.state().global_search().is_none());
 }
 
 #[test]

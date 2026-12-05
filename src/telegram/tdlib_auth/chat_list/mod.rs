@@ -276,7 +276,7 @@ fn resolve_chat_metadata(
         _ => false,
     };
 
-    let (is_online, is_bot) = if matches!(chat_type, ChatType::Private) {
+    let (is_online, is_bot) = if matches!(chat_type, ChatType::Private | ChatType::Secret) {
         if let Some(user_id) = tdlib_mappers::get_private_chat_user_id(&chat.r#type) {
             match resolve_user(resolver, cache, user_id) {
                 Some(u) => (

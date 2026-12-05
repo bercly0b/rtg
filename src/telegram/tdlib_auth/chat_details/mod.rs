@@ -118,7 +118,7 @@ impl TdLibAuthBackend {
         let chat_type = tdlib_mappers::map_chat_type(&chat.r#type);
 
         match chat_type {
-            ChatType::Private => self.resolve_private_subtitle(&chat.r#type),
+            ChatType::Private | ChatType::Secret => self.resolve_private_subtitle(&chat.r#type),
             ChatType::Group => self.resolve_group_subtitle(&chat.r#type),
             ChatType::Channel => self.resolve_channel_subtitle(&chat.r#type),
         }
@@ -184,7 +184,7 @@ pub(super) fn resolve_chat_info(
     let chat = subject_chat(resolver, &query.subject)?;
 
     let (status_line, kind) = match tdlib_mappers::map_chat_type(&chat.r#type) {
-        ChatType::Private => user_info::resolve(resolver, &chat, now)?,
+        ChatType::Private | ChatType::Secret => user_info::resolve(resolver, &chat, now)?,
         ChatType::Group => group_info::resolve_group(resolver, &chat, now)?,
         ChatType::Channel => group_info::resolve_channel(resolver, &chat, now)?,
     };

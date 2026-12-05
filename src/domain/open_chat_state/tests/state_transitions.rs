@@ -1,4 +1,5 @@
 use super::*;
+use crate::domain::{global_search_state::SearchedChat, message::MessageMedia};
 
 #[test]
 fn default_state_is_empty() {
@@ -191,4 +192,70 @@ fn set_chat_identity_switches_chat_without_ui_transition() {
         .is_empty());
     assert!(!state.all_messages_loaded());
     assert_eq!(state.ui_state(), OpenChatUiState::Ready);
+}
+
+// ── the remembered in-chat search ──
+
+fn search_of(chat_id: i64, topic_id: Option<i32>) -> GlobalSearchState {
+    GlobalSearchState::in_chat(SearchedChat { chat_id, topic_id }, "Chat".to_owned())
+}
+
+fn chat_open_on_topic(topic_id: Option<i32>) -> OpenChatState {
+    let mut state = OpenChatState::default();
+    state.set_loading_with_topic(1, topic_id, "Chat".to_owned(), ChatType::Group);
+    state.set_ready(vec![message(1, "a"), message(2, "b")]);
+    state
+}
+
+#[test]
+fn the_search_of_the_open_chat_is_remembered_until_it_is_taken() {
+    let mut state = chat_open_on_topic(None);
+
+    state.remember_search(search_of(1, None));
+
+    assert_eq!(state.take_remembered_search(), Some(search_of(1, None)));
+    assert_eq!(state.take_remembered_search(), None);
+}
+
+#[test]
+fn a_search_of_another_chat_or_topic_or_a_global_one_is_not_remembered() {
+    let mut state = chat_open_on_topic(Some(7));
+
+    for search in [
+        search_of(2, Some(7)),
+        search_of(1, None),
+        search_of(1, Some(8)),
+        GlobalSearchState::default(),
+    ] {
+        state.remember_search(search);
+        assert_eq!(state.take_remembered_search(), None);
+    }
+}
+
+#[test]
+fn the_search_outlives_a_jump_a_reload_and_a_sent_message() {
+    let mut state = chat_open_on_topic(None);
+    state.remember_search(search_of(1, None));
+
+    state.start_jump(1);
+    state.finish_jump(vec![message(1, "a")]);
+    state.start_reload();
+    state.set_ready(vec![message(1, "a")]);
+    state.add_pending_message("hi".to_owned(), MessageMedia::None, None);
+
+    assert!(state.take_remembered_search().is_some());
+}
+
+#[test]
+fn opening_another_chat_or_topic_forgets_the_search() {
+    let mut state = chat_open_on_topic(None);
+
+    state.remember_search(search_of(1, None));
+    state.set_loading(2, "Other".to_owned(), ChatType::Private);
+    assert_eq!(state.take_remembered_search(), None);
+
+    state.set_loading(1, "Chat".to_owned(), ChatType::Group);
+    state.remember_search(search_of(1, None));
+    state.set_loading_with_topic(1, Some(7), "Topic".to_owned(), ChatType::Group);
+    assert_eq!(state.take_remembered_search(), None);
 }

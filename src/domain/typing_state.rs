@@ -51,7 +51,7 @@ impl TypingState {
         entries.sort_by_key(|a| a.timestamp);
 
         match chat_type {
-            ChatType::Private => {
+            ChatType::Private | ChatType::Secret => {
                 format!("{}...", entries[0].label)
             }
             ChatType::Group => {
