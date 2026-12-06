@@ -307,6 +307,25 @@ fn opening_a_topic_optimistically_clears_parent_forum_topic_badge() {
 }
 
 #[test]
+fn opening_a_topic_reads_it_in_the_loaded_topic_list_at_once() {
+    let mut o = orchestrator_with_chats(vec![forum_chat(100, "Topics")]);
+    o.handle_event(AppEvent::InputKey(KeyInput::new("enter", false)))
+        .unwrap();
+    let mut backend = topic(100, 7, "Backend", 1000);
+    backend.unread_count = 4;
+    let mut frontend = topic(100, 8, "Frontend", 900);
+    frontend.unread_count = 2;
+    inject_forum_topics(&mut o, 100, vec![backend, frontend]);
+
+    o.handle_event(AppEvent::InputKey(KeyInput::new("enter", false)))
+        .unwrap();
+
+    let topics = o.state().forum_topic_list().expect("the forum is entered");
+    assert_eq!(topics.find_topic(7).map(|t| t.unread_count), Some(0));
+    assert_eq!(topics.unread_topic_count(), 1);
+}
+
+#[test]
 fn opening_a_topic_decrements_parent_forum_topic_count_by_one() {
     let mut forum = forum_chat(100, "Topics");
     forum.unread_count = 10;

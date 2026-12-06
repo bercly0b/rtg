@@ -161,11 +161,10 @@ pub(super) fn render_forum_topic_list_panel(
     title_style: Style,
 ) {
     let unread = match forum_list.ui_state() {
-        ForumTopicListUiState::Ready => {
-            let unread_topics = forum_list.topics().iter().filter(|t| t.unread_count > 0);
-            unread_label(unread_topics.count(), "topic")
+        ForumTopicListUiState::Ready | ForumTopicListUiState::Empty => {
+            unread_label(forum_list.unread_topic_count(), "topic")
         }
-        _ => String::new(),
+        ForumTopicListUiState::Loading | ForumTopicListUiState::Error => String::new(),
     };
     let header = PanelHeader {
         title: Span::styled(forum_list.parent_chat_title().to_owned(), title_style),

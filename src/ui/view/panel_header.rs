@@ -5,22 +5,26 @@ use ratatui::{
     Frame,
 };
 
+use super::render_horizontal_separator;
 use super::text_utils::truncate_to_display_width;
 
-/// Two rows of text and an empty row that sets them apart from the content.
-const PANEL_HEADER_HEIGHT: u16 = 3;
+const PANEL_HEADER_TEXT_HEIGHT: u16 = 2;
 
 pub(super) struct PanelHeader {
     pub title: Span<'static>,
     pub subtitle: Span<'static>,
 }
 
-/// Draws the panel header at the top of `area` and returns what is left of
-/// the area for the panel's content.
+/// Draws the panel header and the line under it at the top of `area` and
+/// returns what is left of the area for the panel's content.
 pub(super) fn render_panel_header(frame: &mut Frame<'_>, area: Rect, header: PanelHeader) -> Rect {
-    let [header_area, content_area] = Layout::default()
+    let [header_area, separator_area, content_area] = Layout::default()
         .direction(Direction::Vertical)
-        .constraints([Constraint::Length(PANEL_HEADER_HEIGHT), Constraint::Min(0)])
+        .constraints([
+            Constraint::Length(PANEL_HEADER_TEXT_HEIGHT),
+            Constraint::Length(1),
+            Constraint::Min(0),
+        ])
         .areas(area);
 
     let width = header_area.width.saturating_sub(2) as usize;
@@ -34,6 +38,7 @@ pub(super) fn render_panel_header(frame: &mut Frame<'_>, area: Rect, header: Pan
 
     let paragraph = Paragraph::new(lines).block(Block::new().padding(Padding::horizontal(1)));
     frame.render_widget(paragraph, header_area);
+    render_horizontal_separator(frame, separator_area);
 
     content_area
 }

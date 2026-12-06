@@ -62,6 +62,18 @@ impl ForumTopicListState {
         self.list.items().iter().find(|t| t.topic_id == topic_id)
     }
 
+    /// How many of the loaded topics hold unread messages.
+    pub fn unread_topic_count(&self) -> usize {
+        self.topics().iter().filter(|t| t.unread_count > 0).count()
+    }
+
+    /// Opening a topic reads it; Telegram confirms with the next topic list.
+    pub fn mark_selected_topic_read(&mut self) {
+        if let Some(topic) = self.list.selected_mut() {
+            topic.unread_count = 0;
+        }
+    }
+
     /// Replaces topics; sorts by `order` desc, like the regular chat list.
     pub fn set_ready(&mut self, topics: Vec<ForumTopicSummary>) {
         if topics.is_empty() {
@@ -132,6 +144,35 @@ mod tests {
         let mut t = topic(topic_id, "General", 0);
         t.is_general = true;
         t
+    }
+
+    #[test]
+    fn unread_topic_count_counts_topics_not_messages() {
+        let mut state = ForumTopicListState::loading(100, "Forum".to_owned());
+        assert_eq!(state.unread_topic_count(), 0);
+
+        let mut busy = topic(1, "Busy", 3);
+        busy.unread_count = 40;
+        let mut quiet = topic(2, "Quiet", 2);
+        quiet.unread_count = 1;
+        state.set_ready(vec![busy, quiet, topic(3, "Read", 1)]);
+
+        assert_eq!(state.unread_topic_count(), 2);
+    }
+
+    #[test]
+    fn mark_selected_topic_read_clears_only_the_selected_topic() {
+        let mut state = ForumTopicListState::loading(100, "Forum".to_owned());
+        let mut first = topic(1, "First", 3);
+        first.unread_count = 4;
+        let mut second = topic(2, "Second", 2);
+        second.unread_count = 2;
+        state.set_ready(vec![first, second]);
+
+        state.mark_selected_topic_read();
+
+        assert_eq!(state.find_topic(1).map(|t| t.unread_count), Some(0));
+        assert_eq!(state.find_topic(2).map(|t| t.unread_count), Some(2));
     }
 
     #[test]

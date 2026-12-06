@@ -330,8 +330,42 @@ fn main_chat_list_header_is_all_chats_without_the_loaded_count() {
 
     assert_eq!(rows[0].trim_end(), " All chats");
     assert!(rows[1].trim().is_empty(), "no count known yet: {rows:?}");
-    assert!(rows[2].trim().is_empty(), "got: {rows:?}");
+    assert!(rows[2].starts_with('\u{2500}'), "got: {rows:?}");
     assert!(rows[3].contains("Alice"), "got: {rows:?}");
+}
+
+#[test]
+fn chat_list_header_is_the_same_when_the_list_is_empty_or_failed() {
+    let mut state = ShellState::default();
+    state.set_unread_chat_count(ChatListKind::Main, 2);
+
+    state.chat_list_mut().set_empty();
+    let empty = rows(&render_chat_list(&state, ActivePane::ChatList));
+    state.chat_list_mut().set_error();
+    let failed = rows(&render_chat_list(&state, ActivePane::ChatList));
+
+    for rows in [empty, failed] {
+        assert_eq!(rows[0].trim_end(), " All chats");
+        assert_eq!(rows[1].trim_end(), " 2 unread chats");
+        assert!(rows[2].starts_with('\u{2500}'), "got: {rows:?}");
+    }
+}
+
+#[test]
+fn chat_list_header_title_follows_focus_and_the_count_stays_muted() {
+    let mut state = ShellState::default();
+    state.set_unread_chat_count(ChatListKind::Main, 2);
+    state
+        .chat_list_mut()
+        .set_ready(vec![chat(1, "Alice", 0, None)]);
+
+    let active = render_chat_list(&state, ActivePane::ChatList);
+    let inactive = render_chat_list(&state, ActivePane::Messages);
+
+    assert_eq!(active[(1, 0)].fg, Color::Green);
+    assert_eq!(inactive[(1, 0)].fg, Color::DarkGray);
+    assert_eq!(active[(1, 1)].fg, Color::DarkGray);
+    assert_eq!(inactive[(1, 1)].fg, Color::DarkGray);
 }
 
 #[test]
@@ -396,4 +430,19 @@ fn forum_topic_list_header_counts_unread_topics() {
     assert_eq!(one[0].trim_end(), " My Forum");
     assert_eq!(one[1].trim_end(), " 1 unread topic");
     assert_eq!(none[1].trim_end(), " no unread topics");
+}
+
+#[test]
+fn forum_topic_list_header_of_a_forum_without_topics_or_with_a_failed_load() {
+    let mut forum = ForumTopicListState::loading(100, "My Forum".to_owned());
+
+    forum.set_empty();
+    let empty = rows(&render_forum(&forum, true));
+    forum.set_error();
+    let failed = rows(&render_forum(&forum, true));
+
+    assert_eq!(empty[0].trim_end(), " My Forum");
+    assert_eq!(empty[1].trim_end(), " no unread topics");
+    assert_eq!(failed[0].trim_end(), " My Forum");
+    assert!(failed[1].trim().is_empty(), "got: {failed:?}");
 }

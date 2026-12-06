@@ -54,11 +54,7 @@ pub(super) fn leave_forum<D: TaskDispatcher>(ctx: &mut ShellCtx<'_, D>, sync: &m
     use crate::domain::forum_topic_list_state::ForumTopicListUiState;
     let recomputed = ctx.state.forum_topic_list().and_then(|forum_list| {
         (forum_list.ui_state() == ForumTopicListUiState::Ready).then(|| {
-            let unread = forum_list
-                .topics()
-                .iter()
-                .filter(|t| t.unread_count > 0)
-                .count() as u32;
+            let unread = forum_list.unread_topic_count() as u32;
             (forum_list.parent_chat_id(), unread)
         })
     });
@@ -91,6 +87,7 @@ pub(super) fn open_selected_topic<D: TaskDispatcher>(
     let chat_id = forum_list.parent_chat_id();
     let topic_id = topic.topic_id;
     let topic_unread = topic.unread_count;
+    let topic_name = topic.name.clone();
     let forum_title = forum_list.parent_chat_title().to_owned();
 
     tracing::debug!(chat_id, topic_id, "opening forum topic");
@@ -112,10 +109,15 @@ pub(super) fn open_selected_topic<D: TaskDispatcher>(
     // forums, and the next chat-list refresh reconciles from getForumTopics.
     if topic_unread > 0 {
         ctx.state.chat_list_mut().mark_forum_topic_read(chat_id);
+        if let Some(forum_list) = ctx.state.forum_topic_list_mut() {
+            forum_list.mark_selected_topic_read();
+        }
     }
 
-    open_topic(ctx, sync, chat_id, topic_id, forum_title);
-    title_open_topic(ctx);
+    open_topic(ctx, sync, chat_id, topic_id, forum_title.clone());
+    ctx.state
+        .open_chat_mut()
+        .set_topic_title(topic_name, forum_title);
 }
 
 /// Shows the topic `topic_id` of the entered forum `chat_id` in the messages

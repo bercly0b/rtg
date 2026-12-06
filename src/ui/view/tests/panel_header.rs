@@ -40,11 +40,29 @@ fn header_is_two_left_aligned_rows_in_the_content_column() {
 }
 
 #[test]
-fn header_leaves_an_empty_row_above_the_content() {
+fn header_is_set_apart_from_the_content_by_a_line_across_the_panel() {
     let (rows, content_area) = render(30, "Alice", "online");
 
-    assert!(rows[2].trim().is_empty());
+    assert_eq!(rows[2], "\u{2500}".repeat(30));
     assert_eq!(content_area, Rect::new(0, 3, 30, 3));
+}
+
+#[test]
+fn header_rows_keep_the_styles_they_were_given() {
+    let mut terminal = Terminal::new(TestBackend::new(30, 6)).unwrap();
+    terminal
+        .draw(|frame| {
+            let header = PanelHeader {
+                title: Span::styled("Alice", Style::default().fg(Color::Green)),
+                subtitle: Span::styled("online", Style::default().fg(Color::DarkGray)),
+            };
+            render_panel_header(frame, frame.area(), header);
+        })
+        .unwrap();
+    let buffer = terminal.backend().buffer();
+
+    assert_eq!(buffer[(1, 0)].fg, Color::Green);
+    assert_eq!(buffer[(1, 1)].fg, Color::DarkGray);
 }
 
 #[test]

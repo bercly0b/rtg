@@ -164,10 +164,46 @@ fn header_of_an_open_topic_names_the_topic_and_then_its_forum() {
         .typing_state_mut()
         .add_action(42, "Bob".into(), "typing".into());
     assert_eq!(header_rows(&state).1, "Bob is typing...");
+
+    state.open_chat_mut().set_ready(vec![make_message()]);
+    state.open_chat_mut().set_refreshing(true);
+    assert_eq!(header_rows(&state).1, "updating...");
 }
 
 #[test]
-fn messages_start_below_the_header_and_an_empty_row() {
+fn header_title_follows_focus_and_the_status_stays_muted() {
+    let mut state = state_with_open_chat("Alice", ChatType::Private);
+    state
+        .open_chat_mut()
+        .set_chat_subtitle(ChatSubtitle::Online);
+
+    let active = messages_panel::open_chat_header(state.open_chat(), true).unwrap();
+    let inactive = messages_panel::open_chat_header(state.open_chat(), false).unwrap();
+
+    assert_eq!(active.title.style.fg, Some(Color::Green));
+    assert_eq!(inactive.title.style.fg, Some(Color::DarkGray));
+    assert_eq!(active.subtitle.style.fg, Some(Color::DarkGray));
+    assert_eq!(inactive.subtitle.style.fg, Some(Color::DarkGray));
+}
+
+#[test]
+fn header_is_the_same_while_the_chat_is_loading_or_failed() {
+    let mut state = ShellState::default();
+    state
+        .open_chat_mut()
+        .set_loading(1, "Alice".to_owned(), ChatType::Private);
+    let loading = render_messages_panel(&mut state);
+    state.open_chat_mut().set_error();
+    let failed = render_messages_panel(&mut state);
+
+    for rows in [loading, failed] {
+        assert!(rows[0].starts_with(" Alice "), "got: {rows:?}");
+        assert!(rows[2].starts_with('\u{2500}'), "got: {rows:?}");
+    }
+}
+
+#[test]
+fn messages_start_below_the_header_and_its_line() {
     let mut state = state_with_open_chat("Alice", ChatType::Private);
     state
         .open_chat_mut()
@@ -177,7 +213,7 @@ fn messages_start_below_the_header_and_an_empty_row() {
 
     assert!(rows[0].starts_with(" Alice "), "got: {rows:?}");
     assert!(rows[1].starts_with(" online "), "got: {rows:?}");
-    assert!(rows[2].trim().is_empty(), "got: {rows:?}");
+    assert!(rows[2].starts_with('\u{2500}'), "got: {rows:?}");
     assert!(
         rows[3..].iter().any(|row| !row.trim().is_empty()),
         "got: {rows:?}"
