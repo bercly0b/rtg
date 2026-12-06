@@ -1,0 +1,5 @@
+- Panel headers take two rows and line up with the content on the left: the chat list shows its name and how many chats are unread, an open chat shows its name and its status below.
+- The chat list header no longer shows the number of loaded chats; the main list is named `All chats`.
+- An open forum topic shows the topic name with the forum name below it, and the topic list counts unread topics.
+- The `-- All Chats --` divider appears only under pinned chats.
+- The empty messages panel shows only the logo.

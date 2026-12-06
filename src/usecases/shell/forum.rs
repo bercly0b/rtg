@@ -91,9 +91,9 @@ pub(super) fn open_selected_topic<D: TaskDispatcher>(
     let chat_id = forum_list.parent_chat_id();
     let topic_id = topic.topic_id;
     let topic_unread = topic.unread_count;
-    let title = format!("{} > {}", forum_list.parent_chat_title(), topic.name);
+    let forum_title = forum_list.parent_chat_title().to_owned();
 
-    tracing::debug!(chat_id, topic_id, %title, "opening forum topic");
+    tracing::debug!(chat_id, topic_id, "opening forum topic");
 
     // If the same topic is already open and Ready, just switch focus — unless
     // a message jump left its history away from the latest messages.
@@ -114,7 +114,8 @@ pub(super) fn open_selected_topic<D: TaskDispatcher>(
         ctx.state.chat_list_mut().mark_forum_topic_read(chat_id);
     }
 
-    open_topic(ctx, sync, chat_id, topic_id, title);
+    open_topic(ctx, sync, chat_id, topic_id, forum_title);
+    title_open_topic(ctx);
 }
 
 /// Shows the topic `topic_id` of the entered forum `chat_id` in the messages
@@ -213,13 +214,20 @@ pub(super) fn title_open_topic<D: TaskDispatcher>(ctx: &mut ShellCtx<'_, D>) {
     if ctx.state.open_chat().chat_id() != Some(forum_list.parent_chat_id()) {
         return;
     }
-    let title = ctx
+    let titles = ctx
         .state
         .open_chat()
         .topic_id()
         .and_then(|topic_id| forum_list.find_topic(topic_id))
-        .map(|topic| format!("{} > {}", forum_list.parent_chat_title(), topic.name));
-    if let Some(title) = title {
-        ctx.state.open_chat_mut().set_chat_title(title);
+        .map(|topic| {
+            (
+                topic.name.clone(),
+                forum_list.parent_chat_title().to_owned(),
+            )
+        });
+    if let Some((topic_name, forum_title)) = titles {
+        ctx.state
+            .open_chat_mut()
+            .set_topic_title(topic_name, forum_title);
     }
 }

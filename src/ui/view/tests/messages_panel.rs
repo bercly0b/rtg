@@ -1,34 +1,13 @@
-use crate::domain::shell_state::ShellState;
+use ratatui::{backend::TestBackend, style::Color, Terminal};
+
+use crate::domain::{
+    chat::ChatType, chat_subtitle::ChatSubtitle, shell_state::ActivePane, shell_state::ShellState,
+};
 
 use super::super::messages_panel;
 
 fn title_to_string(line: &ratatui::text::Line<'_>) -> String {
     line.spans.iter().map(|s| s.content.as_ref()).collect()
-}
-
-#[test]
-fn open_chat_title_empty_when_no_chat_selected() {
-    let state = ShellState::default();
-
-    let title = messages_panel::open_chat_title(state.open_chat(), true);
-    let text = title_to_string(&title);
-
-    assert_eq!(text, "Messages");
-}
-
-#[test]
-fn open_chat_title_includes_chat_name_when_open() {
-    let mut state = ShellState::default();
-    state.open_chat_mut().set_loading(
-        1,
-        "General".to_owned(),
-        crate::domain::chat::ChatType::Private,
-    );
-
-    let title = messages_panel::open_chat_title(state.open_chat(), true);
-    let text = title_to_string(&title);
-
-    assert_eq!(text, "General");
 }
 
 fn make_message() -> crate::domain::message::Message {
@@ -52,148 +31,156 @@ fn make_message() -> crate::domain::message::Message {
     }
 }
 
-#[test]
-fn open_chat_title_shows_updating_when_refreshing() {
+fn state_with_open_chat(title: &str, chat_type: ChatType) -> ShellState {
     let mut state = ShellState::default();
-    state.open_chat_mut().set_loading(
-        1,
-        "General".to_owned(),
-        crate::domain::chat::ChatType::Private,
-    );
-    state.open_chat_mut().set_ready(vec![make_message()]);
-    state.open_chat_mut().set_refreshing(true);
-
-    let title = messages_panel::open_chat_title(state.open_chat(), true);
-    let text = title_to_string(&title);
-
-    assert!(
-        text.contains("updating..."),
-        "expected 'updating...' in title, got: {text}"
-    );
-    assert!(text.contains("General"));
-}
-
-#[test]
-fn open_chat_title_shows_subtitle_when_set() {
-    let mut state = ShellState::default();
-    state.open_chat_mut().set_loading(
-        1,
-        "Alice".to_owned(),
-        crate::domain::chat::ChatType::Private,
-    );
-    state.open_chat_mut().set_ready(vec![make_message()]);
     state
         .open_chat_mut()
-        .set_chat_subtitle(crate::domain::chat_subtitle::ChatSubtitle::Online);
+        .set_loading(1, title.to_owned(), chat_type);
+    state.open_chat_mut().set_ready(vec![make_message()]);
+    state
+}
 
-    let title = messages_panel::open_chat_title(state.open_chat(), true);
-    let text = title_to_string(&title);
+fn header_rows(state: &ShellState) -> (String, String) {
+    let header = messages_panel::open_chat_header(state.open_chat(), true)
+        .expect("an open chat has a panel header");
+    (
+        header.title.content.into_owned(),
+        header.subtitle.content.into_owned(),
+    )
+}
 
-    assert!(
-        text.contains("online"),
-        "expected 'online' in title, got: {text}"
-    );
-    assert!(text.contains("Alice"));
+fn render_messages_panel(state: &mut ShellState) -> Vec<String> {
+    let mut terminal = Terminal::new(TestBackend::new(40, 12)).unwrap();
+    terminal
+        .draw(|frame| {
+            messages_panel::render_messages_panel(frame, frame.area(), state, ActivePane::Messages)
+        })
+        .unwrap();
+    let buffer = terminal.backend().buffer();
+    (0..buffer.area.height)
+        .map(|y| {
+            (0..buffer.area.width)
+                .map(|x| buffer[(x, y)].symbol())
+                .collect::<String>()
+        })
+        .collect()
 }
 
 #[test]
-fn open_chat_title_no_subtitle_when_not_set() {
+fn no_open_chat_has_no_panel_header() {
     let mut state = ShellState::default();
-    state.open_chat_mut().set_loading(
-        1,
-        "General".to_owned(),
-        crate::domain::chat::ChatType::Private,
-    );
-    state.open_chat_mut().set_ready(vec![make_message()]);
 
-    let title = messages_panel::open_chat_title(state.open_chat(), true);
-    let text = title_to_string(&title);
+    assert!(messages_panel::open_chat_header(state.open_chat(), true).is_none());
 
-    assert!(
-        !text.contains("updating..."),
-        "no updating indicator expected, got: {text}"
+    let rows = render_messages_panel(&mut state);
+    assert!(rows[0].trim().is_empty(), "got: {rows:?}");
+    assert!(!rows.concat().contains("Messages"), "got: {rows:?}");
+}
+
+#[test]
+fn header_names_the_chat_and_leaves_the_second_row_empty_without_a_status() {
+    let state = state_with_open_chat("General", ChatType::Private);
+
+    assert_eq!(header_rows(&state), ("General".to_owned(), String::new()));
+}
+
+#[test]
+fn header_shows_the_status_on_the_second_row() {
+    let mut state = state_with_open_chat("Alice", ChatType::Private);
+    state
+        .open_chat_mut()
+        .set_chat_subtitle(ChatSubtitle::Online);
+
+    assert_eq!(
+        header_rows(&state),
+        ("Alice".to_owned(), "online".to_owned())
     );
 }
 
 #[test]
-fn open_chat_title_shows_typing_in_private_chat() {
-    let mut state = ShellState::default();
-    state.open_chat_mut().set_loading(
-        1,
-        "Alice".to_owned(),
-        crate::domain::chat::ChatType::Private,
+fn header_shows_updating_instead_of_the_status_while_refreshing() {
+    let mut state = state_with_open_chat("Alice", ChatType::Private);
+    state
+        .open_chat_mut()
+        .set_chat_subtitle(ChatSubtitle::Online);
+    state.open_chat_mut().set_refreshing(true);
+
+    assert_eq!(
+        header_rows(&state),
+        ("Alice".to_owned(), "updating...".to_owned())
     );
-    state.open_chat_mut().set_ready(vec![make_message()]);
+}
+
+#[test]
+fn header_shows_typing_instead_of_the_status_in_its_own_style() {
+    let mut state = state_with_open_chat("Alice", ChatType::Private);
+    state
+        .open_chat_mut()
+        .set_chat_subtitle(ChatSubtitle::Online);
     state
         .open_chat_mut()
         .typing_state_mut()
         .add_action(42, "Alice".into(), "typing".into());
 
-    let title = messages_panel::open_chat_title(state.open_chat(), true);
-    let text = title_to_string(&title);
+    let header = messages_panel::open_chat_header(state.open_chat(), true).unwrap();
 
-    assert!(
-        text.contains("typing..."),
-        "expected 'typing...' in title, got: {text}"
-    );
-    assert!(text.contains("Alice"));
-
-    let typing_span = &title.spans[1];
-    assert_eq!(
-        typing_span.style.fg,
-        Some(ratatui::style::Color::Blue),
-        "typing indicator should be blue"
-    );
+    assert_eq!(header.title.content, "Alice");
+    assert_eq!(header.subtitle.content, "typing...");
+    assert_eq!(header.subtitle.style.fg, Some(Color::Blue));
 }
 
 #[test]
-fn open_chat_title_shows_typing_in_group_chat() {
-    let mut state = ShellState::default();
-    state
-        .open_chat_mut()
-        .set_loading(1, "Team".to_owned(), crate::domain::chat::ChatType::Group);
-    state.open_chat_mut().set_ready(vec![make_message()]);
+fn header_names_who_is_typing_in_a_group() {
+    let mut state = state_with_open_chat("Team", ChatType::Group);
     state
         .open_chat_mut()
         .typing_state_mut()
         .add_action(42, "Bob".into(), "typing".into());
 
-    let title = messages_panel::open_chat_title(state.open_chat(), true);
-    let text = title_to_string(&title);
-
-    assert!(
-        text.contains("Bob is typing..."),
-        "expected 'Bob is typing...' in title, got: {text}"
+    assert_eq!(
+        header_rows(&state),
+        ("Team".to_owned(), "Bob is typing...".to_owned())
     );
 }
 
 #[test]
-fn open_chat_title_typing_overrides_subtitle() {
+fn header_of_an_open_topic_names_the_topic_and_then_its_forum() {
     let mut state = ShellState::default();
-    state.open_chat_mut().set_loading(
-        1,
-        "Alice".to_owned(),
-        crate::domain::chat::ChatType::Private,
-    );
-    state.open_chat_mut().set_ready(vec![make_message()]);
     state
         .open_chat_mut()
-        .set_chat_subtitle(crate::domain::chat_subtitle::ChatSubtitle::Online);
+        .set_loading_with_topic(1, Some(7), "Forum".to_owned(), ChatType::Group);
+    assert_eq!(header_rows(&state), ("Forum".to_owned(), String::new()));
+
+    state
+        .open_chat_mut()
+        .set_topic_title("Releases".to_owned(), "Forum".to_owned());
+    assert_eq!(
+        header_rows(&state),
+        ("Releases".to_owned(), "Forum".to_owned())
+    );
+
     state
         .open_chat_mut()
         .typing_state_mut()
-        .add_action(42, "Alice".into(), "typing".into());
+        .add_action(42, "Bob".into(), "typing".into());
+    assert_eq!(header_rows(&state).1, "Bob is typing...");
+}
 
-    let title = messages_panel::open_chat_title(state.open_chat(), true);
-    let text = title_to_string(&title);
+#[test]
+fn messages_start_below_the_header_and_an_empty_row() {
+    let mut state = state_with_open_chat("Alice", ChatType::Private);
+    state
+        .open_chat_mut()
+        .set_chat_subtitle(ChatSubtitle::Online);
 
+    let rows = render_messages_panel(&mut state);
+
+    assert!(rows[0].starts_with(" Alice "), "got: {rows:?}");
+    assert!(rows[1].starts_with(" online "), "got: {rows:?}");
+    assert!(rows[2].trim().is_empty(), "got: {rows:?}");
     assert!(
-        text.contains("typing..."),
-        "typing should override subtitle, got: {text}"
-    );
-    assert!(
-        !text.contains("online"),
-        "subtitle should not appear when typing, got: {text}"
+        rows[3..].iter().any(|row| !row.trim().is_empty()),
+        "got: {rows:?}"
     );
 }
 

@@ -505,7 +505,8 @@ fn a_topic_opened_from_a_message_is_titled_once_the_topics_are_loaded() {
 
     inject_forum_topics(&mut o, 60, vec![topic(60, 5, "Releases", 1)]);
 
-    assert_eq!(o.state().open_chat().chat_title(), "Forum > Releases");
+    assert_eq!(o.state().open_chat().chat_title(), "Releases");
+    assert_eq!(o.state().open_chat().forum_title(), Some("Forum"));
     assert_eq!(o.state().open_chat().topic_id(), Some(5));
 }
 

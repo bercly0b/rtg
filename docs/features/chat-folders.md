@@ -5,8 +5,9 @@ Press `f` in the chat list to open the folder picker (rebindable as
 folders in Telegram's order, then "Archive" as the last row (see
 [chat-archive.md](chat-archive.md)). It opens even when the user has no
 folders. `j`/`k` move the cursor, `Enter` switches the chat list to the selected
-list, and `q`, `Esc` or `f` close the picker. The chat list panel title shows
-the active folder's name ("Chats" for the main list).
+list, and `q`, `Esc` or `f` close the picker. The chat list panel header shows
+the active folder's name ("All chats" for the main list) and, under it, the
+unread chat count of that list.
 
 Every row with unread chats shows its unread chat count as a dimmed `[N]`,
 right-aligned at the popup's right edge: the number of chats in that list with something

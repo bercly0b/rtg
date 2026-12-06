@@ -98,6 +98,20 @@ fn opening_a_topic_switches_to_messages_pane_and_dispatches_topic_load() {
 }
 
 #[test]
+fn an_opened_topic_is_titled_by_its_name_and_keeps_the_forum_title_apart() {
+    let mut o = orchestrator_with_chats(vec![forum_chat(100, "Topics")]);
+    o.handle_event(AppEvent::InputKey(KeyInput::new("enter", false)))
+        .unwrap();
+    inject_forum_topics(&mut o, 100, vec![topic(100, 7, "Backend", 1000)]);
+
+    o.handle_event(AppEvent::InputKey(KeyInput::new("enter", false)))
+        .unwrap();
+
+    assert_eq!(o.state().open_chat().chat_title(), "Backend");
+    assert_eq!(o.state().open_chat().forum_title(), Some("Topics"));
+}
+
+#[test]
 fn h_inside_topic_returns_to_topic_list_without_closing_parent() {
     let mut o = orchestrator_with_chats(vec![forum_chat(100, "Topics")]);
     o.handle_event(AppEvent::InputKey(KeyInput::new("enter", false)))

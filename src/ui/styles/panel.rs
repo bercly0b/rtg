@@ -30,6 +30,11 @@ pub fn inactive_title_style() -> Style {
         .add_modifier(Modifier::BOLD)
 }
 
+/// Style for the second row of a panel header, whichever panel has focus.
+pub fn panel_subtitle_style() -> Style {
+    Style::default().fg(Color::DarkGray)
+}
+
 /// Style for the vertical separator between panels.
 pub fn panel_separator_style() -> Style {
     Style::default().fg(Color::DarkGray)

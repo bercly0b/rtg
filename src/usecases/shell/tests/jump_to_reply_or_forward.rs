@@ -173,7 +173,8 @@ fn a_target_in_another_topic_of_the_same_forum_opens_that_topic_on_it() {
     );
 
     assert_eq!(o.state().open_chat().topic_id(), Some(8));
-    assert_eq!(o.state().open_chat().chat_title(), "Forum > Design");
+    assert_eq!(o.state().open_chat().chat_title(), "Design");
+    assert_eq!(o.state().open_chat().forum_title(), Some("Forum"));
     assert_eq!(
         o.dispatcher.messages_around_dispatches(),
         vec![(100, Some(8), 5)]

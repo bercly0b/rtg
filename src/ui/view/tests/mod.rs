@@ -4,6 +4,7 @@ mod forum_topic_list_item;
 mod help_popup;
 mod layout;
 mod messages_panel;
+mod panel_header;
 mod status_line;
 mod text_utils;
 
