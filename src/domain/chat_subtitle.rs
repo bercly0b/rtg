@@ -8,7 +8,7 @@
 
 use super::local_time::LocalTime;
 
-/// Subtitle displayed in the chat header next to the title.
+/// What the panel header of an open chat says under the chat's name.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub enum ChatSubtitle {
     /// No subtitle available yet.

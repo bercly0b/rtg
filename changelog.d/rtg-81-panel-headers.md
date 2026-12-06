@@ -2,4 +2,4 @@
 - The chat list header no longer shows the number of loaded chats; the main list is named `All chats`.
 - An open forum topic shows the topic name with the forum name below it, and the topic list counts unread topics.
 - The `-- All Chats --` divider appears only under pinned chats.
-- The empty messages panel shows only the logo.
+- The messages panel has no `Messages` header while no chat is open.
