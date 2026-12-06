@@ -149,7 +149,7 @@ mod resolve_mention {
     use std::time::Duration;
 
     use crate::domain::chat::ChatSummary;
-    use crate::usecases::background::lifecycle::dispatch_resolve_mention;
+    use crate::usecases::background::lookups::dispatch_resolve_mention;
     use crate::usecases::background::{BackgroundError, BackgroundTaskResult};
     use crate::usecases::resolve_mention::{MentionSource, MentionSourceError};
 
@@ -202,7 +202,7 @@ mod locate_message {
 
     use crate::domain::global_search_state::FoundMessage;
     use crate::domain::message::MessageLocation;
-    use crate::usecases::background::lifecycle::dispatch_locate_message;
+    use crate::usecases::background::lookups::dispatch_locate_message;
     use crate::usecases::background::{BackgroundError, BackgroundTaskResult, MESSAGE_NOT_FOUND};
     use crate::usecases::locate_message::{LocateMessageError, MessageLocator};
 
@@ -257,7 +257,7 @@ mod chat_info {
     use crate::domain::chat_folder::ChatFolders;
     use crate::domain::chat_info_state::{ChatInfo, ChatInfoSubject};
     use crate::domain::chat_subtitle::ChatSubtitle;
-    use crate::usecases::background::lifecycle::dispatch_chat_info;
+    use crate::usecases::background::lookups::dispatch_chat_info;
     use crate::usecases::background::{BackgroundError, BackgroundTaskResult, CHAT_INFO_NOT_FOUND};
     use crate::usecases::chat_subtitle::{
         ChatInfoQuery, ChatSubtitleError, ChatSubtitleQuery, ChatSubtitleSource,
@@ -324,7 +324,7 @@ mod forum_unread_counts {
     use std::time::Duration;
 
     use crate::domain::forum_topic::ForumTopicSummary;
-    use crate::usecases::background::lifecycle::dispatch_forum_unread_counts;
+    use crate::usecases::background::chat_list::dispatch_forum_unread_counts;
     use crate::usecases::background::BackgroundTaskResult;
     use crate::usecases::list_forum_topics::{ForumTopicsSource, ListForumTopicsSourceError};
 
