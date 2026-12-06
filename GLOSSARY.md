@@ -52,6 +52,10 @@ _Avoid_: left panel, sidebar
 The panel that shows the messages of the open chat together with the field for writing one.
 _Avoid_: right panel, chat panel, conversation
 
+**Panel header**:
+The rows at the top of a panel that say what is open in it.
+_Avoid_: title, top bar, caption
+
 **Two-column layout**:
 The arrangement in which the chat list panel and the messages panel are visible side by side.
 _Avoid_: split view, wide mode
