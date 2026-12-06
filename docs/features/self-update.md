@@ -91,14 +91,21 @@ version until it restarts, so once a release is installed, `U` does nothing:
 running it again would install the same release again. `U` also does nothing
 during the check and the install.
 
+An install the release installer did not make cannot be updated by RTG, but
+`U` still checks first: it asks GitHub for the latest release
+(`check_other_install_channel`) and names the channel's update command only
+when that release is newer than the running RTG. Otherwise the outcome is the
+same `is up to date` as for a release install. `rtg update` in the terminal
+does not make this check and always prints the command.
+
 When nothing is installed, the same place says why, in one line, for 10
 seconds (`NOT_INSTALLED_TTL` in `domain/shell_state/update.rs`). `U` during
 that time starts a new check right away.
 
 | Outcome | Status bar |
 |---------|------------|
-| Homebrew or crates.io install | `Update with: brew upgrade rtg`, `Update with: cargo install --locked rtg-tui` |
-| Any other install | `Download the update from https://github.com/bercly0b/rtg/releases/latest` |
+| Newer release, Homebrew or crates.io install | `Update with: brew upgrade rtg`, `Update with: cargo install --locked rtg-tui` |
+| Newer release, any other install | `Download the update from https://github.com/bercly0b/rtg/releases/latest` |
 | The install directory needs root | `Update as root: sudo /usr/local/bin/rtg update` |
 | No newer release | `rtg 0.1.14 is up to date` |
 | Failure | `Update failed: the release installer failed` (the full error is in the log) |

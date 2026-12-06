@@ -29,7 +29,7 @@ use crate::{
         contracts::ShellOrchestrator,
         guided_auth::AuthBackendError,
         load_messages::CachedMessagesSource,
-        self_update::{self_update, SelfUpdateError, SelfUpdated},
+        self_update::{check_other_install_channel, self_update, SelfUpdateError, SelfUpdated},
         shell::{DefaultShellOrchestrator, OrchestratorConfig},
         update_check::spawn_update_check,
     },
@@ -187,9 +187,11 @@ fn compose_shell_with_factory(
 fn update_from_tui(on_install: &mut dyn FnMut(&str)) -> Result<SelfUpdated, SelfUpdateError> {
     match AxoReleaseInstall::detect()? {
         Some(install) => self_update(&mut install.capture_installer_output(), on_install),
-        None => Err(SelfUpdateError::OtherInstallChannel(
+        None => check_other_install_channel(
+            &GitHubLatestRelease::default(),
+            env!("CARGO_PKG_VERSION"),
             detect_install_channel(),
-        )),
+        ),
     }
 }
 
