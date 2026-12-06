@@ -18,6 +18,7 @@ use crate::ui::message_rendering::{
 };
 use crate::ui::styles;
 
+use super::panel_header::{render_panel_header, PanelHeader};
 use super::panel_title_style;
 
 pub(super) fn render_messages_panel(
@@ -29,15 +30,13 @@ pub(super) fn render_messages_panel(
     let is_active = active_pane == ActivePane::Messages;
 
     let open_chat = state.open_chat();
-    let title = open_chat_title(open_chat, is_active);
     let ui_state = open_chat.ui_state();
-
-    let block = || {
-        Block::new()
-            .title(title.clone())
-            .title_alignment(Alignment::Center)
-            .padding(Padding::horizontal(1))
+    let area = match open_chat_header(open_chat, is_active) {
+        Some(header) => render_panel_header(frame, area, header),
+        None => area,
     };
+
+    let block = || Block::new().padding(Padding::horizontal(1));
 
     match ui_state {
         OpenChatUiState::Empty => {
@@ -154,42 +153,36 @@ pub(super) fn empty_placeholder_lines() -> Vec<Line<'static>> {
     lines
 }
 
-pub(super) fn open_chat_title(
+/// The panel header of the open chat, or `None` while no chat is open. The
+/// second row tells what is going on in the chat right now and falls back to
+/// what the chat is: its status, or the forum of an open topic.
+pub(super) fn open_chat_header(
     open_chat: &crate::domain::open_chat_state::OpenChatState,
     is_active: bool,
-) -> Line<'static> {
-    let title_style = panel_title_style(is_active);
-
+) -> Option<PanelHeader> {
     if !open_chat.is_open() {
-        return Line::from(Span::styled("Messages".to_owned(), title_style));
+        return None;
     }
 
-    let name = open_chat.chat_title().to_owned();
-
-    if open_chat.is_refreshing() {
-        return Line::from(Span::styled(
-            format!("{} \u{00b7} updating...", name),
-            title_style,
-        ));
-    }
+    let title = Span::styled(
+        open_chat.chat_title().to_owned(),
+        panel_title_style(is_active),
+    );
+    let subtitle_style = styles::panel_subtitle_style();
 
     let typing_label = open_chat.typing_state().format_label(open_chat.chat_type());
-    if !typing_label.is_empty() {
-        return Line::from(vec![
-            Span::styled(format!("{} \u{00b7} ", name), title_style),
-            Span::styled(typing_label, styles::typing_style()),
-        ]);
-    }
-
-    let subtitle = open_chat.chat_subtitle();
-    let now = LocalTime::now();
-    let subtitle_text = subtitle.format(now);
-    if subtitle_text.is_empty() {
-        Line::from(Span::styled(name, title_style))
+    let subtitle = if open_chat.is_refreshing() {
+        Span::styled("updating...", subtitle_style)
+    } else if !typing_label.is_empty() {
+        Span::styled(typing_label, styles::typing_style())
+    } else if let Some(forum_title) = open_chat.forum_title() {
+        Span::styled(forum_title.to_owned(), subtitle_style)
     } else {
-        Line::from(Span::styled(
-            format!("{} \u{00b7} {}", name, subtitle_text),
-            title_style,
-        ))
-    }
+        Span::styled(
+            open_chat.chat_subtitle().format(LocalTime::now()),
+            subtitle_style,
+        )
+    };
+
+    Some(PanelHeader { title, subtitle })
 }

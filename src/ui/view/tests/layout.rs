@@ -74,6 +74,18 @@ fn narrow_window_with_focus_on_messages_shows_only_the_messages_panel() {
 }
 
 #[test]
+fn single_column_layout_keeps_the_panel_header_of_the_visible_panel() {
+    let mut list = state_with_open_chat(ActivePane::ChatList);
+    let mut messages = state_with_open_chat(ActivePane::Messages);
+
+    let list_text = render_at(&mut list, 80);
+    let messages_text = render_at(&mut messages, 80);
+
+    assert!(list_text.starts_with(" All chats "), "{list_text}");
+    assert!(messages_text.starts_with(" Bob "), "{messages_text}");
+}
+
+#[test]
 fn narrow_window_with_focus_on_the_message_input_keeps_the_messages_panel() {
     let mut state = state_with_open_chat(ActivePane::MessageInput);
     state.message_input_mut().insert_char('x');

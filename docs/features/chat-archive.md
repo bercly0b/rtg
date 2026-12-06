@@ -8,7 +8,7 @@ in exactly one of the main list and the archive.
 
 The folder picker (`f`) always ends with an "Archive" row, even when the
 archive is empty (it then opens as an empty list). Picking it shows the
-archived chats; the chat list panel title is "Archive". The archive is left
+archived chats; the chat list panel header is "Archive". The archive is left
 the same way: `f` and another list. `h` does not leave it.
 
 ## Archiving and unarchiving

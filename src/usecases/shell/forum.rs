@@ -54,11 +54,7 @@ pub(super) fn leave_forum<D: TaskDispatcher>(ctx: &mut ShellCtx<'_, D>, sync: &m
     use crate::domain::forum_topic_list_state::ForumTopicListUiState;
     let recomputed = ctx.state.forum_topic_list().and_then(|forum_list| {
         (forum_list.ui_state() == ForumTopicListUiState::Ready).then(|| {
-            let unread = forum_list
-                .topics()
-                .iter()
-                .filter(|t| t.unread_count > 0)
-                .count() as u32;
+            let unread = forum_list.unread_topic_count() as u32;
             (forum_list.parent_chat_id(), unread)
         })
     });
@@ -91,9 +87,10 @@ pub(super) fn open_selected_topic<D: TaskDispatcher>(
     let chat_id = forum_list.parent_chat_id();
     let topic_id = topic.topic_id;
     let topic_unread = topic.unread_count;
-    let title = format!("{} > {}", forum_list.parent_chat_title(), topic.name);
+    let topic_name = topic.name.clone();
+    let forum_title = forum_list.parent_chat_title().to_owned();
 
-    tracing::debug!(chat_id, topic_id, %title, "opening forum topic");
+    tracing::debug!(chat_id, topic_id, "opening forum topic");
 
     // If the same topic is already open and Ready, just switch focus — unless
     // a message jump left its history away from the latest messages.
@@ -112,9 +109,15 @@ pub(super) fn open_selected_topic<D: TaskDispatcher>(
     // forums, and the next chat-list refresh reconciles from getForumTopics.
     if topic_unread > 0 {
         ctx.state.chat_list_mut().mark_forum_topic_read(chat_id);
+        if let Some(forum_list) = ctx.state.forum_topic_list_mut() {
+            forum_list.mark_selected_topic_read();
+        }
     }
 
-    open_topic(ctx, sync, chat_id, topic_id, title);
+    open_topic(ctx, sync, chat_id, topic_id, forum_title.clone());
+    ctx.state
+        .open_chat_mut()
+        .set_topic_title(topic_name, forum_title);
 }
 
 /// Shows the topic `topic_id` of the entered forum `chat_id` in the messages
@@ -213,13 +216,20 @@ pub(super) fn title_open_topic<D: TaskDispatcher>(ctx: &mut ShellCtx<'_, D>) {
     if ctx.state.open_chat().chat_id() != Some(forum_list.parent_chat_id()) {
         return;
     }
-    let title = ctx
+    let titles = ctx
         .state
         .open_chat()
         .topic_id()
         .and_then(|topic_id| forum_list.find_topic(topic_id))
-        .map(|topic| format!("{} > {}", forum_list.parent_chat_title(), topic.name));
-    if let Some(title) = title {
-        ctx.state.open_chat_mut().set_chat_title(title);
+        .map(|topic| {
+            (
+                topic.name.clone(),
+                forum_list.parent_chat_title().to_owned(),
+            )
+        });
+    if let Some((topic_name, forum_title)) = titles {
+        ctx.state
+            .open_chat_mut()
+            .set_topic_title(topic_name, forum_title);
     }
 }

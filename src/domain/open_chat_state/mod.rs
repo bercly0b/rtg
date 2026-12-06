@@ -46,6 +46,9 @@ pub struct OpenChatState {
     /// pagination must all be scoped to this topic).
     topic_id: Option<i32>,
     chat_title: String,
+    /// Title of the forum the open topic belongs to, once the topic's own
+    /// name is known and `chat_title` holds it.
+    forum_title: Option<String>,
     chat_subtitle: ChatSubtitle,
     chat_type: ChatType,
     messages: Vec<Message>,
@@ -83,6 +86,7 @@ impl Default for OpenChatState {
             chat_id: None,
             topic_id: None,
             chat_title: String::new(),
+            forum_title: None,
             chat_subtitle: ChatSubtitle::None,
             chat_type: ChatType::Private,
             messages: Vec::new(),
@@ -117,8 +121,13 @@ impl OpenChatState {
         &self.chat_title
     }
 
-    pub fn set_chat_title(&mut self, chat_title: String) {
-        self.chat_title = chat_title;
+    pub fn forum_title(&self) -> Option<&str> {
+        self.forum_title.as_deref()
+    }
+
+    pub fn set_topic_title(&mut self, topic_name: String, forum_title: String) {
+        self.chat_title = topic_name;
+        self.forum_title = Some(forum_title);
     }
 
     pub fn chat_subtitle(&self) -> &ChatSubtitle {
@@ -227,6 +236,7 @@ impl OpenChatState {
         self.chat_id = Some(chat_id);
         self.topic_id = None;
         self.chat_title = chat_title;
+        self.forum_title = None;
         self.chat_subtitle = ChatSubtitle::None;
         self.chat_type = chat_type;
         self.typing_state.clear();
@@ -314,6 +324,7 @@ impl OpenChatState {
         self.chat_id = None;
         self.topic_id = None;
         self.chat_title.clear();
+        self.forum_title = None;
         self.chat_subtitle = ChatSubtitle::None;
         self.chat_type = ChatType::Private;
         self.messages.clear();

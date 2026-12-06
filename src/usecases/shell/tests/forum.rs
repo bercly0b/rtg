@@ -98,6 +98,20 @@ fn opening_a_topic_switches_to_messages_pane_and_dispatches_topic_load() {
 }
 
 #[test]
+fn an_opened_topic_is_titled_by_its_name_and_keeps_the_forum_title_apart() {
+    let mut o = orchestrator_with_chats(vec![forum_chat(100, "Topics")]);
+    o.handle_event(AppEvent::InputKey(KeyInput::new("enter", false)))
+        .unwrap();
+    inject_forum_topics(&mut o, 100, vec![topic(100, 7, "Backend", 1000)]);
+
+    o.handle_event(AppEvent::InputKey(KeyInput::new("enter", false)))
+        .unwrap();
+
+    assert_eq!(o.state().open_chat().chat_title(), "Backend");
+    assert_eq!(o.state().open_chat().forum_title(), Some("Topics"));
+}
+
+#[test]
 fn h_inside_topic_returns_to_topic_list_without_closing_parent() {
     let mut o = orchestrator_with_chats(vec![forum_chat(100, "Topics")]);
     o.handle_event(AppEvent::InputKey(KeyInput::new("enter", false)))
@@ -290,6 +304,25 @@ fn opening_a_topic_optimistically_clears_parent_forum_topic_badge() {
         .find(|c| c.chat_id == 100)
         .expect("forum chat still in root list");
     assert_eq!(parent.unread_topic_count, Some(0));
+}
+
+#[test]
+fn opening_a_topic_reads_it_in_the_loaded_topic_list_at_once() {
+    let mut o = orchestrator_with_chats(vec![forum_chat(100, "Topics")]);
+    o.handle_event(AppEvent::InputKey(KeyInput::new("enter", false)))
+        .unwrap();
+    let mut backend = topic(100, 7, "Backend", 1000);
+    backend.unread_count = 4;
+    let mut frontend = topic(100, 8, "Frontend", 900);
+    frontend.unread_count = 2;
+    inject_forum_topics(&mut o, 100, vec![backend, frontend]);
+
+    o.handle_event(AppEvent::InputKey(KeyInput::new("enter", false)))
+        .unwrap();
+
+    let topics = o.state().forum_topic_list().expect("the forum is entered");
+    assert_eq!(topics.find_topic(7).map(|t| t.unread_count), Some(0));
+    assert_eq!(topics.unread_topic_count(), 1);
 }
 
 #[test]

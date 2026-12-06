@@ -159,6 +159,32 @@ fn set_loading_with_topic_stores_topic_id() {
 }
 
 #[test]
+fn set_topic_title_names_the_topic_and_its_forum() {
+    let mut state = OpenChatState::default();
+    state.set_loading_with_topic(1, Some(77), "Forum".to_owned(), ChatType::Group);
+    assert_eq!(state.forum_title(), None);
+
+    state.set_topic_title("Topic".to_owned(), "Forum".to_owned());
+
+    assert_eq!(state.chat_title(), "Topic");
+    assert_eq!(state.forum_title(), Some("Forum"));
+}
+
+#[test]
+fn switching_to_another_chat_forgets_the_forum_title() {
+    let mut state = OpenChatState::default();
+    state.set_loading_with_topic(1, Some(77), "Forum".to_owned(), ChatType::Group);
+    state.set_topic_title("Topic".to_owned(), "Forum".to_owned());
+
+    state.set_loading(2, "Plain".to_owned(), ChatType::Private);
+    assert_eq!(state.forum_title(), None);
+
+    state.set_topic_title("Topic".to_owned(), "Forum".to_owned());
+    state.clear();
+    assert_eq!(state.forum_title(), None);
+}
+
+#[test]
 fn clear_resets_topic_id() {
     let mut state = OpenChatState::default();
     state.set_loading_with_topic(1, Some(77), "Forum".to_owned(), ChatType::Group);

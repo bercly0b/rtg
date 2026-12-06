@@ -138,12 +138,12 @@ fn inactive_forum_topic_list_does_not_highlight_selected_topic() {
 }
 
 #[test]
-fn build_chat_list_items_creates_all_chats_section_for_regular_chats() {
+fn build_chat_list_items_has_no_section_headers_without_pinned_chats() {
     let chats = vec![chat(1, "General", 0, Some("Hello"))];
     let layout = ChatListLayout::new(&chats);
     let items = layout.build_items(&chats, TEST_WIDTH);
 
-    assert_eq!(items.len(), 2);
+    assert_eq!(items.len(), 1);
 }
 
 #[test]
@@ -175,8 +175,8 @@ fn compute_visual_index_with_no_pinned() {
     let chats = vec![chat(1, "Chat1", 0, None), chat(2, "Chat2", 0, None)];
     let layout = ChatListLayout::new(&chats);
 
-    assert_eq!(layout.visual_index(&chats, 0), Some(1));
-    assert_eq!(layout.visual_index(&chats, 1), Some(2));
+    assert_eq!(layout.visual_index(&chats, 0), Some(0));
+    assert_eq!(layout.visual_index(&chats, 1), Some(1));
 }
 
 #[test]
@@ -238,7 +238,7 @@ fn interleaved_pinned_chat_is_highlighted_in_pinned_section() {
 }
 
 #[test]
-fn build_chat_list_items_shows_all_chats_header_when_all_pinned() {
+fn build_chat_list_items_has_only_the_pinned_header_when_all_pinned() {
     let chats = vec![
         chat_with_pinned(1, "Pinned1", 0, None, true),
         chat_with_pinned(2, "Pinned2", 0, None, true),
@@ -315,29 +315,78 @@ fn state_in_work_folder() -> ShellState {
     state
 }
 
+fn rows(buffer: &Buffer) -> Vec<String> {
+    buffer_text(buffer).lines().map(str::to_owned).collect()
+}
+
 #[test]
-fn main_chat_list_title_is_chats() {
+fn main_chat_list_header_is_all_chats_without_the_loaded_count() {
     let mut state = ShellState::default();
     state
         .chat_list_mut()
         .set_ready(vec![chat(1, "Alice", 0, None)]);
 
-    let rendered = buffer_text(&render_chat_list(&state, ActivePane::ChatList));
+    let rows = rows(&render_chat_list(&state, ActivePane::ChatList));
 
-    assert!(rendered.contains("Chats (1)"), "got: {rendered}");
+    assert_eq!(rows[0].trim_end(), " All chats");
+    assert!(rows[1].trim().is_empty(), "no count known yet: {rows:?}");
+    assert!(rows[2].starts_with('\u{2500}'), "got: {rows:?}");
+    assert!(rows[3].contains("Alice"), "got: {rows:?}");
 }
 
 #[test]
-fn folder_chat_list_title_is_folder_name() {
+fn chat_list_header_is_the_same_when_the_list_is_empty_or_failed() {
+    let mut state = ShellState::default();
+    state.set_unread_chat_count(ChatListKind::Main, 2);
+
+    state.chat_list_mut().set_empty();
+    let empty = rows(&render_chat_list(&state, ActivePane::ChatList));
+    state.chat_list_mut().set_error();
+    let failed = rows(&render_chat_list(&state, ActivePane::ChatList));
+
+    for rows in [empty, failed] {
+        assert_eq!(rows[0].trim_end(), " All chats");
+        assert_eq!(rows[1].trim_end(), " 2 unread chats");
+        assert!(rows[2].starts_with('\u{2500}'), "got: {rows:?}");
+    }
+}
+
+#[test]
+fn chat_list_header_title_follows_focus_and_the_count_stays_muted() {
+    let mut state = ShellState::default();
+    state.set_unread_chat_count(ChatListKind::Main, 2);
+    state
+        .chat_list_mut()
+        .set_ready(vec![chat(1, "Alice", 0, None)]);
+
+    let active = render_chat_list(&state, ActivePane::ChatList);
+    let inactive = render_chat_list(&state, ActivePane::Messages);
+
+    assert_eq!(active[(1, 0)].fg, Color::Green);
+    assert_eq!(inactive[(1, 0)].fg, Color::DarkGray);
+    assert_eq!(active[(1, 1)].fg, Color::DarkGray);
+    assert_eq!(inactive[(1, 1)].fg, Color::DarkGray);
+}
+
+#[test]
+fn chat_list_header_shows_the_unread_chat_count_of_the_current_list() {
     let mut state = state_in_work_folder();
     state
         .chat_list_mut()
         .set_ready(vec![chat(1, "Alice", 0, None), chat(2, "Bob", 0, None)]);
+    state.set_unread_chat_count(ChatListKind::Main, 9);
 
-    let rendered = buffer_text(&render_chat_list(&state, ActivePane::ChatList));
+    state.set_unread_chat_count(ChatListKind::Folder(3), 3);
+    let many = rows(&render_chat_list(&state, ActivePane::ChatList));
+    state.set_unread_chat_count(ChatListKind::Folder(3), 1);
+    let one = rows(&render_chat_list(&state, ActivePane::ChatList));
+    state.set_unread_chat_count(ChatListKind::Folder(3), 0);
+    let none = rows(&render_chat_list(&state, ActivePane::ChatList));
 
-    assert!(rendered.contains("Work (2)"), "got: {rendered}");
-    assert!(!rendered.contains("Chats ("), "got: {rendered}");
+    assert_eq!(many[0].trim_end(), " Work");
+    assert_eq!(many[1].trim_end(), " 3 unread chats");
+    assert_eq!(one[1].trim_end(), " 1 unread chat");
+    assert_eq!(none[1].trim_end(), " no unread chats");
 }
 
 #[test]
@@ -351,15 +400,49 @@ fn folder_chat_list_title_is_shown_while_loading() {
 }
 
 #[test]
-fn archive_chat_list_title_is_archive() {
+fn archive_chat_list_header_is_archive() {
     let mut state = ShellState::default();
     state.chat_list_mut().switch_to(ChatListKind::Archive);
     state
         .chat_list_mut()
         .set_ready(vec![chat(1, "Alice", 0, None)]);
 
-    let rendered = buffer_text(&render_chat_list(&state, ActivePane::ChatList));
+    let rows = rows(&render_chat_list(&state, ActivePane::ChatList));
 
-    assert!(rendered.contains("Archive (1)"), "got: {rendered}");
-    assert!(!rendered.contains("Chats ("), "got: {rendered}");
+    assert_eq!(rows[0].trim_end(), " Archive");
+}
+
+#[test]
+fn forum_topic_list_header_counts_unread_topics() {
+    let mut forum = ForumTopicListState::loading(100, "My Forum".to_owned());
+    let loading = rows(&render_forum(&forum, true));
+
+    let mut unread = topic(1, "Releases", 2);
+    unread.unread_count = 5;
+    forum.set_ready(vec![unread, topic(2, "Design", 1)]);
+    let one = rows(&render_forum(&forum, true));
+
+    forum.set_ready(vec![topic(2, "Design", 1)]);
+    let none = rows(&render_forum(&forum, true));
+
+    assert_eq!(loading[0].trim_end(), " My Forum");
+    assert!(loading[1].trim().is_empty(), "got: {loading:?}");
+    assert_eq!(one[0].trim_end(), " My Forum");
+    assert_eq!(one[1].trim_end(), " 1 unread topic");
+    assert_eq!(none[1].trim_end(), " no unread topics");
+}
+
+#[test]
+fn forum_topic_list_header_of_a_forum_without_topics_or_with_a_failed_load() {
+    let mut forum = ForumTopicListState::loading(100, "My Forum".to_owned());
+
+    forum.set_empty();
+    let empty = rows(&render_forum(&forum, true));
+    forum.set_error();
+    let failed = rows(&render_forum(&forum, true));
+
+    assert_eq!(empty[0].trim_end(), " My Forum");
+    assert_eq!(empty[1].trim_end(), " no unread topics");
+    assert_eq!(failed[0].trim_end(), " My Forum");
+    assert!(failed[1].trim().is_empty(), "got: {failed:?}");
 }

@@ -2,6 +2,7 @@ mod chat_list;
 mod chat_list_item;
 mod forum_topic_list_item;
 mod messages_panel;
+mod panel_header;
 mod status_line;
 pub(super) mod text_utils;
 
