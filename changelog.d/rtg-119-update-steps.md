@@ -1,4 +1,0 @@
-- `U` shows each step of the update in the status bar: `Checking for updates...`, then `Updating to v0.2.0...` only when a newer release is found.
-- When `U` installs nothing, the reason (`rtg 0.1.14 is up to date`, an error, the command to run instead) stays for 10 seconds where the update notice is.
-- The update notice hides a minute after it appears and comes back on the next start.
-- `U` on a Homebrew, crates.io or source install now checks for a newer release first and says `is up to date` when there is none, instead of always printing the update command.

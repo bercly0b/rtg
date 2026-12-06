@@ -1,1 +1,0 @@
-- Search the messages of the open chat or forum topic with `s` in the messages panel.

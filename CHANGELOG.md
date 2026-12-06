@@ -3,6 +3,21 @@
 User-visible changes in each RTG release. Releases up to v0.1.14 are listed on
 [GitHub Releases](https://github.com/bercly0b/rtg/releases).
 
+## 0.1.21 - 2026-12-06
+
+- Search the messages of the open chat or forum topic with `s` in the messages panel.
+- Type a count before a navigation key to move several chats, forum topics, or messages at once (for example, `3j` moves down three).
+- `U` shows each step of the update in the status bar: `Checking for updates...`, then `Updating to v0.2.0...` only when a newer release is found.
+- When `U` installs nothing, the reason (`rtg 0.1.14 is up to date`, an error, the command to run instead) stays for 10 seconds where the update notice is.
+- The update notice hides a minute after it appears and comes back on the next start.
+- `U` on a Homebrew, crates.io or source install now checks for a newer release first and says `is up to date` when there is none, instead of always printing the update command.
+- Panel headers take two rows above a line and line up with the content on the left: the chat list shows its name and how many chats are unread, an open chat shows its name and its status below.
+- The chat list header no longer shows the number of loaded chats; the main list is named `All chats`.
+- An open forum topic shows the topic name with the forum name below it, and the topic list counts unread topics.
+- The `-- All Chats --` divider appears only under pinned chats.
+- The messages panel has no `Messages` header while no chat is open.
+- The topic list shows a topic as read as soon as it is opened.
+
 ## 0.1.20 - 2026-11-29
 
 - Global search: `s` in the chat list looks through the whole account and Telegram for chats, contacts and messages, and opens what you pick.
