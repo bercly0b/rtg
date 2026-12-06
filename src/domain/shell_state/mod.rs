@@ -28,8 +28,10 @@ use super::{
 mod chat_folders;
 mod notification;
 mod overlays;
+mod update;
 
 use notification::Notification;
+use update::Shown;
 
 /// Represents which panel currently has focus for keyboard navigation.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -77,8 +79,8 @@ pub struct ShellState {
     info_picker: Option<InfoPickerState>,
     file_picker: Option<FilePickerState>,
     download_speed: DownloadSpeedMeter,
-    available_update: Option<AvailableUpdate>,
-    self_update: Option<SelfUpdateProgress>,
+    available_update: Option<Shown<AvailableUpdate>>,
+    self_update: Option<Shown<SelfUpdateProgress>>,
 }
 
 impl Default for ShellState {
@@ -275,22 +277,6 @@ impl ShellState {
 
     pub fn download_speed_mut(&mut self) -> &mut DownloadSpeedMeter {
         &mut self.download_speed
-    }
-
-    pub fn available_update(&self) -> Option<&AvailableUpdate> {
-        self.available_update.as_ref()
-    }
-
-    pub fn set_available_update(&mut self, update: AvailableUpdate) {
-        self.available_update = Some(update);
-    }
-
-    pub fn self_update(&self) -> Option<&SelfUpdateProgress> {
-        self.self_update.as_ref()
-    }
-
-    pub fn set_self_update(&mut self, progress: Option<SelfUpdateProgress>) {
-        self.self_update = progress;
     }
 }
 
