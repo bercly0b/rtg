@@ -15,6 +15,7 @@ pub(super) struct PendingMention {
     from_chat_id: Option<i64>,
     from_topic_id: Option<i32>,
 }
+
 /// Starts opening the chat behind the mention of `username`: the lookup may
 /// need the server, so it runs in the background and
 /// [`handle_mention_resolved`] opens the chat.
