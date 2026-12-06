@@ -13,14 +13,8 @@ ignores:
   # Exceptions. A listed file is not checked at all. Adding one needs the
   # user's agreement (AGENTS.md).
   #
-  # Awaiting refactoring: RTG-127
-  - src/ui/message_info_popup.rs
-  - src/ui/message_input.rs
-  - src/usecases/background/lifecycle.rs
-  - src/usecases/background/messaging.rs
-  - src/usecases/background/mod.rs
-  - src/usecases/shell/background_results.rs
-  - src/usecases/shell/chat_open.rs
+  # Awaiting refactoring (the ticket for each):
+  # (none)
   #
   # Does not split logically, agreed with the user (one-line reason each):
   # (none)

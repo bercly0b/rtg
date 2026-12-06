@@ -6,10 +6,7 @@ use crate::{
     usecases::background::TaskDispatcher,
 };
 
-use super::{
-    chat_open::{self, OpenChatSync},
-    ShellCtx,
-};
+use super::{chat_open::OpenChatSync, mentions, ShellCtx};
 
 /// Opens what the selected message points at: its only link or mention
 /// straight away, or the link picker when it holds several.
@@ -74,7 +71,7 @@ fn open_target<D: TaskDispatcher>(
     match target {
         LinkTarget::Url(url) => opener.open(&url),
         LinkTarget::Mention(username) => {
-            chat_open::open_mention(ctx, sync, username);
+            mentions::open_mention(ctx, sync, username);
             Ok(())
         }
     }
