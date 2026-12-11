@@ -135,7 +135,7 @@ A message marked as pinned in a chat or in a forum topic; not a pinned chat.
 _Avoid_: pin, pinned post
 
 **Pin indicator**:
-The `📌` and number at the right of the messages panel header that say how many pinned messages the open chat or forum topic has.
+The row under the messages panel header that says how many pinned messages the open chat or forum topic has.
 _Avoid_: pin badge, pin counter
 
 **Mention**:
