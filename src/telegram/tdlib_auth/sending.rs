@@ -1,5 +1,7 @@
 use crate::domain::attachment::{MediaMetadata, OutgoingAttachment};
+use crate::domain::message::MessageLocation;
 use crate::usecases::edit_message::EditMessageSourceError;
+use crate::usecases::forward_message::ForwardMessageError;
 use crate::usecases::send_attachment::SendAttachmentError;
 use crate::usecases::send_message::SendMessageSourceError;
 
@@ -56,6 +58,31 @@ impl TdLibAuthBackend {
             text_len = text.len(),
             "Message edited via TDLib"
         );
+        Ok(())
+    }
+
+    pub fn can_be_forwarded(
+        &self,
+        message: MessageLocation,
+    ) -> Result<bool, SendMessageSourceError> {
+        self.client
+            .get_message_properties(message.chat_id, message.message_id)
+            .map(|properties| properties.can_be_forwarded)
+            .map_err(map_send_message_error)
+    }
+
+    pub fn forward_message(
+        &self,
+        message: MessageLocation,
+        chat_id: i64,
+        topic_id: Option<i32>,
+    ) -> Result<(), ForwardMessageError> {
+        self.client
+            .forward_message(chat_id, topic_id, message.chat_id, message.message_id)
+            .map_err(|error| ForwardMessageError::Source(map_send_message_error(error)))?
+            .ok_or(ForwardMessageError::NotForwardable)?;
+
+        tracing::debug!(chat_id, topic_id = ?topic_id, "Message forwarded via TDLib");
         Ok(())
     }
 

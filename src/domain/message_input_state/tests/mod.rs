@@ -294,3 +294,151 @@ fn restore_failed_send_without_reply_drops_newer_reply_and_edit() {
     assert!(state.reply_to().is_none());
     assert!(state.editing().is_none());
 }
+
+// ── forward context tests ──
+
+fn sample_forward_context() -> ForwardContext {
+    use crate::domain::message::{MessageMedia, MessageStatus};
+
+    ForwardContext {
+        chat_id: 5,
+        message: Message {
+            id: 42,
+            sender: None,
+            sender_name: "Alice".to_owned(),
+            text: "Original message".to_owned(),
+            timestamp_ms: 1000,
+            is_outgoing: false,
+            media: MessageMedia::None,
+            status: MessageStatus::Delivered,
+            file_info: None,
+            call_info: None,
+            reply_to: None,
+            forward_info: None,
+            reaction_count: 0,
+            links: Vec::new(),
+            is_edited: false,
+            is_service: false,
+        },
+    }
+}
+
+#[test]
+fn author_of_a_forward_is_the_sender_of_its_message() {
+    assert_eq!(sample_forward_context().author(), "Alice");
+}
+
+#[test]
+fn author_of_a_forwarded_forward_is_the_original_sender() {
+    let mut forward = sample_forward_context();
+    forward.message.forward_info = Some(crate::domain::message::ForwardInfo {
+        sender_name: "Bob".to_owned(),
+        origin: None,
+    });
+
+    assert_eq!(forward.author(), "Bob");
+}
+
+#[test]
+fn set_forward_replaces_reply_and_keeps_text() {
+    let mut state = MessageInputState::default();
+    state.insert_char('x');
+    state.set_reply_to(sample_reply_context());
+
+    state.set_forward(sample_forward_context());
+
+    assert_eq!(state.forward(), Some(&sample_forward_context()));
+    assert!(state.reply_to().is_none());
+    assert_eq!(state.text(), "x");
+}
+
+#[test]
+fn set_reply_to_replaces_forward() {
+    let mut state = MessageInputState::default();
+    state.set_forward(sample_forward_context());
+
+    state.set_reply_to(sample_reply_context());
+
+    assert!(state.forward().is_none());
+    assert_eq!(state.reply_to(), Some(&sample_reply_context()));
+}
+
+#[test]
+fn set_editing_replaces_forward() {
+    let mut state = MessageInputState::default();
+    state.set_forward(sample_forward_context());
+
+    state.set_editing(EditContext {
+        chat_id: 1,
+        message_id: 7,
+        original_text: "old".to_owned(),
+    });
+
+    assert!(state.forward().is_none());
+    assert!(state.editing().is_some());
+}
+
+#[test]
+fn clear_forward_keeps_text() {
+    let mut state = MessageInputState::default();
+    state.insert_char('x');
+    state.set_forward(sample_forward_context());
+
+    state.clear_forward();
+
+    assert!(state.forward().is_none());
+    assert_eq!(state.text(), "x");
+}
+
+#[test]
+fn clear_also_clears_forward() {
+    let mut state = MessageInputState::default();
+    state.set_forward(sample_forward_context());
+
+    state.clear();
+
+    assert!(state.forward().is_none());
+}
+
+#[test]
+fn take_forward_leaves_none() {
+    let mut state = MessageInputState::default();
+    state.set_forward(sample_forward_context());
+
+    assert_eq!(state.take_forward(), Some(sample_forward_context()));
+    assert!(state.forward().is_none());
+}
+
+#[test]
+fn restore_failed_forward_brings_back_forward_and_unsent_comment() {
+    let mut state = MessageInputState::default();
+    state.set_reply_to(sample_reply_context());
+
+    state.restore_failed_forward(sample_forward_context(), Some("Look"));
+
+    assert_eq!(state.forward(), Some(&sample_forward_context()));
+    assert_eq!(state.text(), "Look");
+    assert!(state.reply_to().is_none());
+}
+
+#[test]
+fn restore_failed_forward_without_comment_keeps_the_typed_text() {
+    let mut state = MessageInputState::default();
+    state.insert_char('x');
+
+    state.restore_failed_forward(sample_forward_context(), None);
+
+    assert_eq!(state.forward(), Some(&sample_forward_context()));
+    assert_eq!(state.text(), "x");
+}
+
+#[test]
+fn restore_failed_send_with_reply_replaces_forward() {
+    let mut state = MessageInputState::default();
+    state.set_forward(sample_forward_context());
+
+    state.restore_failed_send("Hi", Some(sample_reply_context()));
+
+    assert!(state.forward().is_none());
+    assert_eq!(state.reply_to(), Some(&sample_reply_context()));
+}

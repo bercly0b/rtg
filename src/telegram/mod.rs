@@ -3,6 +3,7 @@
 mod auth_impl;
 mod chat_updates;
 mod connectivity;
+mod forward_impl;
 mod message_pagination;
 mod status_tracker;
 mod tdlib_auth;
@@ -184,6 +185,7 @@ mod tests {
         chat_lifecycle::{
             ChatLifecycle, ChatLifecycleError, ChatListMover, ChatReadMarker, MessageDeleter,
         },
+        forward_message::{ForwardMessageError, MessageForwarder},
         guided_auth::TelegramAuthClient,
         list_chats::{ListChatsSource, ListChatsSourceError},
         load_messages::{MessagesSource, MessagesSourceError},
@@ -311,6 +313,26 @@ mod tests {
             .expect_err("stub adapter should fail");
 
         assert_eq!(error, SendMessageSourceError::Unavailable);
+    }
+
+    #[test]
+    fn forwarding_returns_unavailable_when_backend_is_not_configured() {
+        let adapter = TelegramAdapter::stub();
+        let message = crate::domain::message::MessageLocation {
+            chat_id: 1,
+            message_id: 2,
+        };
+
+        assert_eq!(
+            adapter.can_be_forwarded(message),
+            Err(SendMessageSourceError::Unavailable)
+        );
+        assert_eq!(
+            adapter.forward_message(message, 3, None),
+            Err(ForwardMessageError::Source(
+                SendMessageSourceError::Unavailable
+            ))
+        );
     }
 
     #[test]

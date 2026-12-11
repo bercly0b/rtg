@@ -156,6 +156,11 @@ pub(super) fn default_bindings() -> Vec<KeyBinding> {
             context: KeyContext::Messages,
         },
         KeyBinding {
+            pattern: KeyPattern::single("f"),
+            action: Action::ForwardMessage,
+            context: KeyContext::Messages,
+        },
+        KeyBinding {
             pattern: KeyPattern::single("y"),
             action: Action::CopyMessage,
             context: KeyContext::Messages,

@@ -12,7 +12,7 @@ use crate::{
         },
         message::{Message, MessageLocation},
         message_info_state::MessageInfo,
-        message_input_state::OutgoingMessage,
+        message_input_state::{OutgoingForward, OutgoingMessage},
         reaction_picker_state::AvailableReaction,
         update_check::AvailableUpdate,
     },
@@ -156,6 +156,20 @@ pub enum BackgroundTaskResult {
     MentionResolved {
         username: String,
         result: Result<Option<ChatSummary>, BackgroundError>,
+    },
+    /// Telegram said whether `message` can be forwarded.
+    ForwardabilityChecked {
+        message: MessageLocation,
+        result: Result<bool, BackgroundError>,
+    },
+    /// A forwarding into a chat or forum topic ended. `comment_sent` tells
+    /// whether its comment went out before a failure.
+    MessageForwarded {
+        chat_id: i64,
+        topic_id: Option<i32>,
+        forward: OutgoingForward,
+        comment_sent: bool,
+        result: Result<(), BackgroundError>,
     },
     /// The message at `location` was looked up for a message jump to it.
     MessageLocated {

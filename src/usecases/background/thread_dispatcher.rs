@@ -5,7 +5,7 @@ use crate::domain::{
     chat_folder::ChatListKind,
     global_search_state::{ChatScope, SearchedChat},
     message::MessageLocation,
-    message_input_state::OutgoingMessage,
+    message_input_state::{OutgoingForward, OutgoingMessage},
 };
 use crate::usecases::{
     chat_lifecycle::{
@@ -14,6 +14,7 @@ use crate::usecases::{
     chat_subtitle::{ChatInfoQuery, ChatSubtitleQuery, ChatSubtitleSource},
     edit_message::MessageEditor,
     external_command::{self, FileListEvent, FileListHandle},
+    forward_message::MessageForwarder,
     global_search::GlobalSearchSource,
     list_chats::ListChatsSource,
     list_forum_topics::ForumTopicsSource,
@@ -30,8 +31,8 @@ use crate::usecases::{
 };
 
 use super::{
-    chat_list, file_ops, history, lifecycle, lookups, messaging, pinned, reactions, search,
-    BackgroundTaskResult, TaskDispatcher,
+    chat_list, file_ops, forwarding, history, lifecycle, lookups, messaging, pinned, reactions,
+    search, BackgroundTaskResult, TaskDispatcher,
 };
 
 /// Thread-based dispatcher that runs blocking API calls on background OS threads.
@@ -39,29 +40,7 @@ use super::{
 /// Each dispatched operation spawns a short-lived thread that calls the
 /// synchronous source trait method (which internally does `rt.block_on()`),
 /// then sends the result through the shared channel.
-pub struct ThreadTaskDispatcher<C, M, MS, L, S>
-where
-    C: ListChatsSource
-        + ForumTopicsSource
-        + MentionSource
-        + GlobalSearchSource
-        + PinnedMessagesSource
-        + MessageLocator
-        + Send
-        + Sync
-        + 'static,
-    M: MessagesSource + Send + Sync + 'static,
-    MS: MessageSender + MessageEditor + VoiceNoteSender + AttachmentSender + Send + Sync + 'static,
-    L: ChatLifecycle
-        + ChatReadMarker
-        + ChatListMover
-        + MessageDeleter
-        + FileDownloader
-        + Send
-        + Sync
-        + 'static,
-    S: ChatSubtitleSource + MessageInfoSource + ReactionSource + Send + Sync + 'static,
-{
+pub struct ThreadTaskDispatcher<C, M, MS, L, S> {
     chats_source: Arc<C>,
     messages_source: Arc<M>,
     message_sender: Arc<MS>,
@@ -85,7 +64,14 @@ where
         + Sync
         + 'static,
     M: MessagesSource + Send + Sync + 'static,
-    MS: MessageSender + MessageEditor + VoiceNoteSender + AttachmentSender + Send + Sync + 'static,
+    MS: MessageSender
+        + MessageEditor
+        + MessageForwarder
+        + VoiceNoteSender
+        + AttachmentSender
+        + Send
+        + Sync
+        + 'static,
     L: ChatLifecycle
         + ChatReadMarker
         + ChatListMover
@@ -136,7 +122,14 @@ where
         + Sync
         + 'static,
     M: MessagesSource + Send + Sync + 'static,
-    MS: MessageSender + MessageEditor + VoiceNoteSender + AttachmentSender + Send + Sync + 'static,
+    MS: MessageSender
+        + MessageEditor
+        + MessageForwarder
+        + VoiceNoteSender
+        + AttachmentSender
+        + Send
+        + Sync
+        + 'static,
     L: ChatLifecycle
         + ChatReadMarker
         + ChatListMover
@@ -227,6 +220,26 @@ where
             chat_id,
             message_id,
             text,
+        );
+    }
+
+    fn dispatch_check_forwardable(&self, message: MessageLocation) {
+        forwarding::dispatch_check_forwardable(&self.message_sender, &self.result_tx, message);
+    }
+
+    fn dispatch_forward_message(
+        &self,
+        chat_id: i64,
+        topic_id: Option<i32>,
+        forward: OutgoingForward,
+    ) {
+        forwarding::dispatch_forward_message(
+            &self.message_sender,
+            &self.messages_source,
+            &self.result_tx,
+            chat_id,
+            topic_id,
+            forward,
         );
     }
 
