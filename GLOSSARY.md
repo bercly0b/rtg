@@ -94,6 +94,10 @@ _Avoid_: folder selector, directory selector
 The number of chats in a chat list that have something unread; it counts chats, not messages.
 _Avoid_: unread counter, unread badge, unread messages
 
+**Pinned chat**:
+A chat the user fixed at the top of a chat list, in the list's "Pinned" section; not a pinned message.
+_Avoid_: pin, favourite
+
 ## Search
 
 **Quick search**:
@@ -121,6 +125,14 @@ _Avoid_: go to message, scroll to message, open at message
 **Jump target**:
 The message a message jump lands on.
 _Avoid_: anchor, focused message, highlighted message
+
+**Pinned message**:
+A message marked as pinned in a chat or in a forum topic; not a pinned chat.
+_Avoid_: pin, pinned post
+
+**Pin indicator**:
+The `📌` and number at the right of the messages panel header that say how many pinned messages the open chat or forum topic has.
+_Avoid_: pin badge, pin counter
 
 **Mention**:
 An `@username` in the text of a message that points at a user, a bot, a group or a channel.
