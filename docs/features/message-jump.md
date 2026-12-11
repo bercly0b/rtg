@@ -13,6 +13,9 @@ latest ones; the message it lands on is the jump target (see "Messages" in
 - **In-chat search**: `Enter` on a found message jumps to it within the open
   chat or forum topic (see [in-chat-search.md](in-chat-search.md)).
 
+- **Pinned messages**: `Enter` on a pinned message jumps to it within the
+  open chat or forum topic (see [pinned-messages.md](pinned-messages.md)).
+
 - **`gd` in the messages panel** (`jump_to_reply_or_forward`): on a reply,
   jumps to the message it answers; on a forwarded message, to its original.
   See [To a replied or forwarded message](#to-a-replied-or-forwarded-message).

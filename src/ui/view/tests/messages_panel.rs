@@ -246,3 +246,39 @@ fn empty_placeholder_includes_logo_version_and_slogan() {
         .any(|t| *t == format!("v{}", env!("CARGO_PKG_VERSION"))));
     assert!(texts.iter().any(|t| t == messages_panel::RTG_SLOGAN));
 }
+
+fn indicator(state: &ShellState) -> Option<String> {
+    messages_panel::open_chat_header(state.open_chat(), true)
+        .expect("an open chat has a panel header")
+        .indicator
+        .map(|span| span.content.into_owned())
+}
+
+#[test]
+fn header_shows_the_pin_indicator_with_the_number_of_pinned_messages() {
+    let mut state = state_with_open_chat("Alice", ChatType::Private);
+    state.open_chat_mut().set_pinned_message_count(3);
+
+    assert_eq!(indicator(&state).as_deref(), Some("📌 3"));
+}
+
+#[test]
+fn header_has_no_pin_indicator_without_pinned_messages_or_before_they_are_counted() {
+    let mut state = state_with_open_chat("Alice", ChatType::Private);
+    assert_eq!(indicator(&state), None);
+
+    state.open_chat_mut().set_pinned_message_count(0);
+    assert_eq!(indicator(&state), None);
+}
+
+#[test]
+fn the_pin_indicator_is_drawn_at_the_right_of_the_chat_title() {
+    let mut state = state_with_open_chat("Alice", ChatType::Private);
+    state.open_chat_mut().set_pinned_message_count(12);
+
+    let rows = render_messages_panel(&mut state);
+
+    assert!(rows[0].starts_with(" Alice "), "got: {rows:?}");
+    assert!(rows[0].trim_end().ends_with("12"), "got: {rows:?}");
+    assert!(rows[0].contains("📌"), "got: {rows:?}");
+}

@@ -184,5 +184,14 @@ pub(super) fn open_chat_header(
         )
     };
 
-    Some(PanelHeader { title, subtitle })
+    let indicator = open_chat
+        .pinned_message_count()
+        .filter(|&count| count > 0)
+        .map(|count| Span::styled(format!("📌 {count}"), subtitle_style));
+
+    Some(PanelHeader {
+        title,
+        subtitle,
+        indicator,
+    })
 }

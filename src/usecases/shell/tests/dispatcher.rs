@@ -49,6 +49,8 @@ pub(super) struct RecordingDispatcher {
     dispatched_chat_searches: RefCell<Vec<ChatScopeRecord>>,
     dispatched_message_searches: RefCell<Vec<(String, String)>>,
     dispatched_chat_message_searches: RefCell<Vec<ChatMessageSearchRecord>>,
+    dispatched_pinned_counts: RefCell<Vec<SearchedChat>>,
+    dispatched_pinned_messages: RefCell<Vec<(SearchedChat, String)>>,
     dispatched_self_updates: RefCell<usize>,
 }
 
@@ -86,6 +88,8 @@ impl RecordingDispatcher {
             dispatched_chat_searches: RefCell::new(Vec::new()),
             dispatched_message_searches: RefCell::new(Vec::new()),
             dispatched_chat_message_searches: RefCell::new(Vec::new()),
+            dispatched_pinned_counts: RefCell::new(Vec::new()),
+            dispatched_pinned_messages: RefCell::new(Vec::new()),
             dispatched_self_updates: RefCell::new(0),
         }
     }
@@ -321,6 +325,15 @@ impl RecordingDispatcher {
         self.dispatched_message_searches.borrow().clone()
     }
 
+    pub(super) fn dispatched_pinned_counts(&self) -> Vec<SearchedChat> {
+        self.dispatched_pinned_counts.borrow().clone()
+    }
+
+    /// The chat and the offset of every dispatched page of pinned messages.
+    pub(super) fn dispatched_pinned_messages(&self) -> Vec<(SearchedChat, String)> {
+        self.dispatched_pinned_messages.borrow().clone()
+    }
+
     pub(super) fn self_update_dispatch_count(&self) -> usize {
         *self.dispatched_self_updates.borrow()
     }
@@ -529,6 +542,16 @@ impl TaskDispatcher for RecordingDispatcher {
                 .borrow_mut()
                 .push((query, offset)),
         }
+    }
+
+    fn dispatch_pinned_message_count(&self, chat: SearchedChat) {
+        self.dispatched_pinned_counts.borrow_mut().push(chat);
+    }
+
+    fn dispatch_pinned_messages(&self, chat: SearchedChat, offset: String) {
+        self.dispatched_pinned_messages
+            .borrow_mut()
+            .push((chat, offset));
     }
 
     fn dispatch_self_update(&self) {

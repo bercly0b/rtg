@@ -123,6 +123,7 @@ In an open chat:
 | `G` | Last message |
 | `gd` | Jump to replied or forwarded message |
 | `s` | Search the messages of the chat |
+| `P` | Pinned messages of the chat |
 | `h` / `Esc` | Back to the chat list |
 | `i` | Write a message |
 | `r` | Reply to the message |

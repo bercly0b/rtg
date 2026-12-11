@@ -50,6 +50,8 @@ pub enum ChatUpdate {
         message_id: i64,
         reaction_count: u32,
     },
+    /// A message of the chat was pinned or unpinned.
+    PinnedMessagesChanged { chat_id: i64 },
     /// User online/offline status changed.
     /// The orchestrator should update the open chat subtitle if it belongs to this user.
     UserStatusChanged { user_id: i64 },

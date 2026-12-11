@@ -21,6 +21,7 @@ use crate::usecases::{
     locate_message::MessageLocator,
     message_info::{MessageInfoQuery, MessageInfoSource},
     message_reactions::{AvailableReactionsQuery, ReactionSource},
+    pinned_messages::PinnedMessagesSource,
     resolve_mention::MentionSource,
     self_update::{self, UpdateRtg},
     send_attachment::AttachmentSender,
@@ -29,7 +30,7 @@ use crate::usecases::{
 };
 
 use super::{
-    chat_list, file_ops, history, lifecycle, lookups, messaging, reactions, search,
+    chat_list, file_ops, history, lifecycle, lookups, messaging, pinned, reactions, search,
     BackgroundTaskResult, TaskDispatcher,
 };
 
@@ -44,6 +45,7 @@ where
         + ForumTopicsSource
         + MentionSource
         + GlobalSearchSource
+        + PinnedMessagesSource
         + MessageLocator
         + Send
         + Sync
@@ -77,6 +79,7 @@ where
         + ForumTopicsSource
         + MentionSource
         + GlobalSearchSource
+        + PinnedMessagesSource
         + MessageLocator
         + Send
         + Sync
@@ -127,6 +130,7 @@ where
         + ForumTopicsSource
         + MentionSource
         + GlobalSearchSource
+        + PinnedMessagesSource
         + MessageLocator
         + Send
         + Sync
@@ -364,6 +368,14 @@ where
 
     fn dispatch_search_messages(&self, chat: Option<SearchedChat>, query: String, offset: String) {
         search::dispatch_search_messages(&self.chats_source, &self.result_tx, chat, query, offset);
+    }
+
+    fn dispatch_pinned_message_count(&self, chat: SearchedChat) {
+        pinned::dispatch_pinned_message_count(&self.chats_source, &self.result_tx, chat);
+    }
+
+    fn dispatch_pinned_messages(&self, chat: SearchedChat, offset: String) {
+        pinned::dispatch_pinned_messages(&self.chats_source, &self.result_tx, chat, offset);
     }
 
     fn dispatch_self_update(&self) {

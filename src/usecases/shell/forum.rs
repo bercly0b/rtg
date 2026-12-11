@@ -144,6 +144,7 @@ pub(super) fn open_topic<D: TaskDispatcher>(
     sync.messages_refresh_in_flight = true;
     ctx.dispatcher
         .dispatch_load_messages(chat_id, Some(topic_id));
+    super::pinned_messages::request_count(ctx);
     ctx.state.set_active_pane(ActivePane::Messages);
 }
 
@@ -176,6 +177,7 @@ pub(super) fn jump_into_topic<D: TaskDispatcher>(
             title,
             ChatType::Group,
         );
+        super::pinned_messages::request_count(ctx);
     }
     super::message_jump::start(ctx, sync, message_id);
 }

@@ -78,6 +78,9 @@ pub struct OpenChatState {
     /// The in-chat search of this chat whose popup is closed: opening the
     /// popup again shows it as it was.
     remembered_search: Option<GlobalSearchState>,
+    /// How many pinned messages the chat, or the open topic, has; `None`
+    /// until Telegram has said.
+    pinned_message_count: Option<u32>,
 }
 
 impl Default for OpenChatState {
@@ -102,6 +105,7 @@ impl Default for OpenChatState {
             at_latest: true,
             pending_jump: None,
             remembered_search: None,
+            pinned_message_count: None,
         }
     }
 }
@@ -136,6 +140,14 @@ impl OpenChatState {
 
     pub fn set_chat_subtitle(&mut self, subtitle: ChatSubtitle) {
         self.chat_subtitle = subtitle;
+    }
+
+    pub fn pinned_message_count(&self) -> Option<u32> {
+        self.pinned_message_count
+    }
+
+    pub fn set_pinned_message_count(&mut self, count: u32) {
+        self.pinned_message_count = Some(count);
     }
 
     pub fn typing_state(&self) -> &TypingState {
@@ -245,6 +257,7 @@ impl OpenChatState {
         self.at_latest = true;
         self.pending_jump = None;
         self.remembered_search = None;
+        self.pinned_message_count = None;
     }
 
     /// Keeps `search` for the next time its popup is opened, unless it is
@@ -339,6 +352,7 @@ impl OpenChatState {
         self.at_latest = true;
         self.pending_jump = None;
         self.remembered_search = None;
+        self.pinned_message_count = None;
     }
 
     pub fn is_open(&self) -> bool {

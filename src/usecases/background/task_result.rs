@@ -177,6 +177,18 @@ pub enum BackgroundTaskResult {
         offset: String,
         result: Result<FoundMessagesPage, BackgroundError>,
     },
+    /// The pinned messages of `chat` were counted.
+    PinnedMessageCountLoaded {
+        chat: SearchedChat,
+        result: Result<u32, BackgroundError>,
+    },
+    /// A page of the pinned messages of `chat` loaded, starting at `offset`
+    /// (empty for the first page).
+    PinnedMessagesLoaded {
+        chat: SearchedChat,
+        offset: String,
+        result: Result<FoundMessagesPage, BackgroundError>,
+    },
     /// Platform default file opener failed (non-zero exit code).
     /// The orchestrator should display the error as a notification.
     OpenFileFailed { stderr: String },

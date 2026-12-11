@@ -45,6 +45,7 @@ pub(super) fn render_chat_list_panel(
     let header = PanelHeader {
         title: Span::styled(list_title.to_owned(), title_style),
         subtitle: Span::styled(unread, styles::panel_subtitle_style()),
+        indicator: None,
     };
     let area = render_panel_header(frame, area, header);
 
@@ -169,6 +170,7 @@ pub(super) fn render_forum_topic_list_panel(
     let header = PanelHeader {
         title: Span::styled(forum_list.parent_chat_title().to_owned(), title_style),
         subtitle: Span::styled(unread, styles::panel_subtitle_style()),
+        indicator: None,
     };
     let area = render_panel_header(frame, area, header);
 

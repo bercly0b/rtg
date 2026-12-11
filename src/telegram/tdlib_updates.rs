@@ -29,6 +29,9 @@ pub enum TdLibUpdate {
     /// Message content changed.
     MessageContentChanged { chat_id: i64 },
 
+    /// A message was pinned or unpinned.
+    MessageIsPinned { chat_id: i64 },
+
     /// Messages were deleted.
     DeleteMessages { chat_id: i64, message_ids: Vec<i64> },
 
@@ -112,6 +115,7 @@ impl TdLibUpdate {
             TdLibUpdate::NewChat { chat } => Some(chat.id),
             TdLibUpdate::NewMessage { chat_id, .. }
             | TdLibUpdate::MessageContentChanged { chat_id }
+            | TdLibUpdate::MessageIsPinned { chat_id }
             | TdLibUpdate::DeleteMessages { chat_id, .. }
             | TdLibUpdate::ChatLastMessage { chat_id }
             | TdLibUpdate::ChatPosition { chat_id }
@@ -137,6 +141,7 @@ impl TdLibUpdate {
             TdLibUpdate::NewChat { .. } => "new_chat",
             TdLibUpdate::NewMessage { .. } => "new_message",
             TdLibUpdate::MessageContentChanged { .. } => "message_content",
+            TdLibUpdate::MessageIsPinned { .. } => "message_is_pinned",
             TdLibUpdate::DeleteMessages { .. } => "delete_messages",
             TdLibUpdate::ChatLastMessage { .. } => "chat_last_message",
             TdLibUpdate::ChatPosition { .. } => "chat_position",

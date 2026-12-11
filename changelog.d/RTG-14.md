@@ -1,0 +1,1 @@
+- See the pinned messages of a chat or forum topic: a `📌 N` indicator in the chat header and a list on `P` that jumps to the chosen message.

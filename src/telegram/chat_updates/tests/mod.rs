@@ -121,6 +121,19 @@ fn monitor_maps_delete_messages() {
 }
 
 #[test]
+fn a_pinned_or_unpinned_message_tells_the_chat_its_pinned_messages_changed() {
+    let update = map_update(
+        TdLibUpdate::MessageIsPinned { chat_id: 100 },
+        &StubMessageMapper,
+    );
+
+    assert_eq!(
+        update,
+        Some(ChatUpdate::PinnedMessagesChanged { chat_id: 100 })
+    );
+}
+
+#[test]
 fn monitor_maps_metadata_updates() {
     let (update_tx, update_rx) = mpsc::channel();
     let (signal_tx, signal_rx) = mpsc::channel();

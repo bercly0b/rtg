@@ -161,6 +161,10 @@ impl TdLibClient {
                                 TdLibUpdate::MessageContentChanged { chat_id: u.chat_id },
                             );
                         }
+                        Update::MessageIsPinned(u) => forward_update(
+                            &update_tx,
+                            TdLibUpdate::MessageIsPinned { chat_id: u.chat_id },
+                        ),
                         Update::DeleteMessages(u) => {
                             forward_update(
                                 &update_tx,

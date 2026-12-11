@@ -35,6 +35,7 @@ use super::message_input::{
     render_message_input, reply_preview_height, CHANNEL_READONLY_PLACEHOLDER, PLACEHOLDER_TEXT,
     TOPIC_CLOSED_PLACEHOLDER,
 };
+use super::pinned_messages_popup;
 use super::reaction_picker_popup;
 use super::styles;
 
@@ -104,6 +105,10 @@ pub fn render(frame: &mut Frame<'_>, state: &mut ShellState, help_groups: &[Help
 
     if let Some(search_state) = state.global_search() {
         global_search_popup::render_global_search(frame, frame.area(), search_state);
+    }
+
+    if let Some(pinned_state) = state.pinned_messages() {
+        pinned_messages_popup::render_pinned_messages(frame, frame.area(), pinned_state);
     }
 
     if let Some(picker_state) = state.chat_folder_picker() {

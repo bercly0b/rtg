@@ -1,7 +1,9 @@
 mod error_mapping;
 mod file_ops;
+mod pinned;
 mod task_result;
 
+use crate::domain::global_search_state::SearchedChat;
 use crate::domain::message_input_state::OutgoingMessage;
 use crate::usecases::{
     background::TaskDispatcher,
@@ -138,6 +140,9 @@ impl TaskDispatcher for StubTaskDispatcher {
         _offset: String,
     ) {
     }
+
+    fn dispatch_pinned_message_count(&self, _chat: SearchedChat) {}
+    fn dispatch_pinned_messages(&self, _chat: SearchedChat, _offset: String) {}
 
     fn dispatch_self_update(&self) {}
 }

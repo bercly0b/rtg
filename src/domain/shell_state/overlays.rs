@@ -145,6 +145,22 @@ impl ShellState {
             .chain(self.open_chat.remembered_search_mut())
     }
 
+    pub fn pinned_messages(&self) -> Option<&PinnedMessagesState> {
+        self.pinned_messages.as_ref()
+    }
+
+    pub fn pinned_messages_mut(&mut self) -> Option<&mut PinnedMessagesState> {
+        self.pinned_messages.as_mut()
+    }
+
+    pub fn open_pinned_messages(&mut self, state: PinnedMessagesState) {
+        self.pinned_messages = Some(state);
+    }
+
+    pub fn close_pinned_messages(&mut self) {
+        self.pinned_messages = None;
+    }
+
     pub fn link_picker(&self) -> Option<&LinkPickerState> {
         self.link_picker.as_ref()
     }

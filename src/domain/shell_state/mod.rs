@@ -21,6 +21,7 @@ use super::{
     message_info_state::MessageInfoPopupState,
     message_input_state::MessageInputState,
     open_chat_state::OpenChatState,
+    pinned_messages_state::PinnedMessagesState,
     reaction_picker_state::ReactionPickerState,
     update_check::{AvailableUpdate, SelfUpdateProgress},
 };
@@ -72,6 +73,7 @@ pub struct ShellState {
     reaction_picker: Option<ReactionPickerState>,
     chat_search: Option<ChatSearchState>,
     global_search: Option<GlobalSearchState>,
+    pinned_messages: Option<PinnedMessagesState>,
     chat_folders: ChatFolders,
     unread_chat_counts: HashMap<ChatListKind, u32>,
     chat_folder_picker: Option<ChatFolderPickerState>,
@@ -104,6 +106,7 @@ impl Default for ShellState {
             reaction_picker: None,
             chat_search: None,
             global_search: None,
+            pinned_messages: None,
             chat_folders: ChatFolders::default(),
             unread_chat_counts: HashMap::new(),
             chat_folder_picker: None,

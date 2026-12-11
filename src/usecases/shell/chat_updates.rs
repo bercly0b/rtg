@@ -5,7 +5,9 @@ use crate::{
     usecases::{background::TaskDispatcher, chat_subtitle::ChatSubtitleQuery},
 };
 
-use super::{chat_list, chat_open::OpenChatSync, file_updates, OrchestratorCtx, ShellCtx};
+use super::{
+    chat_list, chat_open::OpenChatSync, file_updates, pinned_messages, OrchestratorCtx, ShellCtx,
+};
 
 /// Processes push updates from TDLib for cache warming and UI refresh.
 ///
@@ -69,6 +71,9 @@ pub(super) fn handle_chat_updates<D: TaskDispatcher>(
                         .open_chat_mut()
                         .update_message_reaction_count(message_id, reaction_count);
                 }
+            }
+            ChatUpdate::PinnedMessagesChanged { chat_id } => {
+                pinned_messages::handle_pinned_messages_changed(&mut ctx.shell, chat_id);
             }
             ChatUpdate::UserStatusChanged { user_id } => {
                 // Re-resolve subtitle for the open private chat if it belongs

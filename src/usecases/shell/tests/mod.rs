@@ -23,6 +23,7 @@ mod message_info;
 mod message_input;
 mod message_jump;
 mod message_pagination;
+mod pinned_messages;
 mod playback;
 mod reaction_picker;
 mod self_update;
