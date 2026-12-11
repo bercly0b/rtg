@@ -194,6 +194,22 @@ fn a_pin_or_unpin_in_the_forum_of_the_open_topic_counts_that_topic_again() {
 }
 
 #[test]
+fn several_pin_changes_that_arrive_together_count_once() {
+    let mut o = open_chat();
+
+    o.handle_event(AppEvent::ChatUpdateReceived {
+        updates: vec![
+            ChatUpdate::PinnedMessagesChanged { chat_id: 1 },
+            ChatUpdate::PinnedMessagesChanged { chat_id: 1 },
+            ChatUpdate::PinnedMessagesChanged { chat_id: 1 },
+        ],
+    })
+    .unwrap();
+
+    assert_eq!(o.dispatcher.dispatched_pinned_counts(), vec![ALICE, ALICE]);
+}
+
+#[test]
 fn a_pin_or_unpin_in_another_chat_counts_nothing() {
     let mut o = open_chat();
 

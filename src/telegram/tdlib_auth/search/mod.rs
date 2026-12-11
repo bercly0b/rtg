@@ -97,7 +97,10 @@ impl TdLibAuthBackend {
             .get_chat_message_count(chat.chat_id, chat.topic_id, SearchMessagesFilter::Pinned)
             .map_err(|error| pinned_unavailable(&error))?;
 
-        Ok(u32::try_from(count).unwrap_or(0))
+        u32::try_from(count).map_err(|_| {
+            tracing::warn!(count, "TDLib does not know the number of pinned messages");
+            PinnedMessagesError::Unavailable
+        })
     }
 
     /// Returns a page of the pinned messages of `chat` via

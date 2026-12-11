@@ -107,6 +107,13 @@ fn a_long_title_is_cut_to_leave_the_indicator_whole() {
 }
 
 #[test]
+fn the_indicator_stays_at_the_right_end_when_the_cut_falls_inside_a_wide_character() {
+    let (rows, _) = render_with_indicator(20, "日本語日本語日本語日本語", "", Some("[3]"));
+
+    assert!(rows[0].ends_with("[3] "), "got: {:?}", rows[0]);
+}
+
+#[test]
 fn unread_label_says_none_one_or_many() {
     assert_eq!(unread_label(0, "chat"), "no unread chats");
     assert_eq!(unread_label(1, "chat"), "1 unread chat");

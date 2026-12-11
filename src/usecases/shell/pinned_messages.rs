@@ -23,20 +23,11 @@ fn open_chat_scope<D: TaskDispatcher>(ctx: &ShellCtx<'_, D>) -> Option<SearchedC
 }
 
 /// Asks how many pinned messages the open chat, or the open topic, has, for
-/// the pin indicator.
+/// the pin indicator: when it opens and when one of its messages is pinned
+/// or unpinned.
 pub(super) fn request_count<D: TaskDispatcher>(ctx: &mut ShellCtx<'_, D>) {
     if let Some(chat) = open_chat_scope(ctx) {
         ctx.dispatcher.dispatch_pinned_message_count(chat);
-    }
-}
-
-/// A message of `chat_id` was pinned or unpinned: the open chat counts again.
-pub(super) fn handle_pinned_messages_changed<D: TaskDispatcher>(
-    ctx: &mut ShellCtx<'_, D>,
-    chat_id: i64,
-) {
-    if ctx.state.open_chat().chat_id() == Some(chat_id) {
-        request_count(ctx);
     }
 }
 
@@ -72,11 +63,13 @@ pub(super) fn open_pinned_messages<D: TaskDispatcher>(ctx: &mut ShellCtx<'_, D>)
         ctx.state.set_notification(NO_PINNED_MESSAGES);
         return;
     }
+    // A topic opened by a message jump is titled after its forum until the
+    // topic list loads; the popup then goes by the same title.
     let topic_name = chat.topic_id.map(|topic_id| {
-        let topic = ctx.state.forum_topic_list()?.find_topic(topic_id);
-        Some(topic?.name.clone())
+        let topics = ctx.state.forum_topic_list();
+        let topic = topics.and_then(|topics| topics.find_topic(topic_id));
+        topic.map_or_else(|| open.chat_title().to_owned(), |topic| topic.name.clone())
     });
-    let topic_name = topic_name.map(|name| name.unwrap_or_else(|| open.chat_title().to_owned()));
 
     ctx.state
         .open_pinned_messages(PinnedMessagesState::loading(chat, topic_name));

@@ -36,8 +36,10 @@ pub(super) fn render_panel_header(frame: &mut Frame<'_>, area: Rect, header: Pan
         .indicator
         .as_ref()
         .map_or(0, |indicator| indicator.content.width() + INDICATOR_GAP);
-    let (title, padding) =
-        truncate_to_display_width(&header.title.content, width.saturating_sub(indicator_width));
+    let title_width = width.saturating_sub(indicator_width);
+    let (title, _) = truncate_to_display_width(&header.title.content, title_width);
+    // A cut inside a wide character leaves the title a column short.
+    let padding = title_width.saturating_sub(title.width());
     let mut title_line = vec![Span::styled(title, header.title.style)];
     if let Some(indicator) = header.indicator {
         title_line.push(Span::raw(" ".repeat(padding + INDICATOR_GAP)));

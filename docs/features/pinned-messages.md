@@ -17,7 +17,8 @@ N is the number of pinned messages of the chat or of the open topic.
   the header has no indicator.
 - When the panel is narrow the chat title is cut; the indicator stays whole.
 - The number is asked for when the chat or topic opens, and again whenever a
-  message of the chat is pinned or unpinned.
+  message of the chat is pinned or unpinned. Deleting a pinned message does
+  not change it until then.
 - The chat list and the topic list have no indicator.
 
 ## Opening the popup
