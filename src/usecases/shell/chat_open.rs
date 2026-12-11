@@ -184,6 +184,7 @@ pub(super) fn open_chat<D: TaskDispatcher>(
     // Dispatch subtitle resolution (user status / member count).
     ctx.dispatcher
         .dispatch_chat_subtitle(ChatSubtitleQuery { chat_id, chat_type });
+    super::pinned_messages::request_count(ctx);
 }
 
 /// Message jump into a chat that is not a forum: opens it on `message_id`
@@ -222,6 +223,7 @@ pub(super) fn jump_into_chat<D: TaskDispatcher>(
             .set_loading(chat_id, chat_title, chat_type);
         ctx.dispatcher
             .dispatch_chat_subtitle(ChatSubtitleQuery { chat_id, chat_type });
+        super::pinned_messages::request_count(ctx);
     }
     super::message_jump::start(ctx, sync, message_id);
 }

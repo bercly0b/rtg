@@ -15,8 +15,8 @@ use super::{
     chat_open::{self, OpenChatSync},
     chat_search, command_popup,
     file_updates::Downloads,
-    forum, global_search, info_picker, links, message_actions, message_input, message_jump, popups,
-    self_update, voice, OrchestratorCtx, ShellCtx,
+    forum, global_search, info_picker, links, message_actions, message_input, message_jump,
+    pinned_messages, popups, self_update, voice, OrchestratorCtx, ShellCtx,
 };
 
 /// Routes a key to the surface that captures all input while it is open:
@@ -32,6 +32,8 @@ pub(super) fn dispatch_modal_key<D: TaskDispatcher>(
         attachments::handle_file_picker_key(&mut ctx.shell, input);
     } else if state.global_search().is_some() {
         global_search::handle_global_search_key(&mut ctx.shell, ctx.open_chat_sync, input);
+    } else if state.pinned_messages().is_some() {
+        pinned_messages::handle_pinned_messages_key(&mut ctx.shell, ctx.open_chat_sync, key);
     } else if state.chat_search().is_some() {
         chat_search::handle_chat_search_key(&mut ctx.shell, key);
     } else if state.command_popup().is_some() {
@@ -175,6 +177,7 @@ pub(super) fn dispatch_messages_action<D: TaskDispatcher>(
             message_jump::jump_to_reply_or_forward(&mut ctx.shell, ctx.open_chat_sync);
         }
         Action::InChatSearch => global_search::open_in_chat_search(&mut ctx.shell),
+        Action::ShowPinnedMessages => pinned_messages::open_pinned_messages(&mut ctx.shell),
         Action::BackToChatList => {
             ctx.shell.state.open_chat_mut().forget_search();
             // A topic-open state implies an active forum_topic_list panel —

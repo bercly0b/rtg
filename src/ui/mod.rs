@@ -14,6 +14,7 @@ mod link_picker_popup;
 mod message_info_popup;
 mod message_input;
 mod message_rendering;
+mod pinned_messages_popup;
 mod popup_utils;
 mod reaction_picker_popup;
 pub mod shell;

@@ -1,4 +1,4 @@
-use tdlib_rs::enums::{ChatType as TdChatType, MessageSender, MessageTopic};
+use tdlib_rs::enums::{ChatType as TdChatType, MessageSender, MessageTopic, SearchMessagesFilter};
 use tdlib_rs::types::{Chat, FoundChatMessages, Message, Usernames};
 
 use crate::domain::global_search_state::{
@@ -10,6 +10,7 @@ use crate::telegram::tdlib_client::TdLibError;
 use crate::telegram::tdlib_mappers;
 use crate::usecases::global_search::GlobalSearchError;
 use crate::usecases::locate_message::LocateMessageError;
+use crate::usecases::pinned_messages::PinnedMessagesError;
 
 use super::chat_list::{resolve_user, ChatDataResolver};
 use super::TdLibAuthBackend;
@@ -75,8 +76,55 @@ impl TdLibAuthBackend {
         let from_message_id = offset.parse().unwrap_or(0);
         let found = self
             .client
-            .search_chat_messages(chat.chat_id, chat.topic_id, query, from_message_id, limit)
+            .search_chat_messages(
+                chat.chat_id,
+                chat.topic_id,
+                query,
+                None,
+                from_message_id,
+                limit,
+            )
             .map_err(|error| unavailable(&error))?;
+
+        Ok(chat_messages_page(&self.client, &found))
+    }
+
+    /// Counts the pinned messages of `chat` via `getChatMessageCount` with
+    /// `searchMessagesFilterPinned`.
+    pub fn pinned_message_count(&self, chat: SearchedChat) -> Result<u32, PinnedMessagesError> {
+        let count = self
+            .client
+            .get_chat_message_count(chat.chat_id, chat.topic_id, SearchMessagesFilter::Pinned)
+            .map_err(|error| pinned_unavailable(&error))?;
+
+        u32::try_from(count).map_err(|_| {
+            tracing::warn!(count, "TDLib does not know the number of pinned messages");
+            PinnedMessagesError::Unavailable
+        })
+    }
+
+    /// Returns a page of the pinned messages of `chat` via
+    /// `searchChatMessages` with an empty query and
+    /// `searchMessagesFilterPinned`; pages as in
+    /// [`Self::search_chat_messages`].
+    pub fn pinned_messages(
+        &self,
+        chat: SearchedChat,
+        offset: &str,
+    ) -> Result<FoundMessagesPage, PinnedMessagesError> {
+        let limit = i32::try_from(MESSAGES_PAGE_SIZE).unwrap_or(i32::MAX);
+        let from_message_id = offset.parse().unwrap_or(0);
+        let found = self
+            .client
+            .search_chat_messages(
+                chat.chat_id,
+                chat.topic_id,
+                "",
+                Some(SearchMessagesFilter::Pinned),
+                from_message_id,
+                limit,
+            )
+            .map_err(|error| pinned_unavailable(&error))?;
 
         Ok(chat_messages_page(&self.client, &found))
     }
@@ -124,6 +172,11 @@ fn chat_messages_page(
             .filter(|&id| id != 0)
             .map(|id| id.to_string()),
     }
+}
+
+fn pinned_unavailable(error: &TdLibError) -> PinnedMessagesError {
+    tracing::warn!(error = %error, "pinned messages request failed");
+    PinnedMessagesError::Unavailable
 }
 
 fn unavailable(error: &TdLibError) -> GlobalSearchError {

@@ -5,7 +5,9 @@ use crate::{
     usecases::{background::TaskDispatcher, chat_subtitle::ChatSubtitleQuery},
 };
 
-use super::{chat_list, chat_open::OpenChatSync, file_updates, OrchestratorCtx, ShellCtx};
+use super::{
+    chat_list, chat_open::OpenChatSync, file_updates, pinned_messages, OrchestratorCtx, ShellCtx,
+};
 
 /// Processes push updates from TDLib for cache warming and UI refresh.
 ///
@@ -20,6 +22,8 @@ pub(super) fn handle_chat_updates<D: TaskDispatcher>(
 ) {
     let mut reload_chat_ids = HashSet::new();
     let mut should_refresh_chat_list = false;
+    // "Unpin all" brings one update per message; they are counted once.
+    let mut recount_pinned_messages = false;
 
     for update in updates {
         match update {
@@ -69,6 +73,9 @@ pub(super) fn handle_chat_updates<D: TaskDispatcher>(
                         .open_chat_mut()
                         .update_message_reaction_count(message_id, reaction_count);
                 }
+            }
+            ChatUpdate::PinnedMessagesChanged { chat_id } => {
+                recount_pinned_messages |= ctx.shell.state.open_chat().chat_id() == Some(chat_id);
             }
             ChatUpdate::UserStatusChanged { user_id } => {
                 // Re-resolve subtitle for the open private chat if it belongs
@@ -178,6 +185,9 @@ pub(super) fn handle_chat_updates<D: TaskDispatcher>(
 
     if should_refresh_chat_list {
         chat_list::dispatch_chat_list_refresh(&mut ctx.shell, ctx.chat_list_loads, false);
+    }
+    if recount_pinned_messages {
+        pinned_messages::request_count(&mut ctx.shell);
     }
     if !reload_chat_ids.is_empty() {
         maybe_refresh_open_chat_messages(&mut ctx.shell, ctx.open_chat_sync, &reload_chat_ids);

@@ -18,6 +18,7 @@ pub mod logout;
 pub mod media_probe;
 pub mod message_info;
 pub mod message_reactions;
+pub mod pinned_messages;
 pub mod pty;
 pub mod resolve_mention;
 pub mod self_update;

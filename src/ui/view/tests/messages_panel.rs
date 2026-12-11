@@ -246,3 +246,41 @@ fn empty_placeholder_includes_logo_version_and_slogan() {
         .any(|t| *t == format!("v{}", env!("CARGO_PKG_VERSION"))));
     assert!(texts.iter().any(|t| t == messages_panel::RTG_SLOGAN));
 }
+
+#[test]
+fn pinned_messages_get_a_row_and_a_line_under_the_header() {
+    let mut state = state_with_open_chat("Alice", ChatType::Private);
+    state.open_chat_mut().set_pinned_message_count(3);
+
+    let rows = render_messages_panel(&mut state);
+
+    assert_eq!(rows[0].trim_end(), " Alice");
+    assert_eq!(rows[2], "\u{2500}".repeat(40));
+    assert_eq!(rows[3].trim_end(), " 3 pinned messages");
+    assert_eq!(rows[4], "\u{2500}".repeat(40));
+    assert!(rows[5..].concat().contains("msg"), "got: {rows:?}");
+}
+
+#[test]
+fn a_single_pinned_message_is_named_in_the_singular() {
+    let mut state = state_with_open_chat("Alice", ChatType::Private);
+    state.open_chat_mut().set_pinned_message_count(1);
+
+    let rows = render_messages_panel(&mut state);
+
+    assert_eq!(rows[3].trim_end(), " 1 pinned message");
+}
+
+#[test]
+fn the_header_has_no_pinned_row_without_pinned_messages_or_before_they_are_counted() {
+    let mut state = state_with_open_chat("Alice", ChatType::Private);
+    let uncounted = render_messages_panel(&mut state);
+
+    state.open_chat_mut().set_pinned_message_count(0);
+    let none = render_messages_panel(&mut state);
+
+    for rows in [uncounted, none] {
+        assert!(!rows.concat().contains("pinned"), "got: {rows:?}");
+        assert_ne!(rows[4], "\u{2500}".repeat(40));
+    }
+}

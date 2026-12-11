@@ -16,6 +16,7 @@ mod message_actions;
 mod message_input;
 mod message_jump;
 mod message_results;
+mod pinned_messages;
 mod popups;
 mod self_update;
 mod voice;

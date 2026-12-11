@@ -1,5 +1,5 @@
 use ratatui::{
-    layout::{Alignment, Rect},
+    layout::{Alignment, Constraint, Direction, Layout, Rect},
     style::{Color, Modifier, Style},
     text::{Line, Span},
     widgets::{Block, Padding, Paragraph},
@@ -19,7 +19,7 @@ use crate::ui::message_rendering::{
 use crate::ui::styles;
 
 use super::panel_header::{render_panel_header, PanelHeader};
-use super::panel_title_style;
+use super::{panel_title_style, render_horizontal_separator};
 
 pub(super) fn render_messages_panel(
     frame: &mut Frame<'_>,
@@ -34,6 +34,10 @@ pub(super) fn render_messages_panel(
     let area = match open_chat_header(open_chat, is_active) {
         Some(header) => render_panel_header(frame, area, header),
         None => area,
+    };
+    let area = match open_chat.pinned_message_count() {
+        Some(count) if count > 0 => render_pin_indicator(frame, area, count),
+        _ => area,
     };
 
     let block = || Block::new().padding(Padding::horizontal(1));
@@ -111,6 +115,30 @@ pub(super) fn render_messages_panel(
             }
         }
     }
+}
+
+/// Draws the pin indicator and the line under it at the top of `area` and
+/// returns what is left of the area.
+fn render_pin_indicator(frame: &mut Frame<'_>, area: Rect, count: u32) -> Rect {
+    let [indicator_area, separator_area, content_area] = Layout::default()
+        .direction(Direction::Vertical)
+        .constraints([
+            Constraint::Length(1),
+            Constraint::Length(1),
+            Constraint::Min(0),
+        ])
+        .areas(area);
+
+    let noun = if count == 1 { "message" } else { "messages" };
+    let indicator = Paragraph::new(Line::styled(
+        format!("{count} pinned {noun}"),
+        styles::panel_subtitle_style(),
+    ))
+    .block(Block::new().padding(Padding::horizontal(1)));
+    frame.render_widget(indicator, indicator_area);
+    render_horizontal_separator(frame, separator_area);
+
+    content_area
 }
 
 /// ANSI Shadow rendering of "RTG". All lines share the same display width so

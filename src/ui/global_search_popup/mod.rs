@@ -200,7 +200,12 @@ fn chat_row(chat: &FoundChat, width: usize) -> String {
 
 /// Two lines: the chat, the sender and the date, then the message text. A
 /// message found `in_chat` is not labelled with that chat.
-fn message_row(message: &FoundMessage, in_chat: bool, width: usize, now: LocalTime) -> [String; 2] {
+pub(super) fn message_row(
+    message: &FoundMessage,
+    in_chat: bool,
+    width: usize,
+    now: LocalTime,
+) -> [String; 2] {
     let date = LocalTime::from_unix_millis(message.timestamp_ms)
         .map(|sent| format_date(sent, now))
         .unwrap_or_default();

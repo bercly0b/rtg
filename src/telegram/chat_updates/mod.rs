@@ -133,6 +133,9 @@ fn map_update(update: TdLibUpdate, mapper: &dyn MessageMapper) -> Option<ChatUpd
             chat_id,
             message_ids,
         }),
+        TdLibUpdate::MessageIsPinned { chat_id } => {
+            Some(ChatUpdate::PinnedMessagesChanged { chat_id })
+        }
         TdLibUpdate::MessageContentChanged { chat_id }
         | TdLibUpdate::ChatLastMessage { chat_id }
         | TdLibUpdate::ChatPosition { chat_id }

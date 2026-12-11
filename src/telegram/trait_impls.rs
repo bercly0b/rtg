@@ -1,6 +1,7 @@
 use crate::{
     domain::{
         attachment::{MediaMetadata, OutgoingAttachment},
+        global_search_state::{FoundMessagesPage, SearchedChat},
         message::Message,
     },
     infra::error::AppError,
@@ -21,6 +22,7 @@ use crate::{
         message_reactions::{
             AddReactionQuery, AvailableReactionsQuery, ReactionError, ReactionSource,
         },
+        pinned_messages::{PinnedMessagesError, PinnedMessagesSource},
         resolve_mention::{MentionSource, MentionSourceError},
         send_attachment::{AttachmentSender, SendAttachmentError},
         send_message::{MessageSender, SendMessageSourceError},
@@ -102,6 +104,26 @@ impl GlobalSearchSource for TelegramAdapter {
         match self.tdlib_backend.as_ref() {
             Some(backend) => backend.search_chat_messages(chat, query, offset),
             None => Err(GlobalSearchError::Unavailable),
+        }
+    }
+}
+
+impl PinnedMessagesSource for TelegramAdapter {
+    fn pinned_message_count(&self, chat: SearchedChat) -> Result<u32, PinnedMessagesError> {
+        match self.tdlib_backend.as_ref() {
+            Some(backend) => backend.pinned_message_count(chat),
+            None => Err(PinnedMessagesError::Unavailable),
+        }
+    }
+
+    fn pinned_messages(
+        &self,
+        chat: SearchedChat,
+        offset: &str,
+    ) -> Result<FoundMessagesPage, PinnedMessagesError> {
+        match self.tdlib_backend.as_ref() {
+            Some(backend) => backend.pinned_messages(chat, offset),
+            None => Err(PinnedMessagesError::Unavailable),
         }
     }
 }

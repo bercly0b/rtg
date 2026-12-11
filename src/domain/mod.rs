@@ -28,6 +28,7 @@ pub mod message_input_state;
 pub mod open_chat_state;
 pub mod open_defaults;
 pub mod open_handler;
+pub mod pinned_messages_state;
 pub mod reaction_picker_state;
 pub mod registration_estimate;
 pub mod selectable_list;

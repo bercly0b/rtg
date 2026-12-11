@@ -10,6 +10,7 @@ mod history;
 mod lifecycle;
 mod lookups;
 mod messaging;
+mod pinned;
 mod reactions;
 mod search;
 mod task_result;
@@ -192,6 +193,15 @@ pub trait TaskDispatcher {
     /// `offset` (empty for the first page): in `chat` for in-chat search,
     /// everywhere for global search. The answer arrives as `MessagesFound`.
     fn dispatch_search_messages(&self, chat: Option<SearchedChat>, query: String, offset: String);
+
+    /// Counts the pinned messages of `chat`; the answer arrives as
+    /// `PinnedMessageCountLoaded`.
+    fn dispatch_pinned_message_count(&self, chat: SearchedChat);
+
+    /// Asks for the page of pinned messages of `chat` that starts at `offset`
+    /// (empty for the first page); the answer arrives as
+    /// `PinnedMessagesLoaded`.
+    fn dispatch_pinned_messages(&self, chat: SearchedChat, offset: String);
 
     /// Runs `rtg update` in the background; how it ended arrives as
     /// `SelfUpdateFinished`.

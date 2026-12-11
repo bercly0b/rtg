@@ -1,0 +1,1 @@
+- See the pinned messages of a chat or forum topic: a row under the chat header says how many there are, and `P` lists them and jumps to the chosen one.

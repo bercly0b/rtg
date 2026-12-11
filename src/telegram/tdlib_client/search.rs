@@ -96,25 +96,22 @@ impl TdLibClient {
     }
 
     /// Finds messages of one chat, or of one forum topic of it, via
-    /// `searchChatMessages`, newest first, without a sender or a filter.
-    /// `from_message_id` is 0 for the first page, or the
-    /// `next_from_message_id` of the page before. Secret chats are not
-    /// searched this way.
+    /// `searchChatMessages`, newest first, without a sender. `filter` narrows
+    /// the search to one kind of messages. `from_message_id` is 0 for the
+    /// first page, or the `next_from_message_id` of the page before. Secret
+    /// chats are not searched this way.
     pub fn search_chat_messages(
         &self,
         chat_id: i64,
         topic_id: Option<i32>,
         query: &str,
+        filter: Option<tdlib_rs::enums::SearchMessagesFilter>,
         from_message_id: i64,
         limit: i32,
     ) -> Result<tdlib_rs::types::FoundChatMessages, TdLibError> {
         let client_id = self.client_id;
         let query = query.to_owned();
-        let topic = topic_id.map(|id| {
-            tdlib_rs::enums::MessageTopic::Forum(tdlib_rs::types::MessageTopicForum {
-                forum_topic_id: id,
-            })
-        });
+        let topic = topic_id.map(forum_topic);
 
         self.block_on_request("searchChatMessages", async {
             let tdlib_rs::enums::FoundChatMessages::FoundChatMessages(found) =
@@ -126,11 +123,36 @@ impl TdLibClient {
                     from_message_id,
                     0,
                     limit,
-                    None,
+                    filter,
                     client_id,
                 )
                 .await?;
             Ok(found)
         })
     }
+
+    /// Counts the messages of one kind in a chat, or in one forum topic of
+    /// it, via `getChatMessageCount`, asking the server when TDLib does not
+    /// know the number.
+    pub fn get_chat_message_count(
+        &self,
+        chat_id: i64,
+        topic_id: Option<i32>,
+        filter: tdlib_rs::enums::SearchMessagesFilter,
+    ) -> Result<i32, TdLibError> {
+        let client_id = self.client_id;
+        let topic = topic_id.map(forum_topic);
+
+        self.block_on_request("getChatMessageCount", async {
+            let tdlib_rs::enums::Count::Count(count) = tdlib_rs::functions::get_chat_message_count(
+                chat_id, topic, filter, false, client_id,
+            )
+            .await?;
+            Ok(count.count)
+        })
+    }
+}
+
+fn forum_topic(forum_topic_id: i32) -> tdlib_rs::enums::MessageTopic {
+    tdlib_rs::enums::MessageTopic::Forum(tdlib_rs::types::MessageTopicForum { forum_topic_id })
 }

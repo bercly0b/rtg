@@ -56,6 +56,7 @@ pub enum Action {
     ScrollToLastMessage,
     JumpToReplyOrForward,
     InChatSearch,
+    ShowPinnedMessages,
     // Global
     Quit,
     ShowHelp,

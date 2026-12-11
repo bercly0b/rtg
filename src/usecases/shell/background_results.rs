@@ -1,8 +1,8 @@
 use crate::usecases::background::{BackgroundTaskResult, TaskDispatcher};
 
 use super::{
-    attachments, chat_list, forum, global_search, mentions, message_jump, message_results, popups,
-    self_update, OrchestratorCtx,
+    attachments, chat_list, forum, global_search, mentions, message_jump, message_results,
+    pinned_messages, popups, self_update, OrchestratorCtx,
 };
 
 pub(super) fn handle_background_result<D: TaskDispatcher>(
@@ -266,6 +266,14 @@ pub(super) fn handle_background_result<D: TaskDispatcher>(
             offset,
             result,
         } => global_search::handle_messages_found(&mut ctx.shell, chat, &query, &offset, result),
+        BackgroundTaskResult::PinnedMessageCountLoaded { chat, result } => {
+            pinned_messages::handle_count_loaded(&mut ctx.shell, chat, result)
+        }
+        BackgroundTaskResult::PinnedMessagesLoaded {
+            chat,
+            offset,
+            result,
+        } => pinned_messages::handle_pinned_messages_loaded(&mut ctx.shell, chat, &offset, result),
         BackgroundTaskResult::UpdateAvailable(update) => {
             ctx.shell.state.set_available_update(update);
         }
