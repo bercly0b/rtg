@@ -14,9 +14,14 @@ const FOOTER: &str = "j/k navigate, Enter open, q or Esc close";
 const LOADING: &str = "Loading…";
 /// Rows under the list: the status line and the footer.
 const CHROME_ROWS: usize = 2;
+const BORDER_ROWS: usize = 2;
+/// A message takes two lines: who and when, then the text.
+const ROW_LINES: usize = 2;
 
 pub fn render_pinned_messages(frame: &mut Frame<'_>, area: Rect, state: &PinnedMessagesState) {
-    let popup_area = popup_utils::centered_rect(area, 80, 70);
+    let largest = popup_utils::centered_rect(area, 80, 70);
+    let popup_area =
+        popup_utils::centered(area, largest.width, popup_height(state, largest.height));
     let block = Block::default()
         .title(title(state))
         .borders(Borders::ALL)
@@ -33,6 +38,12 @@ pub fn render_pinned_messages(frame: &mut Frame<'_>, area: Rect, state: &PinnedM
 
     frame.render_widget(Clear, popup_area);
     frame.render_widget(Paragraph::new(lines).block(block), popup_area);
+}
+
+/// The popup is as tall as its messages need, up to `max_height`.
+fn popup_height(state: &PinnedMessagesState, max_height: u16) -> u16 {
+    let rows = state.messages().len() * ROW_LINES + CHROME_ROWS + BORDER_ROWS;
+    popup_utils::saturating_u16(rows).min(max_height)
 }
 
 fn title(state: &PinnedMessagesState) -> String {
@@ -199,6 +210,20 @@ mod tests {
     fn the_title_names_the_topic_when_one_is_open() {
         assert_eq!(title(&loading(None)), " Pinned messages ");
         assert_eq!(title(&loading(Some("Backend"))), " Pinned in Backend ");
+    }
+
+    #[test]
+    fn the_popup_is_as_tall_as_its_messages_up_to_the_most_it_may_take() {
+        let one = loaded(vec![message("Bob", now(), "one")], None);
+        let many = loaded(
+            (0..30).map(|_| message("Bob", now(), "one")).collect(),
+            None,
+        );
+
+        assert_eq!(popup_height(&loading(None), 20), 4);
+        assert_eq!(popup_height(&one, 20), 6);
+        assert_eq!(popup_height(&two_pinned(), 20), 8);
+        assert_eq!(popup_height(&many, 20), 20);
     }
 
     #[test]

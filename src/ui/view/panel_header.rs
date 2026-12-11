@@ -4,19 +4,15 @@ use ratatui::{
     widgets::{Block, Padding, Paragraph},
     Frame,
 };
-use unicode_width::UnicodeWidthStr;
 
 use super::render_horizontal_separator;
 use super::text_utils::truncate_to_display_width;
 
 const PANEL_HEADER_TEXT_HEIGHT: u16 = 2;
-const INDICATOR_GAP: usize = 1;
 
 pub(super) struct PanelHeader {
     pub title: Span<'static>,
     pub subtitle: Span<'static>,
-    /// Shown whole at the right end of the first row; the title gives way.
-    pub indicator: Option<Span<'static>>,
 }
 
 /// Draws the panel header and the line under it at the top of `area` and
@@ -32,24 +28,13 @@ pub(super) fn render_panel_header(frame: &mut Frame<'_>, area: Rect, header: Pan
         .areas(area);
 
     let width = header_area.width.saturating_sub(2) as usize;
-    let indicator_width = header
-        .indicator
-        .as_ref()
-        .map_or(0, |indicator| indicator.content.width() + INDICATOR_GAP);
-    let title_width = width.saturating_sub(indicator_width);
-    let (title, _) = truncate_to_display_width(&header.title.content, title_width);
-    // A cut inside a wide character leaves the title a column short.
-    let padding = title_width.saturating_sub(title.width());
-    let mut title_line = vec![Span::styled(title, header.title.style)];
-    if let Some(indicator) = header.indicator {
-        title_line.push(Span::raw(" ".repeat(padding + INDICATOR_GAP)));
-        title_line.push(indicator);
-    }
-    let (subtitle, _) = truncate_to_display_width(&header.subtitle.content, width);
-    let lines = vec![
-        Line::from(title_line),
-        Line::from(Span::styled(subtitle, header.subtitle.style)),
-    ];
+    let lines: Vec<Line<'static>> = [header.title, header.subtitle]
+        .into_iter()
+        .map(|span| {
+            let (text, _) = truncate_to_display_width(&span.content, width);
+            Line::from(Span::styled(text, span.style))
+        })
+        .collect();
 
     let paragraph = Paragraph::new(lines).block(Block::new().padding(Padding::horizontal(1)));
     frame.render_widget(paragraph, header_area);

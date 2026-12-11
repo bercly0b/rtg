@@ -247,38 +247,40 @@ fn empty_placeholder_includes_logo_version_and_slogan() {
     assert!(texts.iter().any(|t| t == messages_panel::RTG_SLOGAN));
 }
 
-fn indicator(state: &ShellState) -> Option<String> {
-    messages_panel::open_chat_header(state.open_chat(), true)
-        .expect("an open chat has a panel header")
-        .indicator
-        .map(|span| span.content.into_owned())
-}
-
 #[test]
-fn header_shows_the_pin_indicator_with_the_number_of_pinned_messages() {
+fn pinned_messages_get_a_row_and_a_line_under_the_header() {
     let mut state = state_with_open_chat("Alice", ChatType::Private);
     state.open_chat_mut().set_pinned_message_count(3);
 
-    assert_eq!(indicator(&state).as_deref(), Some("📌 3"));
+    let rows = render_messages_panel(&mut state);
+
+    assert_eq!(rows[0].trim_end(), " Alice");
+    assert_eq!(rows[2], "\u{2500}".repeat(40));
+    assert_eq!(rows[3].trim_end(), " 3 pinned messages");
+    assert_eq!(rows[4], "\u{2500}".repeat(40));
+    assert!(rows[5..].concat().contains("msg"), "got: {rows:?}");
 }
 
 #[test]
-fn header_has_no_pin_indicator_without_pinned_messages_or_before_they_are_counted() {
+fn a_single_pinned_message_is_named_in_the_singular() {
     let mut state = state_with_open_chat("Alice", ChatType::Private);
-    assert_eq!(indicator(&state), None);
-
-    state.open_chat_mut().set_pinned_message_count(0);
-    assert_eq!(indicator(&state), None);
-}
-
-#[test]
-fn the_pin_indicator_is_drawn_at_the_right_of_the_chat_title() {
-    let mut state = state_with_open_chat("Alice", ChatType::Private);
-    state.open_chat_mut().set_pinned_message_count(12);
+    state.open_chat_mut().set_pinned_message_count(1);
 
     let rows = render_messages_panel(&mut state);
 
-    assert!(rows[0].starts_with(" Alice "), "got: {rows:?}");
-    assert!(rows[0].trim_end().ends_with("12"), "got: {rows:?}");
-    assert!(rows[0].contains("📌"), "got: {rows:?}");
+    assert_eq!(rows[3].trim_end(), " 1 pinned message");
+}
+
+#[test]
+fn the_header_has_no_pinned_row_without_pinned_messages_or_before_they_are_counted() {
+    let mut state = state_with_open_chat("Alice", ChatType::Private);
+    let uncounted = render_messages_panel(&mut state);
+
+    state.open_chat_mut().set_pinned_message_count(0);
+    let none = render_messages_panel(&mut state);
+
+    for rows in [uncounted, none] {
+        assert!(!rows.concat().contains("pinned"), "got: {rows:?}");
+        assert_ne!(rows[4], "\u{2500}".repeat(40));
+    }
 }

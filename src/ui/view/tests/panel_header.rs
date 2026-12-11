@@ -9,15 +9,6 @@ use ratatui::{
 use super::super::panel_header::{render_panel_header, unread_label, PanelHeader};
 
 fn render(width: u16, title: &str, subtitle: &str) -> (Vec<String>, Rect) {
-    render_with_indicator(width, title, subtitle, None)
-}
-
-fn render_with_indicator(
-    width: u16,
-    title: &str,
-    subtitle: &str,
-    indicator: Option<&str>,
-) -> (Vec<String>, Rect) {
     let mut terminal = Terminal::new(TestBackend::new(width, 6)).unwrap();
     let mut content_area = Rect::default();
     terminal
@@ -25,7 +16,6 @@ fn render_with_indicator(
             let header = PanelHeader {
                 title: Span::styled(title.to_owned(), Style::default().fg(Color::Green)),
                 subtitle: Span::raw(subtitle.to_owned()),
-                indicator: indicator.map(|text| Span::raw(text.to_owned())),
             };
             content_area = render_panel_header(frame, frame.area(), header);
         })
@@ -65,7 +55,6 @@ fn header_rows_keep_the_styles_they_were_given() {
             let header = PanelHeader {
                 title: Span::styled("Alice", Style::default().fg(Color::Green)),
                 subtitle: Span::styled("online", Style::default().fg(Color::DarkGray)),
-                indicator: None,
             };
             render_panel_header(frame, frame.area(), header);
         })
@@ -89,28 +78,6 @@ fn long_header_rows_are_cut_with_an_ellipsis() {
 
     assert_eq!(rows[0], " A very ... ");
     assert_eq!(rows[1], " a very ... ");
-}
-
-#[test]
-fn the_indicator_sits_at_the_right_end_of_the_first_row() {
-    let (rows, _) = render_with_indicator(20, "Alice", "online", Some("[3]"));
-
-    assert_eq!(rows[0], " Alice          [3] ");
-    assert_eq!(rows[1].trim_end(), " online");
-}
-
-#[test]
-fn a_long_title_is_cut_to_leave_the_indicator_whole() {
-    let (rows, _) = render_with_indicator(20, "A very long chat title", "", Some("[3]"));
-
-    assert_eq!(rows[0], " A very long... [3] ");
-}
-
-#[test]
-fn the_indicator_stays_at_the_right_end_when_the_cut_falls_inside_a_wide_character() {
-    let (rows, _) = render_with_indicator(20, "日本語日本語日本語日本語", "", Some("[3]"));
-
-    assert!(rows[0].ends_with("[3] "), "got: {:?}", rows[0]);
 }
 
 #[test]

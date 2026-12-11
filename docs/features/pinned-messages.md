@@ -1,7 +1,7 @@
 # Pinned messages
 
 RTG shows the pinned messages of the open chat, or of the open forum topic:
-the header says how many there are, and a popup lists them and jumps to the
+a row under the header says how many there are, and a popup lists them and jumps to the
 chosen one (see "Pinned message" and "Pin indicator" in
 [GLOSSARY.md](../../GLOSSARY.md)). Pinned chats of the chat list are another
 thing.
@@ -10,12 +10,12 @@ Pinning and unpinning are not available in RTG.
 
 ## The pin indicator
 
-`📌 N` at the right end of the first row of the messages panel header, where
-N is the number of pinned messages of the chat or of the open topic.
+A row under the messages panel header that says how many pinned messages the
+chat or the open topic has: "3 pinned messages", "1 pinned message". A line
+sets it apart from the messages, like the one under the header.
 
 - Without pinned messages, and until Telegram has said how many there are,
-  the header has no indicator.
-- When the panel is narrow the chat title is cut; the indicator stays whole.
+  the row and its line are not there: the header is its two rows and a line.
 - The number is asked for when the chat or topic opens, and again whenever a
   message of the chat is pinned or unpinned. Deleting a pinned message does
   not change it until then.
@@ -42,6 +42,9 @@ popup.
 - `j` / `k` and the arrow keys move the selection.
 - `Enter` jumps to the selected message and closes the popup.
 - `q` and `Esc` close the popup.
+
+The popup is as tall as its messages need, up to 70% of the window; a longer
+list scrolls.
 
 The list is loaded anew every time the popup opens: nothing is remembered. A
 page holds 20 messages, and the next page is loaded when the selection
