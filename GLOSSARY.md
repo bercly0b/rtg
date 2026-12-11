@@ -126,6 +126,10 @@ _Avoid_: go to message, scroll to message, open at message
 The message a message jump lands on.
 _Avoid_: anchor, focused message, highlighted message
 
+**Forwarding**:
+Sending an existing message into a chat so that it keeps its original sender, shown as "Forwarded from"; not a copy.
+_Avoid_: sharing, resending, reposting
+
 **Pinned message**:
 A message marked as pinned in a chat or in a forum topic; not a pinned chat.
 _Avoid_: pin, pinned post
