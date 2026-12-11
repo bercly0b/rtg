@@ -345,3 +345,26 @@ fn update_message_reaction_count_ignores_unknown_id() {
 
     assert_eq!(state.messages()[0].reaction_count, 0);
 }
+
+#[test]
+fn pending_message_is_shown_as_forwarded_from_its_author() {
+    let mut state = OpenChatState::default();
+    state.set_loading(1, "Chat".to_owned(), ChatType::Private);
+    state.set_ready(vec![message(1, "A")]);
+    let pending_id = state.add_pending_message(
+        "Hello".to_owned(),
+        crate::domain::message::MessageMedia::None,
+        None,
+    );
+
+    state.set_pending_forwarded_from(pending_id, "Alice".to_owned());
+
+    assert_eq!(
+        state.messages()[1].forward_info,
+        Some(crate::domain::message::ForwardInfo {
+            sender_name: "Alice".to_owned(),
+            origin: None,
+        })
+    );
+    assert_eq!(state.messages()[0].forward_info, None);
+}

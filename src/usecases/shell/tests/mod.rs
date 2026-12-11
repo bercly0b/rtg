@@ -9,6 +9,7 @@ mod dispatcher;
 mod factories;
 mod fixtures;
 mod forum;
+mod forwarding;
 mod global_search;
 mod help_popup;
 mod in_chat_search;

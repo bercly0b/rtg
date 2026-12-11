@@ -64,6 +64,43 @@ impl TdLibClient {
         })
     }
 
+    /// Forwards a message into a chat or forum topic, keeping its original
+    /// sender. Returns `None` when TDLib says the message cannot be forwarded.
+    /// See [`send_message`](Self::send_message) for the `topic_id` semantics.
+    pub fn forward_message(
+        &self,
+        chat_id: i64,
+        topic_id: Option<i32>,
+        from_chat_id: i64,
+        message_id: i64,
+    ) -> Result<Option<tdlib_rs::types::Message>, TdLibError> {
+        let client_id = self.client_id;
+
+        self.block_on_request("forwardMessages", async {
+            let messages = tdlib_rs::functions::forward_messages(
+                chat_id,
+                topic_id.map(|id| {
+                    tdlib_rs::enums::MessageTopic::Forum(tdlib_rs::types::MessageTopicForum {
+                        forum_topic_id: id,
+                    })
+                }),
+                from_chat_id,
+                vec![message_id],
+                None,  // options
+                false, // send_copy
+                false, // remove_caption
+                client_id,
+            )
+            .await?;
+
+            match messages {
+                tdlib_rs::enums::Messages::Messages(m) => {
+                    Ok(m.messages.into_iter().next().flatten())
+                }
+            }
+        })
+    }
+
     /// Sends a voice note to a chat or forum topic.
     ///
     /// The voice note file must be Opus-encoded in an OGG container.

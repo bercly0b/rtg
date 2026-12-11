@@ -378,7 +378,7 @@ fn open_chat_action_is_not_resolved_in_forum_topic_list_context() {
 }
 
 #[test]
-fn f_shows_chat_folders_only_in_chat_list() {
+fn f_shows_chat_folders_in_chat_list_and_forwards_in_messages() {
     let mut km = Keymap::default();
     assert_eq!(
         km.resolve("f", false, KeyContext::ChatList),
@@ -390,7 +390,7 @@ fn f_shows_chat_folders_only_in_chat_list() {
     );
     assert_eq!(
         km.resolve("f", false, KeyContext::Messages),
-        ResolveResult::Unmatched
+        ResolveResult::Action(Action::ForwardMessage, 1)
     );
 }
 

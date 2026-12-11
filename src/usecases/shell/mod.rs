@@ -7,6 +7,7 @@ mod chat_updates;
 mod command_popup;
 mod file_updates;
 mod forum;
+mod forwarding;
 mod global_search;
 mod info_picker;
 mod key_dispatch;
@@ -28,9 +29,10 @@ use anyhow::Result;
 use crate::{
     domain::{
         chat_list_state::ChatListUiState,
+        events::KeyInput,
         keymap::{KeyContext, Keymap, ResolveResult},
         message_cache::DEFAULT_MIN_DISPLAY_MESSAGES,
-        shell_state::ShellState,
+        shell_state::{ActivePane, ShellState},
     },
     infra::contracts::{ExternalOpener, StorageAdapter},
 };
@@ -240,6 +242,26 @@ where
         key_dispatch::dispatch_forum_topic_list_action(&mut self.as_ctx(), action, multiplier)
     }
 
+    fn handle_key(&mut self, key: &KeyInput) -> Result<()> {
+        if key_dispatch::dispatch_modal_key(&mut self.as_ctx(), key)? {
+            return Ok(());
+        }
+
+        let context = self.state.key_context();
+
+        match self.keymap.resolve(&key.key, key.ctrl, context) {
+            ResolveResult::Action(action, multiplier) => match context {
+                KeyContext::ChatList => self.handle_chat_list_action(action, multiplier),
+                KeyContext::ForumTopicList => {
+                    self.handle_forum_topic_list_action(action, multiplier)
+                }
+                KeyContext::Messages => self.handle_messages_action(action, multiplier),
+                KeyContext::Global => Ok(()),
+            },
+            ResolveResult::Pending | ResolveResult::Unmatched => Ok(()),
+        }
+    }
+
     #[cfg(test)]
     fn send_voice_recording(&mut self) {
         let ctx = &mut self.as_ctx();
@@ -311,22 +333,10 @@ where
                 command_popup::handle_command_exited(&mut ctx.shell, ctx.media, success);
             }
             AppEvent::InputKey(key) => {
-                if key_dispatch::dispatch_modal_key(&mut self.as_ctx(), &key)? {
-                    return Ok(());
-                }
-
-                let context = self.state.key_context();
-
-                match self.keymap.resolve(&key.key, key.ctrl, context) {
-                    ResolveResult::Action(action, multiplier) => match context {
-                        KeyContext::ChatList => self.handle_chat_list_action(action, multiplier)?,
-                        KeyContext::ForumTopicList => {
-                            self.handle_forum_topic_list_action(action, multiplier)?
-                        }
-                        KeyContext::Messages => self.handle_messages_action(action, multiplier)?,
-                        KeyContext::Global => {}
-                    },
-                    ResolveResult::Pending | ResolveResult::Unmatched => {}
+                let pane_before = self.state.active_pane();
+                self.handle_key(&key)?;
+                if pane_before == ActivePane::ChatList {
+                    forwarding::focus_input_in_opened_chat(&mut self.as_ctx().shell);
                 }
             }
             AppEvent::ConnectivityChanged(status) => {

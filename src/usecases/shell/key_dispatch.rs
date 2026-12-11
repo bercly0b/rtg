@@ -15,8 +15,8 @@ use super::{
     chat_open::{self, OpenChatSync},
     chat_search, command_popup,
     file_updates::Downloads,
-    forum, global_search, info_picker, links, message_actions, message_input, message_jump,
-    pinned_messages, popups, self_update, voice, OrchestratorCtx, ShellCtx,
+    forum, forwarding, global_search, info_picker, links, message_actions, message_input,
+    message_jump, pinned_messages, popups, self_update, voice, OrchestratorCtx, ShellCtx,
 };
 
 /// Routes a key to the surface that captures all input while it is open:
@@ -179,20 +179,7 @@ pub(super) fn dispatch_messages_action<D: TaskDispatcher>(
         Action::InChatSearch => global_search::open_in_chat_search(&mut ctx.shell),
         Action::ShowPinnedMessages => pinned_messages::open_pinned_messages(&mut ctx.shell),
         Action::BackToChatList => {
-            ctx.shell.state.open_chat_mut().forget_search();
-            // A topic-open state implies an active forum_topic_list panel —
-            // they're installed and dropped together. If a topic is open, `h`
-            // returns to the topic list without closing the parent chat.
-            if ctx.shell.state.open_chat().topic_id().is_some() {
-                debug_assert!(
-                    ctx.shell.state.forum_topic_list().is_some(),
-                    "topic_id set without forum_topic_list panel — invariant broken"
-                );
-                forum::back_to_topic_list(&mut ctx.shell);
-            } else {
-                chat_open::close_tdlib_chat(&mut ctx.shell, ctx.open_chat_sync);
-                ctx.shell.state.set_active_pane(ActivePane::ChatList);
-            }
+            chat_open::back_to_chat_list(&mut ctx.shell, ctx.open_chat_sync);
         }
         Action::EnterMessageInput if ctx.shell.state.open_chat().is_open() => {
             if ctx.shell.state.open_chat().chat_type() == ChatType::Channel {
@@ -246,6 +233,7 @@ pub(super) fn dispatch_messages_action<D: TaskDispatcher>(
         Action::EditMessage => {
             message_actions::edit_selected_message(&mut ctx.shell);
         }
+        Action::ForwardMessage => forwarding::forward_selected_message(&mut ctx.shell),
         Action::DeleteMessage => {
             message_actions::delete_selected_message(&mut ctx.shell);
         }

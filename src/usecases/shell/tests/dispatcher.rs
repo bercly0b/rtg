@@ -1,5 +1,7 @@
 use super::*;
 use crate::domain::global_search_state::SearchedChat;
+use crate::domain::message::MessageLocation;
+use crate::domain::message_input_state::OutgoingForward;
 use crate::usecases::chat_subtitle::ChatInfoQuery;
 
 // ── Recording task dispatcher for tests ──
@@ -15,6 +17,7 @@ type FileListingRecord = (u64, String, Vec<String>);
 type MarkAsReadRecord = (i64, Option<i32>, Vec<i64>);
 type ChatScopeRecord = (String, crate::domain::global_search_state::ChatScope);
 type ChatMessageSearchRecord = (SearchedChat, String, String);
+type ForwardRecord = (i64, Option<i32>, OutgoingForward);
 
 /// Records what the orchestrator dispatched and allows inspection.
 pub(super) struct RecordingDispatcher {
@@ -49,6 +52,8 @@ pub(super) struct RecordingDispatcher {
     dispatched_chat_searches: RefCell<Vec<ChatScopeRecord>>,
     dispatched_message_searches: RefCell<Vec<(String, String)>>,
     dispatched_chat_message_searches: RefCell<Vec<ChatMessageSearchRecord>>,
+    dispatched_forward_checks: RefCell<Vec<MessageLocation>>,
+    dispatched_forwards: RefCell<Vec<ForwardRecord>>,
     dispatched_pinned_counts: RefCell<Vec<SearchedChat>>,
     dispatched_pinned_messages: RefCell<Vec<(SearchedChat, String)>>,
     dispatched_self_updates: RefCell<usize>,
@@ -88,6 +93,8 @@ impl RecordingDispatcher {
             dispatched_chat_searches: RefCell::new(Vec::new()),
             dispatched_message_searches: RefCell::new(Vec::new()),
             dispatched_chat_message_searches: RefCell::new(Vec::new()),
+            dispatched_forward_checks: RefCell::new(Vec::new()),
+            dispatched_forwards: RefCell::new(Vec::new()),
             dispatched_pinned_counts: RefCell::new(Vec::new()),
             dispatched_pinned_messages: RefCell::new(Vec::new()),
             dispatched_self_updates: RefCell::new(0),
@@ -325,6 +332,15 @@ impl RecordingDispatcher {
         self.dispatched_message_searches.borrow().clone()
     }
 
+    pub(super) fn dispatched_forward_checks(&self) -> Vec<MessageLocation> {
+        self.dispatched_forward_checks.borrow().clone()
+    }
+
+    /// Every dispatched forwarding as `MessageForwarded` would echo it back.
+    pub(super) fn dispatched_forwards(&self) -> Vec<ForwardRecord> {
+        self.dispatched_forwards.borrow().clone()
+    }
+
     pub(super) fn dispatched_pinned_counts(&self) -> Vec<SearchedChat> {
         self.dispatched_pinned_counts.borrow().clone()
     }
@@ -542,6 +558,21 @@ impl TaskDispatcher for RecordingDispatcher {
                 .borrow_mut()
                 .push((query, offset)),
         }
+    }
+
+    fn dispatch_check_forwardable(&self, message: MessageLocation) {
+        self.dispatched_forward_checks.borrow_mut().push(message);
+    }
+
+    fn dispatch_forward_message(
+        &self,
+        chat_id: i64,
+        topic_id: Option<i32>,
+        forward: OutgoingForward,
+    ) {
+        self.dispatched_forwards
+            .borrow_mut()
+            .push((chat_id, topic_id, forward));
     }
 
     fn dispatch_pinned_message_count(&self, chat: SearchedChat) {

@@ -58,6 +58,7 @@ pub(super) const HOTKEY_GROUPS: &[(&str, &[Action])] = &[
             Action::OpenMessage,
             Action::OpenLink,
             Action::CopyMessage,
+            Action::ForwardMessage,
             Action::AddReaction,
             Action::ShowMessageInfo,
             Action::DeleteMessage,

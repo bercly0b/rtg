@@ -1,0 +1,1 @@
+- Forward a message: `f` on a message, open the chat to forward it to, add a comment if you like and press `Enter`.
