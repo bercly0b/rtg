@@ -52,13 +52,16 @@ it. The message is forwarded with its author: there is no "copy without the
 author" and no "without the caption".
 
 Both messages show up in the chat at once as being sent, the forwarded one
-under "Forwarded from" its author, and the focus stays in the input as after
-any sent message.
+under "Forwarded from" its author. After a forwarding with a comment the
+focus stays in the input, as after any sent message; after one without a
+comment it returns to the messages panel, since the input was entered only
+for the comment.
 
 If Telegram refuses, the status bar says "Message cannot be forwarded" or
 "Failed to forward the message", the pending messages are removed, and the
 forwarding returns to the input together with the comment if that was not
-sent, so that `Enter` retries. A comment that did go out stays in the chat.
+sent, so that `Enter` retries (after `i`, when the focus has returned to the
+messages panel). A comment that did go out stays in the chat.
 
 ## TDLib
 

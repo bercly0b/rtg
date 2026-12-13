@@ -370,6 +370,24 @@ fn enter_with_an_empty_input_sends_only_the_forwarding() {
     );
     assert_eq!(o.dispatcher.send_dispatch_count(), 0);
     assert!(o.state().message_input().forward().is_none());
+}
+
+#[test]
+fn a_forwarding_without_a_comment_returns_the_focus_to_the_messages() {
+    let mut o = forwarding_into_chat_2();
+
+    press(&mut o, "enter");
+
+    assert_eq!(o.state().active_pane(), ActivePane::Messages);
+}
+
+#[test]
+fn a_forwarding_with_a_comment_keeps_the_focus_in_the_input() {
+    let mut o = forwarding_into_chat_2();
+    type_text(&mut o, "Look");
+
+    press(&mut o, "enter");
+
     assert_eq!(o.state().active_pane(), ActivePane::MessageInput);
 }
 
@@ -446,7 +464,7 @@ fn a_failed_forwarding_returns_to_the_input_with_its_comment() {
 }
 
 #[test]
-fn enter_retries_a_failed_forwarding() {
+fn a_failed_forwarding_without_a_comment_is_retried_from_the_input() {
     let mut o = forwarding_into_chat_2();
     press(&mut o, "enter");
     forward_ended(
@@ -455,6 +473,7 @@ fn enter_retries_a_failed_forwarding() {
         Err(BackgroundError::new("FORWARD_MESSAGE_FAILED")),
     );
 
+    press(&mut o, "i");
     press(&mut o, "enter");
 
     assert_eq!(o.dispatcher.dispatched_forwards().len(), 2);

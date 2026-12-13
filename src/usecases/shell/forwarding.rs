@@ -110,6 +110,7 @@ pub(super) fn cancel_prepared_forward<D: TaskDispatcher>(
 
 /// Sends the prepared forwarding into the open chat. The text in the input
 /// goes first, as a message of its own; both show up at once as being sent.
+/// A forwarding without a comment takes the focus back to the messages.
 pub(super) fn send_prepared_forward<D: TaskDispatcher>(ctx: &mut ShellCtx<'_, D>) {
     let Some(chat_id) = ctx.state.open_chat().chat_id() else {
         return;
@@ -134,6 +135,12 @@ pub(super) fn send_prepared_forward<D: TaskDispatcher>(ctx: &mut ShellCtx<'_, D>
     ctx.state
         .open_chat_mut()
         .set_pending_forwarded_from(pending_id, forward.author().to_owned());
+
+    // Without a comment the user was in the input only because opening the
+    // chat put them there.
+    if comment.is_none() {
+        ctx.state.set_active_pane(ActivePane::Messages);
+    }
 
     let topic_id = ctx.state.open_chat().topic_id();
     ctx.dispatcher.dispatch_forward_message(
