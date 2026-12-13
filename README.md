@@ -33,6 +33,7 @@ ads. No notifications. Enjoy the silence.
 - Search: quick search in the chat list, global search across chats, contacts and messages, search inside the open chat
 - Forum topics
 - Read, send, reply to, edit, delete and copy messages
+- Forward messages to other chats
 - Reactions
 - Voice messages, recorded with `ffmpeg`
 - Send files from a built-in file picker
@@ -128,6 +129,7 @@ In an open chat:
 | `i` | Write a message |
 | `r` | Reply to the message |
 | `e` | Edit the message |
+| `f` | Forward the message to a chat |
 | `dd` | Delete the message |
 | `y` | Copy the message |
 | `R` | React to the message |

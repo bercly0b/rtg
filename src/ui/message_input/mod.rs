@@ -9,7 +9,7 @@ use ratatui::{
 use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
 
 use crate::domain::{
-    message_input_state::{EditContext, MessageInputState, ReplyContext},
+    message_input_state::{EditContext, ForwardContext, MessageInputState, ReplyContext},
     shell_state::ActivePane,
 };
 
@@ -31,7 +31,10 @@ const PROMPT_SYMBOL: &str = "> ";
 
 /// Returns the number of extra lines needed for the context preview (0 or 1).
 pub fn reply_preview_height(input_state: &MessageInputState) -> u16 {
-    if input_state.reply_to().is_some() || input_state.editing().is_some() {
+    if input_state.reply_to().is_some()
+        || input_state.editing().is_some()
+        || input_state.forward().is_some()
+    {
         1
     } else {
         0
@@ -50,10 +53,13 @@ pub fn render_message_input(
 
     let mut lines: Vec<Line<'static>> = Vec::new();
 
-    // Context preview line (reply or editing)
+    // Context preview line (reply, editing or forward)
     if let Some(editing) = input_state.editing() {
         let effective_width = area.width.saturating_sub(2) as usize;
         lines.push(build_editing_preview_line(editing, effective_width));
+    } else if let Some(forward) = input_state.forward() {
+        let effective_width = area.width.saturating_sub(2) as usize;
+        lines.push(build_forward_preview_line(forward, effective_width));
     } else if let Some(reply) = input_state.reply_to() {
         let effective_width = area.width.saturating_sub(2) as usize; // padding
         lines.push(build_reply_preview_line(reply, effective_width));
@@ -232,6 +238,35 @@ fn build_editing_preview_line(editing: &EditContext, available_width: usize) -> 
         Span::styled(
             label.to_owned(),
             styles::reply_sender_style("Editing", false),
+        ),
+        Span::styled(text, styles::reply_text_style()),
+    ])
+}
+
+fn build_forward_preview_line(forward: &ForwardContext, available_width: usize) -> Line<'static> {
+    let bar = "│ ";
+    let label = "Forward: ";
+    let message = &forward.message;
+    let sender_name = if message.is_outgoing {
+        "You"
+    } else {
+        message.sender_name.as_str()
+    };
+    let sender = format!("{sender_name}: ");
+    let prefix_width = bar.width() + label.width() + sender.width();
+    let max_text_width = available_width.saturating_sub(prefix_width);
+    let content = message.display_content();
+    let text = truncate_to_width(content.lines().next().unwrap_or(""), max_text_width);
+
+    Line::from(vec![
+        Span::styled(bar.to_owned(), styles::reply_bar_style()),
+        Span::styled(
+            label.to_owned(),
+            styles::reply_sender_style("Forward", false),
+        ),
+        Span::styled(
+            sender,
+            styles::reply_sender_style(sender_name, message.is_outgoing),
         ),
         Span::styled(text, styles::reply_text_style()),
     ])

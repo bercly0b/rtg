@@ -228,6 +228,27 @@ pub(super) fn jump_into_chat<D: TaskDispatcher>(
     super::message_jump::start(ctx, sync, message_id);
 }
 
+/// Returns from the messages panel to the list its chat was opened from.
+pub(super) fn back_to_chat_list<D: TaskDispatcher>(
+    ctx: &mut ShellCtx<'_, D>,
+    sync: &mut OpenChatSync,
+) {
+    ctx.state.open_chat_mut().forget_search();
+    // A topic-open state implies an active forum_topic_list panel —
+    // they're installed and dropped together. If a topic is open, `h`
+    // returns to the topic list without closing the parent chat.
+    if ctx.state.open_chat().topic_id().is_some() {
+        debug_assert!(
+            ctx.state.forum_topic_list().is_some(),
+            "topic_id set without forum_topic_list panel — invariant broken"
+        );
+        super::forum::back_to_topic_list(ctx);
+    } else {
+        close_tdlib_chat(ctx, sync);
+        ctx.state.set_active_pane(ActivePane::ChatList);
+    }
+}
+
 /// Prefetches messages for the currently highlighted chat in the chat list.
 ///
 /// Triggered by j/k navigation. Skips if:

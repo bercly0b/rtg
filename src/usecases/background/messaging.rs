@@ -263,7 +263,7 @@ pub(super) fn dispatch_send_attachment<
     }
 }
 
-fn refresh_messages_after_send<M: MessagesSource>(
+pub(super) fn refresh_messages_after_send<M: MessagesSource>(
     messages_source: &M,
     tx: &Sender<BackgroundTaskResult>,
     chat_id: i64,

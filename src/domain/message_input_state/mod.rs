@@ -1,5 +1,7 @@
 //! State management for the message input field.
 
+use super::message::Message;
+
 /// Maximum allowed input length (Telegram message limit).
 const MAX_INPUT_LENGTH: usize = 4096;
 
@@ -26,6 +28,38 @@ pub struct OutgoingMessage {
     pub reply_to: Option<ReplyContext>,
 }
 
+/// A message prepared for forwarding. It stays at the input until Enter
+/// sends it into the chat that is open then, or Esc drops it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ForwardContext {
+    /// The chat `message` lies in.
+    pub chat_id: i64,
+    pub message: Message,
+}
+
+impl ForwardContext {
+    /// Whom the forwarded message is shown as forwarded from: forwarding a
+    /// forwarded message keeps its original sender.
+    pub fn author(&self) -> &str {
+        match &self.message.forward_info {
+            Some(forward) => &forward.sender_name,
+            None => &self.message.sender_name,
+        }
+    }
+}
+
+/// A forwarding sent from the input and shown as the pending message
+/// `pending_id` until Telegram accepts it; on failure it is put back into
+/// the input.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OutgoingForward {
+    pub pending_id: i64,
+    pub forward: ForwardContext,
+    /// The text typed with the forwarding: it is sent first, as a message of
+    /// its own.
+    pub comment: Option<OutgoingMessage>,
+}
+
 /// Context for an in-progress message edit.
 ///
 /// Stored while the user is editing a message and consumed when Enter is pressed.
@@ -48,6 +82,9 @@ pub struct MessageInputState {
     reply_to: Option<ReplyContext>,
     /// Active edit context (set when user presses `e` on a message).
     editing: Option<EditContext>,
+    /// The message prepared for forwarding (set when user presses `f` on a
+    /// message). At most one of the three contexts is set.
+    forward: Option<ForwardContext>,
 }
 
 impl MessageInputState {
@@ -123,12 +160,13 @@ impl MessageInputState {
         self.cursor_position = self.text.chars().count();
     }
 
-    /// Clears all text, reply context, edit context, and resets cursor.
+    /// Clears all text, reply, edit and forward context, and resets cursor.
     pub fn clear(&mut self) {
         self.text.clear();
         self.cursor_position = 0;
         self.reply_to = None;
         self.editing = None;
+        self.forward = None;
     }
 
     /// Replaces the current text and moves cursor to the end.
@@ -146,6 +184,7 @@ impl MessageInputState {
 
     /// Sets the reply context (user pressed `r` on a message).
     pub fn set_reply_to(&mut self, reply: ReplyContext) {
+        self.forward = None;
         self.reply_to = Some(reply);
     }
 
@@ -165,6 +204,9 @@ impl MessageInputState {
     /// same text and reply target, not an edit of another message.
     pub fn restore_failed_send(&mut self, text: &str, reply_to: Option<ReplyContext>) {
         self.set_text(text);
+        if reply_to.is_some() {
+            self.forward = None;
+        }
         self.reply_to = reply_to;
         self.editing = None;
     }
@@ -175,6 +217,7 @@ impl MessageInputState {
 
     pub fn set_editing(&mut self, ctx: EditContext) {
         self.reply_to = None;
+        self.forward = None;
         self.set_text(&ctx.original_text);
         self.editing = Some(ctx);
     }
@@ -185,6 +228,35 @@ impl MessageInputState {
 
     pub fn take_editing(&mut self) -> Option<EditContext> {
         self.editing.take()
+    }
+
+    pub fn forward(&self) -> Option<&ForwardContext> {
+        self.forward.as_ref()
+    }
+
+    /// Prepares `forward` in place of a reply or an edit; the text stays.
+    pub fn set_forward(&mut self, forward: ForwardContext) {
+        self.reply_to = None;
+        self.editing = None;
+        self.forward = Some(forward);
+    }
+
+    pub fn clear_forward(&mut self) {
+        self.forward = None;
+    }
+
+    pub fn take_forward(&mut self) -> Option<ForwardContext> {
+        self.forward.take()
+    }
+
+    /// Puts a failed forwarding back into the input, so that Enter retries
+    /// it. `comment` is its text that was not sent; without one the text in
+    /// the input stays.
+    pub fn restore_failed_forward(&mut self, forward: ForwardContext, comment: Option<&str>) {
+        if let Some(comment) = comment {
+            self.set_text(comment);
+        }
+        self.set_forward(forward);
     }
 
     /// Converts character index to byte index.

@@ -39,6 +39,7 @@ pub enum Action {
     EnterMessageInput,
     ReplyToMessage,
     EditMessage,
+    ForwardMessage,
     #[strum(serialize = "copy_message_to_clipboard")]
     CopyMessage,
     DeleteMessage,

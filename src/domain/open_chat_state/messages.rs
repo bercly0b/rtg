@@ -1,5 +1,5 @@
 use super::{MessageSource, OpenChatState, OpenChatUiState, ScrollOffset};
-use crate::domain::message::{set_upload_progress, Message, MessageStatus, ReplyInfo};
+use crate::domain::message::{set_upload_progress, ForwardInfo, Message, MessageStatus, ReplyInfo};
 
 impl OpenChatState {
     /// Updates the `FileInfo` of a specific message by ID.
@@ -137,6 +137,16 @@ impl OpenChatState {
         self.selected_index = Some(self.messages.len() - 1);
         self.scroll_offset = ScrollOffset::BOTTOM;
         self.last_pending_id
+    }
+
+    /// Shows the pending message `pending_id` as forwarded from `sender_name`.
+    pub fn set_pending_forwarded_from(&mut self, pending_id: i64, sender_name: String) {
+        if let Some(msg) = self.messages.iter_mut().find(|m| m.id == pending_id) {
+            msg.forward_info = Some(ForwardInfo {
+                sender_name,
+                origin: None,
+            });
+        }
     }
 
     /// Removes a message by ID from the current list (optimistic deletion or

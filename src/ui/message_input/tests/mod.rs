@@ -269,3 +269,59 @@ fn editing_preview_keeps_short_text_intact() {
 
     assert_eq!(line.to_string(), "│ Editing: fix typo");
 }
+
+fn forward_of(sender_name: &str, is_outgoing: bool, text: &str) -> ForwardContext {
+    use crate::domain::message::{Message, MessageMedia, MessageStatus};
+
+    ForwardContext {
+        chat_id: 1,
+        message: Message {
+            id: 1,
+            sender: None,
+            sender_name: sender_name.to_owned(),
+            text: text.to_owned(),
+            timestamp_ms: 0,
+            is_outgoing,
+            media: MessageMedia::Photo,
+            status: MessageStatus::Delivered,
+            file_info: None,
+            call_info: None,
+            reply_to: None,
+            forward_info: None,
+            reaction_count: 0,
+            links: Vec::new(),
+            is_edited: false,
+            is_service: false,
+        },
+    }
+}
+
+#[test]
+fn reply_preview_height_is_one_when_forward_set() {
+    let mut state = MessageInputState::default();
+    state.set_forward(forward_of("Alice", false, "Hello"));
+
+    assert_eq!(reply_preview_height(&state), 1);
+}
+
+#[test]
+fn forward_preview_names_the_sender_and_the_first_line_of_the_message() {
+    let line = build_forward_preview_line(&forward_of("Alice", false, ""), 80);
+
+    assert_eq!(line.to_string(), "│ Forward: Alice: [Photo]");
+}
+
+#[test]
+fn forward_preview_of_an_own_message_names_you() {
+    let line = build_forward_preview_line(&forward_of("Me Myself", true, ""), 80);
+
+    assert_eq!(line.to_string(), "│ Forward: You: [Photo]");
+}
+
+#[test]
+fn forward_preview_fits_available_width() {
+    let line = build_forward_preview_line(&forward_of("Alice", false, "caption"), 20);
+
+    assert_eq!(line.width(), 20);
+    assert!(line.to_string().ends_with('…'));
+}

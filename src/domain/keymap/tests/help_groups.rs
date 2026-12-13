@@ -117,6 +117,7 @@ fn help_groups_for_messages() {
                     "open_message",
                     "open_link_or_mention",
                     "copy_message_to_clipboard",
+                    "forward_message",
                     "add_reaction",
                     "show_message_info",
                     "delete_message",

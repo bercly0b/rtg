@@ -6,6 +6,7 @@
 mod chat_list;
 mod error_mapping;
 mod file_ops;
+mod forwarding;
 mod history;
 mod lifecycle;
 mod lookups;
@@ -21,9 +22,10 @@ use crate::domain::{
     chat_folder::ChatListKind,
     global_search_state::{ChatScope, SearchedChat},
     message::MessageLocation,
-    message_input_state::OutgoingMessage,
+    message_input_state::{OutgoingForward, OutgoingMessage},
 };
 
+pub use forwarding::MESSAGE_NOT_FORWARDABLE;
 pub use lookups::{CHAT_INFO_NOT_FOUND, MESSAGE_NOT_FOUND};
 pub use messaging::ATTACHMENT_TOO_LARGE;
 pub use task_result::{BackgroundError, BackgroundTaskResult};
@@ -75,6 +77,19 @@ pub trait TaskDispatcher {
     /// failed send can be rolled back and retried.
     fn dispatch_send_message(&self, chat_id: i64, topic_id: Option<i32>, message: OutgoingMessage);
     fn dispatch_edit_message(&self, chat_id: i64, message_id: i64, text: String);
+    /// Asks whether Telegram lets `message` be forwarded; the answer arrives
+    /// as `ForwardabilityChecked`.
+    fn dispatch_check_forwardable(&self, message: MessageLocation);
+    /// Sends the comment of `forward`, if it has one, and then forwards its
+    /// message into the chat or forum topic; `MessageForwarded` echoes
+    /// `forward` back so that a failed forwarding can be rolled back and
+    /// retried.
+    fn dispatch_forward_message(
+        &self,
+        chat_id: i64,
+        topic_id: Option<i32>,
+        forward: OutgoingForward,
+    );
 
     /// Informs TDLib that the user has opened a chat (fire-and-forget).
     ///

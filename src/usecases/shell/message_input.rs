@@ -13,11 +13,14 @@ pub(super) fn handle_message_input_key<D: TaskDispatcher>(ctx: &mut ShellCtx<'_,
             }
             ctx.state.message_input_mut().clear_reply_to();
             ctx.state.message_input_mut().clear_editing();
+            ctx.state.message_input_mut().clear_forward();
             ctx.state.set_active_pane(ActivePane::Messages);
         }
         "enter" => {
             if ctx.state.message_input().editing().is_some() {
                 try_edit_message(ctx);
+            } else if ctx.state.message_input().forward().is_some() {
+                super::forwarding::send_prepared_forward(ctx);
             } else {
                 try_send_message(ctx);
             }

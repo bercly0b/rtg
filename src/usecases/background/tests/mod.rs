@@ -1,10 +1,11 @@
 mod error_mapping;
 mod file_ops;
+mod forwarding;
 mod pinned;
 mod task_result;
 
 use crate::domain::global_search_state::SearchedChat;
-use crate::domain::message_input_state::OutgoingMessage;
+use crate::domain::message_input_state::{OutgoingForward, OutgoingMessage};
 use crate::usecases::{
     background::TaskDispatcher,
     chat_subtitle::{ChatInfoQuery, ChatSubtitleQuery},
@@ -141,6 +142,9 @@ impl TaskDispatcher for StubTaskDispatcher {
     ) {
     }
 
+    fn dispatch_check_forwardable(&self, _message: crate::domain::message::MessageLocation) {}
+    fn dispatch_forward_message(&self, _chat: i64, _topic: Option<i32>, _forward: OutgoingForward) {
+    }
     fn dispatch_pinned_message_count(&self, _chat: SearchedChat) {}
     fn dispatch_pinned_messages(&self, _chat: SearchedChat, _offset: String) {}
 
