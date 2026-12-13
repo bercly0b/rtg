@@ -1,1 +1,0 @@
-- Send an image as a file, without compression: `Ctrl+D` in the file picker sends the selected file as a document.

@@ -3,6 +3,13 @@
 User-visible changes in each RTG release. Releases up to v0.1.14 are listed on
 [GitHub Releases](https://github.com/bercly0b/rtg/releases).
 
+## 0.1.22 - 2026-12-13
+
+- Chats no longer stop updating after someone replies to a message that RTG cannot read.
+- See the pinned messages of a chat or forum topic: a row under the chat header says how many there are, and `P` lists them and jumps to the chosen one.
+- Send an image as a file, without compression: `Ctrl+D` in the file picker sends the selected file as a document.
+- Forward a message: `f` on a message, open the chat to forward it to, add a comment if you like and press `Enter`.
+
 ## 0.1.21 - 2026-12-06
 
 - Search the messages of the open chat or forum topic with `s` in the messages panel.

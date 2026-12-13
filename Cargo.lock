@@ -2360,7 +2360,7 @@ dependencies = [
 
 [[package]]
 name = "rtg-tui"
-version = "0.1.21"
+version = "0.1.22"
 dependencies = [
  "anyhow",
  "arboard",
