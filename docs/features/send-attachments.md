@@ -116,7 +116,10 @@ is deleted with `dd`.
 - **As a document** — `Ctrl+D` sends the selected file as a document whatever
   kind `Enter` would pick, so an image arrives as the original file, without
   compression. For a file that is a document anyway the two keys do the
-  same. There is no config option to change what `Enter` does.
+  same. There is no config option to change what `Enter` does. Content type
+  detection stays on for the document (see TDLib integration), so Telegram
+  may still show a video, an audio file or a GIF sent this way as its kind;
+  its bytes are not changed either way.
 - **Metadata** — a video, an audio file and an animation are sent with their
   duration; a video and an animation also with their frame size, an audio
   file with the title and the artist from its tags. RTG reads them with

@@ -43,7 +43,6 @@ fn enter_with_no_file_selected_sends_nothing() {
     assert_eq!(o.dispatcher.attachment_send_count(), 0);
 }
 
-/// Writes a 640x480 PNG into `dir` and returns its path.
 fn png_640x480(dir: &tempfile::TempDir) -> String {
     let path = dir.path().join("shot.png");
     let mut png = vec![0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 13];
@@ -101,13 +100,13 @@ fn ctrl_d_sends_a_video_as_a_document() {
 
 #[test]
 fn ctrl_d_sends_a_document_the_same_way_as_enter() {
-    let mut o = picker_listing(vec![entry("/d/report.pdf", 200)]);
+    let mut with_enter = picker_listing(vec![entry("/d/report.pdf", 200)]);
+    let mut with_ctrl_d = picker_listing(vec![entry("/d/report.pdf", 200)]);
 
-    press_ctrl(&mut o, "d");
+    press(&mut with_enter, "enter");
+    press_ctrl(&mut with_ctrl_d, "d");
 
-    let (_, _, attachment) = sent(&o);
-    assert_eq!(attachment.path, "/d/report.pdf");
-    assert_eq!(attachment.kind, AttachmentKind::Document);
+    assert_eq!(sent(&with_ctrl_d), sent(&with_enter));
 }
 
 #[test]
