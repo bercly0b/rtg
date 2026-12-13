@@ -41,7 +41,8 @@ lies in and Saved Messages are chats like any other.
 
 The forwarding stays at the input until it is sent or dropped, and goes into
 the chat where `Enter` is pressed. `Esc` in the input drops it and keeps the
-typed text.
+typed text. `Esc` in the chat list or the topic list drops it too and says
+"Forwarding cancelled".
 
 ## Sending
 

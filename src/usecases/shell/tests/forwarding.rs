@@ -297,6 +297,45 @@ fn a_reply_replaces_the_prepared_forwarding() {
 }
 
 #[test]
+fn esc_in_the_chat_list_drops_the_forwarding_and_says_so() {
+    let mut o = choosing_a_chat(vec![chat(2, "Bob")]);
+
+    press(&mut o, "esc");
+
+    assert!(o.state().message_input().forward().is_none());
+    assert_eq!(
+        o.state().active_notification(),
+        Some("Forwarding cancelled")
+    );
+    assert_eq!(o.state().active_pane(), ActivePane::ChatList);
+}
+
+#[test]
+fn esc_in_the_topic_list_drops_the_forwarding() {
+    let mut o = orchestrator_with_chats(vec![forum_chat(1, "Topics")]);
+    press(&mut o, "enter");
+    inject_forum_topics(&mut o, 1, vec![topic(1, 7, "Backend", 1000)]);
+    press(&mut o, "enter");
+    inject_messages(&mut o, 1, vec![message(SOURCE.message_id, "Hello")]);
+    press(&mut o, "f");
+    forwardability_checked(&mut o, Ok(true));
+
+    press(&mut o, "esc");
+
+    assert!(o.state().message_input().forward().is_none());
+    assert!(o.state().forum_topic_list().is_some());
+}
+
+#[test]
+fn esc_in_the_chat_list_without_a_forwarding_says_nothing() {
+    let mut o = orchestrator_with_chats(vec![chat(1, "Alice")]);
+
+    press(&mut o, "esc");
+
+    assert_eq!(o.state().active_notification(), None);
+}
+
+#[test]
 fn esc_in_the_input_drops_the_forwarding_and_keeps_the_text() {
     let mut o = forwarding_into_chat_2();
     type_text(&mut o, "Look");

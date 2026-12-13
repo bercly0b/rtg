@@ -246,6 +246,9 @@ where
         if key_dispatch::dispatch_modal_key(&mut self.as_ctx(), key)? {
             return Ok(());
         }
+        if forwarding::cancel_prepared_forward(&mut self.as_ctx().shell, &key.key) {
+            return Ok(());
+        }
 
         let context = self.state.key_context();
 

@@ -91,6 +91,23 @@ pub(super) fn focus_input_in_opened_chat<D: TaskDispatcher>(ctx: &mut ShellCtx<'
     }
 }
 
+/// `Esc` in the chat list or the topic list drops the prepared forwarding.
+/// Returns `false` when the key is not that and goes on through the keymap.
+pub(super) fn cancel_prepared_forward<D: TaskDispatcher>(
+    ctx: &mut ShellCtx<'_, D>,
+    key: &str,
+) -> bool {
+    if key != "esc"
+        || ctx.state.active_pane() != ActivePane::ChatList
+        || ctx.state.message_input().forward().is_none()
+    {
+        return false;
+    }
+    ctx.state.message_input_mut().clear_forward();
+    ctx.state.set_notification("Forwarding cancelled");
+    true
+}
+
 /// Sends the prepared forwarding into the open chat. The text in the input
 /// goes first, as a message of its own; both show up at once as being sent.
 pub(super) fn send_prepared_forward<D: TaskDispatcher>(ctx: &mut ShellCtx<'_, D>) {
