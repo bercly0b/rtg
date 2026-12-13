@@ -1,6 +1,6 @@
 use crate::{
     domain::{
-        attachment::OutgoingAttachment,
+        attachment::{AttachmentKind, OutgoingAttachment},
         chat::ChatType,
         events::KeyInput,
         file_picker_state::FileEntry,
@@ -73,8 +73,15 @@ pub(super) fn handle_file_picker_key<D: TaskDispatcher>(ctx: &mut ShellCtx<'_, D
         ("esc", _) => close_file_picker(ctx),
         ("enter", _) => {
             if let Some(entry) = picker.selected().cloned() {
+                let kind = attachment_kind(&entry.path, entry.size);
                 close_file_picker(ctx);
-                send_attachment(ctx, entry);
+                send_attachment(ctx, entry, kind);
+            }
+        }
+        ("d", true) => {
+            if let Some(entry) = picker.selected().cloned() {
+                close_file_picker(ctx);
+                send_attachment(ctx, entry, AttachmentKind::Document);
             }
         }
         (ch, false) if ch.chars().count() == 1 => {
@@ -99,14 +106,17 @@ fn close_file_picker<D: TaskDispatcher>(ctx: &mut ShellCtx<'_, D>) {
     ctx.dispatcher.dispatch_stop_file_listing();
 }
 
-/// Sends the file as an attachment: the text in the input becomes its
+/// Sends the file as an attachment of `kind`: the text in the input becomes its
 /// caption, and the message shows up at once as being sent.
-fn send_attachment<D: TaskDispatcher>(ctx: &mut ShellCtx<'_, D>, entry: FileEntry) {
+fn send_attachment<D: TaskDispatcher>(
+    ctx: &mut ShellCtx<'_, D>,
+    entry: FileEntry,
+    kind: AttachmentKind,
+) {
     let Some(chat_id) = ctx.state.open_chat().chat_id() else {
         return;
     };
 
-    let kind = attachment_kind(&entry.path, entry.size);
     let caption = ctx.state.message_input().text().trim().to_owned();
     let reply_to = ctx.state.message_input_mut().take_reply_to();
     let pending_reply_info = reply_to.as_ref().map(|reply| ReplyInfo {
