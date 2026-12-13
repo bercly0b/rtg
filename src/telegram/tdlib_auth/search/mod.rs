@@ -37,7 +37,7 @@ impl TdLibAuthBackend {
 
         Ok(chat_ids
             .into_iter()
-            .filter_map(|chat_id| found_chat(&self.client, chat_id))
+            .filter_map(|chat_id| found_chat(&*self.client, chat_id))
             .collect())
     }
 
@@ -57,7 +57,7 @@ impl TdLibAuthBackend {
             messages: found
                 .messages
                 .iter()
-                .filter_map(|message| found_message(&self.client, message))
+                .filter_map(|message| found_message(&*self.client, message))
                 .collect(),
             next_offset: Some(found.next_offset).filter(|offset| !offset.is_empty()),
         })
@@ -86,7 +86,7 @@ impl TdLibAuthBackend {
             )
             .map_err(|error| unavailable(&error))?;
 
-        Ok(chat_messages_page(&self.client, &found))
+        Ok(chat_messages_page(&*self.client, &found))
     }
 
     /// Counts the pinned messages of `chat` via `getChatMessageCount` with
@@ -126,7 +126,7 @@ impl TdLibAuthBackend {
             )
             .map_err(|error| pinned_unavailable(&error))?;
 
-        Ok(chat_messages_page(&self.client, &found))
+        Ok(chat_messages_page(&*self.client, &found))
     }
 
     /// Looks up the message at `location` via `getMessage`, which asks the
@@ -138,7 +138,7 @@ impl TdLibAuthBackend {
         let message = self
             .client
             .get_message(location.chat_id, location.message_id);
-        located_message(&self.client, message)
+        located_message(&*self.client, message)
     }
 
     /// A contact is a user, and a user is opened as a private chat; a
@@ -266,13 +266,13 @@ fn sender_name(resolver: &dyn ChatDataResolver, message: &Message) -> String {
 }
 
 /// Reads a chat from the cache, falling back to TDLib's own storage.
-fn resolve_chat(resolver: &dyn ChatDataResolver, chat_id: i64) -> Option<Chat> {
+pub(super) fn resolve_chat(resolver: &dyn ChatDataResolver, chat_id: i64) -> Option<Chat> {
     let cache = resolver.cache();
     cache.get_chat(chat_id).or_else(|| {
         let chat = resolver
             .get_chat(chat_id)
             .inspect_err(
-                |error| tracing::debug!(chat_id, error = %error, "found chat is unknown to TDLib"),
+                |error| tracing::debug!(chat_id, error = %error, "chat missing from cache and TDLib"),
             )
             .ok()?;
         cache.upsert_chat(chat.clone());

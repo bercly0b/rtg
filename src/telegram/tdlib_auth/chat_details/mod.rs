@@ -169,7 +169,7 @@ impl TdLibAuthBackend {
 
     /// Resolves full chat info for the chat info popup.
     pub fn resolve_chat_info(&self, query: &ChatInfoQuery) -> Result<ChatInfo, ChatSubtitleError> {
-        resolve_chat_info(&self.client, query, LocalTime::now())
+        resolve_chat_info(&*self.client, query, LocalTime::now())
     }
 }
 

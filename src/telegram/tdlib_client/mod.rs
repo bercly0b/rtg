@@ -192,16 +192,6 @@ impl TdLibClient {
         self.connectivity_rx.lock().ok()?.take()
     }
 
-    /// Returns the TDLib client ID for sending requests.
-    pub fn client_id(&self) -> i32 {
-        self.client_id
-    }
-
-    /// Returns the async runtime for executing TDLib operations.
-    pub fn runtime(&self) -> &Arc<Runtime> {
-        &self.rt
-    }
-
     /// Returns the shared TDLib cache populated by the update loop.
     pub fn cache(&self) -> &super::tdlib_cache::TdLibCache {
         &self.cache

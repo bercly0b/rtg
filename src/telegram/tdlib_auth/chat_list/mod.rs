@@ -86,7 +86,7 @@ impl TdLibAuthBackend {
         );
 
         resolve_chat_list(
-            &self.client,
+            &*self.client,
             &td_list,
             result.chat_ids,
             result.all_loaded,
@@ -100,7 +100,7 @@ impl TdLibAuthBackend {
         &self,
         username: &str,
     ) -> Result<Option<ChatSummary>, MentionSourceError> {
-        summarize_public_chat(&self.client, self.client.search_public_chat(username))
+        summarize_public_chat(&*self.client, self.client.search_public_chat(username))
     }
 
     /// Moves a chat into `list` via `addChatToList`.

@@ -2,9 +2,8 @@ use crate::domain::message::Message;
 use crate::usecases::load_messages::{HistoryPart, MessagesSourceError};
 
 use super::error_mapping::map_messages_error;
-use super::message_resolution::enrich_same_chat_reply_info;
+use super::message_resolution::{fill_reply_previews, map_message};
 use super::TdLibAuthBackend;
-use crate::telegram::tdlib_mappers;
 
 impl TdLibAuthBackend {
     /// Lists messages from TDLib's local cache only.
@@ -32,37 +31,7 @@ impl TdLibAuthBackend {
             "fetched cached messages from TDLib"
         );
 
-        let cache = self.client.cache();
-        let resolve_user = |user_id: i64| {
-            cache
-                .get_user(user_id)
-                .map(|u| tdlib_mappers::format_user_name(&u))
-        };
-
-        let mut messages: Vec<Message> = td_messages
-            .iter()
-            .map(|msg| {
-                let sender_name = self.resolve_message_sender_name(msg);
-                let reply_to = self.resolve_reply_info(msg);
-                let forward_info = self.resolve_forward_info(msg);
-                tdlib_mappers::map_tdlib_message_to_domain(
-                    msg,
-                    sender_name,
-                    reply_to,
-                    forward_info,
-                    resolve_user,
-                )
-            })
-            .collect();
-
-        enrich_same_chat_reply_info(&td_messages, &mut messages, |chat_id, message_id| {
-            self.resolve_external_reply_target(chat_id, message_id)
-        });
-
-        // TDLib returns newest-first; UI expects chronological (oldest-first)
-        messages.reverse();
-
-        Ok(messages)
+        Ok(self.map_history_to_domain(&td_messages))
     }
 
     /// Lists one part of the history of a chat or, when `topic_id` is
@@ -214,32 +183,12 @@ impl TdLibAuthBackend {
     /// Maps messages that TDLib returned newest first to domain messages in
     /// chronological order (oldest first), as the UI expects.
     fn map_history_to_domain(&self, td_messages: &[tdlib_rs::types::Message]) -> Vec<Message> {
-        let cache = self.client.cache();
-        let resolve_user = |user_id: i64| {
-            cache
-                .get_user(user_id)
-                .map(|u| tdlib_mappers::format_user_name(&u))
-        };
-
         let mut messages: Vec<Message> = td_messages
             .iter()
-            .map(|msg| {
-                let sender_name = self.resolve_message_sender_name(msg);
-                let reply_to = self.resolve_reply_info(msg);
-                let forward_info = self.resolve_forward_info(msg);
-                tdlib_mappers::map_tdlib_message_to_domain(
-                    msg,
-                    sender_name,
-                    reply_to,
-                    forward_info,
-                    resolve_user,
-                )
-            })
+            .map(|raw| map_message(&*self.client, raw))
             .collect();
 
-        enrich_same_chat_reply_info(td_messages, &mut messages, |chat_id, message_id| {
-            self.resolve_external_reply_target(chat_id, message_id)
-        });
+        fill_reply_previews(&self.client, td_messages, &mut messages);
 
         messages.reverse();
 
