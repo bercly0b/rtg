@@ -72,6 +72,7 @@ read) still shows those files.
 | `Ctrl+K` / `Up` | previous file |
 | `Ctrl+L` | open the selected file, see below |
 | `Enter` | send the selected file |
+| `Ctrl+D` | send the selected file as a document, see below |
 | `Backspace` | delete the last character of the query |
 | `Esc` | close |
 
@@ -112,6 +113,10 @@ is deleted with `dd`.
   total, or a side ratio over 20), such as a very long screenshot. A photo is
   told by the file content, not by its name; the other kinds are told by the
   name so that they do not depend on `ffprobe` being installed.
+- **As a document** — `Ctrl+D` sends the selected file as a document whatever
+  kind `Enter` would pick, so an image arrives as the original file, without
+  compression. For a file that is a document anyway the two keys do the
+  same. There is no config option to change what `Enter` does.
 - **Metadata** — a video, an audio file and an animation are sent with their
   duration; a video and an animation also with their frame size, an audio
   file with the title and the artist from its tags. RTG reads them with

@@ -43,9 +43,8 @@ fn enter_with_no_file_selected_sends_nothing() {
     assert_eq!(o.dispatcher.attachment_send_count(), 0);
 }
 
-#[test]
-fn image_within_the_photo_limits_is_sent_as_a_photo() {
-    let dir = tempfile::tempdir().unwrap();
+/// Writes a 640x480 PNG into `dir` and returns its path.
+fn png_640x480(dir: &tempfile::TempDir) -> String {
     let path = dir.path().join("shot.png");
     let mut png = vec![0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 13];
     png.extend(b"IHDR");
@@ -53,7 +52,13 @@ fn image_within_the_photo_limits_is_sent_as_a_photo() {
     png.extend(480u32.to_be_bytes());
     png.extend([8, 6, 0, 0, 0, 0, 0, 0, 0]);
     std::fs::write(&path, png).unwrap();
-    let mut o = picker_listing(vec![entry(path.to_str().unwrap(), 200)]);
+    path.to_str().unwrap().to_owned()
+}
+
+#[test]
+fn image_within_the_photo_limits_is_sent_as_a_photo() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut o = picker_listing(vec![entry(&png_640x480(&dir), 200)]);
 
     press(&mut o, "enter");
 
@@ -68,6 +73,61 @@ fn image_within_the_photo_limits_is_sent_as_a_photo() {
         o.state().open_chat().messages().last().unwrap().media,
         MessageMedia::Photo
     );
+}
+
+#[test]
+fn ctrl_d_sends_an_image_as_a_document() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut o = picker_listing(vec![entry(&png_640x480(&dir), 200)]);
+
+    press_ctrl(&mut o, "d");
+
+    assert!(o.state().file_picker().is_none());
+    assert_eq!(o.dispatcher.stopped_file_listings(), 1);
+    assert_eq!(sent(&o).2.kind, AttachmentKind::Document);
+    let pending = o.state().open_chat().messages().last().unwrap();
+    assert_eq!(pending.status, MessageStatus::Sending);
+    assert_eq!(pending.media, MessageMedia::Document);
+}
+
+#[test]
+fn ctrl_d_sends_a_video_as_a_document() {
+    let mut o = picker_listing(vec![entry("/d/clip.mp4", 200)]);
+
+    press_ctrl(&mut o, "d");
+
+    assert_eq!(sent(&o).2.kind, AttachmentKind::Document);
+}
+
+#[test]
+fn ctrl_d_sends_a_document_the_same_way_as_enter() {
+    let mut o = picker_listing(vec![entry("/d/report.pdf", 200)]);
+
+    press_ctrl(&mut o, "d");
+
+    let (_, _, attachment) = sent(&o);
+    assert_eq!(attachment.path, "/d/report.pdf");
+    assert_eq!(attachment.kind, AttachmentKind::Document);
+}
+
+#[test]
+fn ctrl_d_with_no_file_selected_sends_nothing() {
+    let mut o = picker_listing(Vec::new());
+
+    press_ctrl(&mut o, "d");
+
+    assert!(o.state().file_picker().is_some());
+    assert_eq!(o.dispatcher.attachment_send_count(), 0);
+}
+
+#[test]
+fn plain_d_goes_into_the_query() {
+    let mut o = picker_listing(vec![entry("/d/report.pdf", 200)]);
+
+    press(&mut o, "d");
+
+    assert_eq!(o.state().file_picker().unwrap().query(), "d");
+    assert_eq!(o.dispatcher.attachment_send_count(), 0);
 }
 
 #[test]
