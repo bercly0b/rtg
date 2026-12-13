@@ -200,6 +200,12 @@ impl TdLibCache {
         inner.users.get(&user_id).cloned()
     }
 
+    /// Display name of a cached user.
+    pub fn user_name(&self, user_id: i64) -> Option<String> {
+        self.get_user(user_id)
+            .map(|user| super::tdlib_mappers::format_user_name(&user))
+    }
+
     /// Updates user online status.
     pub fn update_user_status(&self, user_id: i64, status: tdlib_rs::enums::UserStatus) {
         let mut inner = self.inner.write().expect("cache write lock poisoned");

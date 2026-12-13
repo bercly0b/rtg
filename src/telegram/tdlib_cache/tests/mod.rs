@@ -581,3 +581,16 @@ fn clone_shares_underlying_data() {
     cache.upsert_chat(make_test_chat(1, "Shared"));
     assert!(cache2.get_chat(1).is_some());
 }
+
+#[test]
+fn user_name_formats_a_cached_user() {
+    let cache = TdLibCache::new();
+    cache.upsert_user(make_test_user(7, "Alice"));
+
+    assert_eq!(cache.user_name(7).as_deref(), Some("Alice"));
+}
+
+#[test]
+fn user_name_is_none_for_an_unknown_user() {
+    assert_eq!(TdLibCache::new().user_name(7), None);
+}

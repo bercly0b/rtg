@@ -20,6 +20,7 @@ mod reactions;
 mod search;
 mod sending;
 
+use std::sync::Arc;
 use std::time::Duration;
 
 use tdlib_rs::enums::AuthorizationState;
@@ -41,7 +42,7 @@ const AUTH_STATE_TIMEOUT: Duration = Duration::from_secs(30);
 ///
 /// Manages the TDLib client and handles the authorization flow.
 pub struct TdLibAuthBackend {
-    client: TdLibClient,
+    client: Arc<TdLibClient>,
     /// Current auth state token for code submission
     current_code_token: Option<AuthCodeToken>,
     /// Counter for generating unique tokens
@@ -91,7 +92,7 @@ impl TdLibAuthBackend {
             })?;
         }
 
-        let client = TdLibClient::new(tdlib_config).map_err(map_init_error)?;
+        let client = Arc::new(TdLibClient::new(tdlib_config).map_err(map_init_error)?);
 
         let mut backend = Self {
             client,

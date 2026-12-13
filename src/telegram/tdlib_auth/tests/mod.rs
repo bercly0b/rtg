@@ -1,3 +1,8 @@
+mod fake_resolver;
+mod message_resolution;
+
+pub(super) use fake_resolver::FakeResolver;
+
 use crate::telegram::tdlib_client::TdLibError;
 use crate::usecases::guided_auth::AuthBackendError;
 use crate::usecases::list_chats::ListChatsSourceError;
@@ -345,7 +350,7 @@ fn reply_sender_name_for_outgoing_message_is_you() {
 // ── Authorization state tracking ──
 
 mod auth_state {
-    use std::sync::mpsc;
+    use std::sync::{mpsc, Arc};
     use std::thread;
     use std::time::Duration;
 
@@ -358,7 +363,7 @@ mod auth_state {
         /// Builds an initialized backend over [`TdLibClient::with_auth_states`].
         pub(crate) fn with_auth_states(auth_state_rx: mpsc::Receiver<AuthStateUpdate>) -> Self {
             Self {
-                client: TdLibClient::with_auth_states(auth_state_rx),
+                client: Arc::new(TdLibClient::with_auth_states(auth_state_rx)),
                 current_code_token: None,
                 next_code_token_id: 1,
                 initialized: true,

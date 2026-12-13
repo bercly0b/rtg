@@ -303,12 +303,8 @@ impl TdLibClient {
                                 let is_cancel =
                                     matches!(u.action, tdlib_rs::enums::ChatAction::Cancel);
                                 let action_label = map_chat_action_label(&u.action);
-                                let sender_name = cache
-                                    .get_user(sender_user_id)
-                                    .map(|user| {
-                                        crate::telegram::tdlib_mappers::format_user_name(&user)
-                                    })
-                                    .unwrap_or_default();
+                                let sender_name =
+                                    cache.user_name(sender_user_id).unwrap_or_default();
                                 forward_update(
                                     &update_tx,
                                     TdLibUpdate::ChatAction {
