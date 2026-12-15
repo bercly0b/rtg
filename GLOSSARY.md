@@ -112,6 +112,10 @@ _Avoid_: Telegram search, API search, full search
 Looking through the messages of the open chat, or of the open forum topic, for those that match the query, and showing what was found.
 _Avoid_: chat search, message search, local search
 
+**Username lookup**:
+Finding the one chat that holds exactly a given username; unlike global search, it finds nothing merely similar.
+_Avoid_: username search, resolve
+
 ## Messages
 
 **Sender**:
