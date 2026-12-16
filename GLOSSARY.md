@@ -9,7 +9,7 @@ The way RTG got onto a user's machine: the release installer, Homebrew, or crate
 _Avoid_: install method, install source
 
 **Release installer**:
-The install channel that RTG owns: a one-command script that fetches a build from a GitHub Release.
+The install channel that RTG owns: a one-command script that fetches a build from a GitHub Release. The script is a shell script on Linux and macOS and a PowerShell script on Windows; both are the same install channel.
 _Avoid_: binary install, standalone install, install.sh
 
 **Update check**:
