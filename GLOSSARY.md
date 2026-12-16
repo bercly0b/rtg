@@ -154,6 +154,10 @@ _Avoid_: link selector, target picker
 The popup that asks whose chat info popup to show when a message holds a mention: its sender or one of the mentioned.
 _Avoid_: info selector, sender picker
 
+**Message info popup**:
+The overlay that shows what is known about one message: its sender, its reactions, who read it and when it was edited.
+_Avoid_: message details, message info modal
+
 ## Attachments
 
 **Attachment**:
