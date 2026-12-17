@@ -162,6 +162,14 @@ _Avoid_: info selector, sender picker
 The overlay that shows what is known about one message: its sender, its reactions, who read it and when it was edited.
 _Avoid_: message details, message info modal
 
+**Message input**:
+The field at the bottom of the **Messages panel** where the user writes a message before sending it.
+_Avoid_: input, compose box, composer
+
+**External editor**:
+The user's own text editor, which RTG opens to write the text of the **Message input** in.
+_Avoid_: $EDITOR, vim, compose popup
+
 ## Attachments
 
 **Attachment**:
