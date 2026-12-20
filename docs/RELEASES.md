@@ -10,13 +10,16 @@ and publish jobs are set in [`dist-workspace.toml`](../dist-workspace.toml) and
 in `[profile.dist]` of `Cargo.toml`.
 
 Pushing a `v*` tag publishes a GitHub Release with an archive per target, the
-release installer `rtg-tui-installer.sh` and the Homebrew formula `rtg.rb`,
+release installer (`rtg-tui-installer.sh`, and `rtg-tui-installer.ps1` for
+Windows) and the Homebrew formula `rtg.rb`,
 then publishes the formula to the Homebrew tap and the package to crates.io.
 Every pull request runs the same build without publishing, so a broken release
 build shows up before the tag.
 
 TDLib, OpenSSL and zlib are linked into the binary statically; only libc++
-comes from the system.
+comes from the system. On Windows the C and C++ runtime comes from the
+Microsoft Visual C++ Redistributable: the prebuilt TDLib links it dynamically,
+so `msvc-crt-static` is off.
 
 ## Names
 
@@ -38,6 +41,11 @@ receipt, `~/.config/rtg-tui/rtg-tui-receipt.json` (under `$XDG_CONFIG_HOME` if
 set). The receipt tells this install channel apart from `cargo install`, which
 uses the same directory, and is what [self-update](features/self-update.md)
 reads.
+
+On Windows `rtg-tui-installer.ps1` does the same: `rtg.exe` goes into
+`%USERPROFILE%\.cargo\bin` and the receipt into
+`%LOCALAPPDATA%\rtg-tui\rtg-tui-receipt.json`. `rtg update` has not been
+checked on Windows yet: that needs a second Windows release.
 
 An RTG installed with Homebrew does not update itself, as Homebrew requires:
 `rtg update` and the status bar point at `brew upgrade rtg`

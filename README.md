@@ -18,9 +18,9 @@
 
 </div>
 
-RTG is a fast, keyboard-driven Telegram client for the terminal on Linux and
-macOS, written in Rust on top of [TDLib](https://core.telegram.org/tdlib). It
-strips Telegram down to its core — chats and messages. That's it. No stories. No
+RTG is a fast, keyboard-driven Telegram client for the terminal on Linux,
+macOS and Windows, written in Rust on top of
+[TDLib](https://core.telegram.org/tdlib). It strips Telegram down to its core — chats and messages. That's it. No stories. No
 ads. No notifications. Enjoy the silence.
 
 <p align="center">
@@ -47,12 +47,20 @@ ads. No notifications. Enjoy the silence.
 
 ## Installation
 
-RTG runs on macOS and Linux.
+RTG runs on macOS, Linux and Windows.
 
 ### Install script
 
+macOS and Linux:
+
 ```bash
 curl --proto '=https' --tlsv1.2 -LsSf https://github.com/bercly0b/rtg/releases/latest/download/rtg-tui-installer.sh | sh
+```
+
+Windows, in PowerShell:
+
+```powershell
+powershell -ExecutionPolicy Bypass -c "irm https://github.com/bercly0b/rtg/releases/latest/download/rtg-tui-installer.ps1 | iex"
 ```
 
 The script puts `rtg` into `~/.cargo/bin` and adds it to your `PATH`. Archives
@@ -82,6 +90,17 @@ This builds `rtg` from source and needs a Rust toolchain.
 
 Building with Cargo also needs the libc++ headers:
 `sudo apt install libc++-dev libc++abi-dev`.
+
+### Windows notes
+
+`rtg` runs on 64-bit Windows 10 and 11 (x86_64); use it in
+[Windows Terminal](https://aka.ms/terminal).
+
+- `rtg` needs the
+  [Microsoft Visual C++ Redistributable](https://aka.ms/vs/17/release/vc_redist.x64.exe),
+  which most systems already have.
+- Recording voice messages is not supported yet.
+- Building with Cargo needs the MSVC build tools.
 
 ## Getting started
 
@@ -162,8 +181,9 @@ The full list is in RTG itself: press `?`.
 
 ## Configuration
 
-RTG reads its configuration from `~/.config/rtg/config.toml`
-(or `$XDG_CONFIG_HOME/rtg/config.toml` if set). The file is optional.
+RTG reads its configuration from `~/.config/rtg/config.toml`, on Windows from
+`%APPDATA%\rtg\config.toml` (or `$XDG_CONFIG_HOME/rtg/config.toml` if set).
+The file is optional.
 
 ```toml
 [download]
