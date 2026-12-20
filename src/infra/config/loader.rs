@@ -28,7 +28,7 @@ pub(crate) fn load(path: Option<&Path>) -> Result<AppConfig, AppError> {
         let file_config: FileConfig =
             toml::from_str(&raw).map_err(|source| AppError::ConfigParse {
                 path: config_path,
-                source,
+                source: Box::new(source),
             })?;
 
         file_config.merge_into(&mut config)?;

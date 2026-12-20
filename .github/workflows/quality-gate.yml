@@ -28,6 +28,28 @@ jobs:
       - name: Quality gate — mise run quality
         run: mise run quality
 
+  # fmt, ast-grep, deny and coverage do not depend on the platform and run on
+  # Ubuntu only; Windows builds the code and runs the tests.
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Repository checkout
+        uses: actions/checkout@v5
+
+      - name: Tools bootstrap (mise.toml)
+        uses: jdx/mise-action@v5
+
+      - name: Cargo cache (registry + target)
+        uses: Swatinem/rust-cache@v2
+
+      - name: Clippy — mise run clippy
+        run: mise run clippy
+
+      - name: Tests — mise run test
+        run: mise run test
+
   coverage:
     runs-on: ubuntu-24.04
 

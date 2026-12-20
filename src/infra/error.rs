@@ -14,7 +14,7 @@ pub enum AppError {
     ConfigParse {
         path: PathBuf,
         #[source]
-        source: toml::de::Error,
+        source: Box<toml::de::Error>,
     },
     #[error("invalid configuration [{code}]: {details}")]
     ConfigValidation { code: &'static str, details: String },

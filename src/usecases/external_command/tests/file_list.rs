@@ -1,7 +1,7 @@
 use std::{
     fs,
     sync::mpsc,
-    time::{Duration, Instant, UNIX_EPOCH},
+    time::{Duration, Instant},
 };
 
 use crate::domain::file_picker_state::FileEntry;
@@ -37,8 +37,12 @@ fn dir_arg(dir: &tempfile::TempDir) -> Vec<String> {
     vec![dir.path().to_str().unwrap().to_owned()]
 }
 
+// `find` on Windows is another program, with other arguments.
+#[cfg(unix)]
 #[test]
 fn lists_files_with_their_size_and_modification_time() {
+    use std::time::UNIX_EPOCH;
+
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("shot.png");
     fs::write(&path, b"12345").unwrap();
@@ -112,6 +116,7 @@ fn files_named_before_a_failure_are_kept_without_an_error() {
     assert_eq!(error, None);
 }
 
+#[cfg(unix)]
 #[test]
 fn command_that_lists_nothing_ends_without_an_error() {
     let dir = tempfile::tempdir().unwrap();
@@ -167,6 +172,7 @@ fn dirs_that_do_not_exist_are_left_out_of_the_command() {
     assert_eq!(fs::read_to_string(&listed[0].path).unwrap().trim(), "1");
 }
 
+#[cfg(unix)]
 #[test]
 fn tilde_stands_for_the_home_directory() {
     let dir = tempfile::tempdir().unwrap();
