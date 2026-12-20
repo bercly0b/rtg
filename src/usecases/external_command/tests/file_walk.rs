@@ -7,8 +7,11 @@ use std::{
 use crate::domain::file_picker_state::FileEntry;
 
 use super::{
-    super::file_walk::walk,
-    file_list::{dir_arg, finish},
+    super::{
+        file_list::{existing_dirs, FileListEvent},
+        file_walk::walk,
+    },
+    file_list::{dir_arg, finish, start},
 };
 
 fn listed_names(dir: &tempfile::TempDir) -> Vec<String> {
@@ -151,25 +154,56 @@ fn a_cancelled_walk_stops() {
     fs::write(dir.path().join("notes.txt"), b"x").unwrap();
     let mut found = 0;
 
-    walk(&dir_arg(&dir), &AtomicBool::new(true), |_| {
-        found += 1;
-        true
-    });
+    walk(&dir_arg(&dir), &AtomicBool::new(true), |_| found += 1);
 
     assert_eq!(found, 0);
 }
 
 #[test]
-fn the_walk_stops_when_nobody_takes_the_files() {
+fn a_dropped_listing_still_reports_its_end() {
     let dir = tempfile::tempdir().unwrap();
-    fs::write(dir.path().join("a.txt"), b"x").unwrap();
-    fs::write(dir.path().join("b.txt"), b"x").unwrap();
-    let mut found = 0;
+    fs::write(dir.path().join("notes.txt"), b"x").unwrap();
 
-    walk(&dir_arg(&dir), &AtomicBool::new(false), |_| {
-        found += 1;
-        false
-    });
+    let (handle, rx) = start(None, &dir_arg(&dir));
+    assert!(handle.is_some());
+    drop(handle);
 
-    assert_eq!(found, 1);
+    let last = rx.iter().last();
+    assert_eq!(last, Some(FileListEvent::Finished { error: None }));
+}
+
+#[test]
+fn tilde_and_what_follows_it_are_taken_from_the_home_directory() {
+    let home = tempfile::tempdir().unwrap();
+    fs::create_dir_all(home.path().join("Pictures/Shots")).unwrap();
+    let expanded = |dir: &str| existing_dirs(&[dir.to_owned()], Some(home.path()));
+    let in_home = |rest: &str| vec![home.path().join(rest).to_str().unwrap().to_owned()];
+
+    assert_eq!(expanded("~"), [home.path().to_str().unwrap()]);
+    assert_eq!(expanded("~/Pictures"), in_home("Pictures"));
+    assert_eq!(expanded("~//Pictures"), in_home("Pictures"));
+    assert_eq!(
+        expanded("~/Pictures/Shots"),
+        vec![home
+            .path()
+            .join("Pictures")
+            .join("Shots")
+            .to_str()
+            .unwrap()
+            .to_owned()]
+    );
+    assert!(expanded("~/Missing").is_empty());
+    assert!(expanded("~Pictures").is_empty());
+}
+
+#[cfg(windows)]
+#[test]
+fn tilde_may_be_followed_by_a_backslash() {
+    let home = tempfile::tempdir().unwrap();
+    fs::create_dir(home.path().join("Pictures")).unwrap();
+
+    assert_eq!(
+        existing_dirs(&["~\\Pictures".to_owned()], Some(home.path())),
+        [home.path().join("Pictures").to_str().unwrap()]
+    );
 }

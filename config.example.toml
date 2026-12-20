@@ -45,7 +45,8 @@ max_log_files = 3
 # Use {file_path} as placeholder for the file path. Arguments are split shell-style (quotes supported).
 # Supports exact types ("audio/ogg") and wildcards ("audio/*").
 # When no handler matches, the system default opener is used
-# (macOS: `open`, Linux: `xdg-open`).
+# (macOS: `open`, Linux: `xdg-open`, Windows: the app the file type is
+# associated with).
 # "audio/ogg" = "mpv --speed=1.5 {file_path}"
 # "audio/mpeg" = "mpv --no-video {file_path}"
 # "audio/*" = "mpv {file_path}"

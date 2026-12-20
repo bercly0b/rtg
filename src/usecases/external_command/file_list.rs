@@ -4,7 +4,7 @@
 
 use std::{
     io::{BufRead, BufReader, Read},
-    path::Path,
+    path::{self, Path, PathBuf},
     process::{Child, Command, Stdio},
     sync::{
         atomic::{AtomicBool, Ordering},
@@ -142,7 +142,11 @@ pub fn start_file_list(
 fn report_walk(dirs: &[String], cancelled: &AtomicBool, mut on_event: impl FnMut(FileListEvent)) {
     let (entry_tx, entry_rx) = mpsc::channel();
     thread::scope(|scope| {
-        scope.spawn(move || file_walk::walk(dirs, cancelled, |entry| entry_tx.send(entry).is_ok()));
+        scope.spawn(move || {
+            file_walk::walk(dirs, cancelled, |entry| {
+                let _ = entry_tx.send(entry);
+            })
+        });
         report_entries(&entry_rx, &mut on_event);
     });
     on_event(FileListEvent::Finished { error: None });
@@ -242,15 +246,19 @@ fn first_line(output: impl Read) -> Option<String> {
 }
 
 /// Expands a leading `~` to `home` and keeps the directories that exist.
-fn existing_dirs(dirs: &[String], home: Option<&Path>) -> Vec<String> {
+pub(super) fn existing_dirs(dirs: &[String], home: Option<&Path>) -> Vec<String> {
     dirs.iter()
         .filter_map(|dir| {
             let expanded = match (dir.strip_prefix('~'), home) {
                 (Some(""), Some(home)) => home.display().to_string(),
-                // Joined as a path, so that Windows gets its own separator.
-                (Some(rest), Some(home)) if rest.starts_with('/') => {
-                    home.join(&rest[1..]).display().to_string()
-                }
+                // Rebuilt from its parts, so that Windows gets its own
+                // separator throughout.
+                (Some(rest), Some(home)) if rest.starts_with(path::is_separator) => home
+                    .join(rest.trim_start_matches(path::is_separator))
+                    .components()
+                    .collect::<PathBuf>()
+                    .display()
+                    .to_string(),
                 _ => dir.clone(),
             };
             Path::new(&expanded).is_dir().then_some(expanded)

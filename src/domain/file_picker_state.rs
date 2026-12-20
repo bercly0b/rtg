@@ -73,7 +73,7 @@ impl FilePickerState {
         self.home
             .as_deref()
             .and_then(|home| entry.path.strip_prefix(home))
-            .filter(|rest| rest.starts_with('/'))
+            .filter(|rest| rest.starts_with(std::path::is_separator))
             .map_or_else(|| entry.path.clone(), |rest| format!("~{rest}"))
     }
 
@@ -220,6 +220,17 @@ mod tests {
         type_query(&mut picker, "desk png");
 
         assert_eq!(visible_paths(&picker), ["/home/me/Desktop/shot.png"]);
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn home_directory_is_shortened_in_a_windows_path() {
+        let picker = FilePickerState::new(1, Some(r"C:\Users\me".to_owned()));
+
+        assert_eq!(
+            picker.display_path(&entry(r"C:\Users\me\Desktop\shot.png", 2)),
+            r"~\Desktop\shot.png"
+        );
     }
 
     #[test]

@@ -11,16 +11,11 @@ use crate::domain::file_picker_state::FileEntry;
 
 use super::file_list::file_entry;
 
-/// Hands every file under `dirs` to `on_file` until it returns `false` or
-/// `cancelled` is set.
+/// Hands every file under `dirs` to `on_file` until `cancelled` is set.
 ///
 /// Hidden files and directories are skipped, links are not followed, and a
 /// directory that cannot be read is passed over.
-pub(super) fn walk(
-    dirs: &[String],
-    cancelled: &AtomicBool,
-    mut on_file: impl FnMut(FileEntry) -> bool,
-) {
+pub(super) fn walk(dirs: &[String], cancelled: &AtomicBool, mut on_file: impl FnMut(FileEntry)) {
     let mut pending: Vec<PathBuf> = dirs.iter().map(PathBuf::from).collect();
     while let Some(dir) = pending.pop() {
         let Ok(entries) = fs::read_dir(&dir) else {
@@ -41,9 +36,8 @@ pub(super) fn walk(
             if file_type.is_dir() {
                 pending.push(entry.path());
             } else if file_type.is_file() {
-                let listed = entry.path().to_str().and_then(file_entry);
-                if listed.is_some_and(|file| !on_file(file)) {
-                    return;
+                if let Some(file) = entry.path().to_str().and_then(file_entry) {
+                    on_file(file);
                 }
             }
         }
