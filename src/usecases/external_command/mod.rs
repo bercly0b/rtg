@@ -7,6 +7,7 @@
 
 mod command;
 mod file_list;
+mod file_walk;
 pub(crate) mod handle;
 mod output;
 

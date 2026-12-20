@@ -24,7 +24,8 @@ pub const DEFAULT_OPEN: &str = MACOS_OPEN;
 #[cfg(target_os = "linux")]
 pub const DEFAULT_OPEN: &str = LINUX_OPEN;
 
-/// Fallback for other platforms.
+/// Fallback for other platforms. On Windows it only marks the default
+/// opener: the shell opens the file, no command runs.
 #[cfg(not(any(target_os = "macos", target_os = "linux")))]
 pub const DEFAULT_OPEN: &str = MACOS_OPEN;
 

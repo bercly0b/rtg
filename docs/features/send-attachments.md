@@ -1,8 +1,8 @@
 # Sending attachments
 
 An attachment is a local file the user sends into a chat; the file picker is
-the popup that chooses it, and the file list command is the external command
-that names the files the picker shows (see "Attachments" in
+the popup that chooses it, and the file list command is an optional external
+command that names the files the picker shows (see "Attachments" in
 [GLOSSARY.md](../../GLOSSARY.md)).
 
 ## Opening the file picker
@@ -12,10 +12,22 @@ for the open chat or forum topic. It does not open from the message input:
 leave it with `Esc` first. In a channel it says "Channel is read-only", in a
 closed topic "Topic is closed".
 
+## Where the files come from
+
+Without `[attach] list_cmd` RTG looks through `[attach] dirs` itself:
+`~/Desktop`, `~/Downloads` and `~/Documents` by default, since the whole home
+directory would take far too long. `~` is the home directory and directories
+that do not exist are left out. The walk:
+
+- skips files and directories whose name starts with `.`, and on Windows
+  those with the Hidden or System attribute;
+- does not follow links (symlinks, and junctions on Windows);
+- passes over a directory it may not read.
+
 ## The file list command
 
-The picker does not walk the file system itself. It runs `[attach] list_cmd`
-and reads its output:
+With `[attach] list_cmd` set, the picker does not walk the file system. It
+runs the command and reads its output:
 
 - **contract** — the command prints one path per line and nothing else. Any
   tool that lists files fits: `find`, `fd`, `rg --files`, `git ls-files`, a
@@ -26,28 +38,26 @@ and reads its output:
 - **no shell** — the template is split with shell quoting rules and executed
   directly, like `[voice] record_cmd`;
 - **`{dirs}`** — an argument of its own, replaced with the directories of
-  `[attach] dirs`, one argument each. `~` is the home directory and directories that do not exist
-  are left out. A command may leave `{dirs}` out;
-- **defaults** — `find {dirs} -type f -not -path '*/.*'` over `~/Desktop`,
-  `~/Downloads` and `~/Documents`: the whole home directory would take
-  `find` far too long.
+  `[attach] dirs` that exist, one argument each. A command may leave `{dirs}`
+  out.
 
-The command runs anew every time the picker opens, so that a screenshot taken
-a second ago is there; nothing is cached. The picker opens at once and fills
-while the command runs. Closing the picker kills the command.
+Either way the files are listed anew every time the picker opens, so that a
+screenshot taken a second ago is there; nothing is cached. The picker opens at
+once and fills while the listing runs. Closing the picker stops it.
 
 When there is nothing to show, the picker stays open and says why:
 
 | Situation | Text |
 |-----------|------|
-| The command is still running | `Listing files...` |
-| The command named no files | `No files found` |
+| The listing is still running | `Listing files...` |
+| No files were found | `No files found` |
 | The query filters everything out | `No files match` |
 | The command is not installed | `command not found: <name>` |
 | None of `[attach] dirs` exist | `None of the [attach] dirs exist` |
 | The command failed without naming a file | the first line it wrote to stderr |
 
-There is no fallback to `find`: it would hide a typo in the config. A command
+A command that fails does not fall back to the built-in walk: it would hide a
+typo in the config. A command
 that fails after naming files (say, `find` hitting a directory it may not
 read) still shows those files.
 

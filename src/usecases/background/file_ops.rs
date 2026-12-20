@@ -6,12 +6,12 @@ use crate::usecases::external_command::{self, FileListEvent, FileListHandle};
 
 use super::BackgroundTaskResult;
 
-/// Starts the file list command; what it lists arrives as `FilesListed`,
-/// its end as `FileListingFinished`.
+/// Starts listing the files of the file picker; what is found arrives as
+/// `FilesListed`, the end as `FileListingFinished`.
 pub(super) fn dispatch_list_files(
     tx: &Sender<BackgroundTaskResult>,
     listing_id: u64,
-    list_cmd: &str,
+    list_cmd: Option<&str>,
     dirs: &[String],
 ) -> Option<FileListHandle> {
     let tx = tx.clone();
@@ -48,39 +48,41 @@ pub(super) fn dispatch_open_file(
                 }
             };
 
-            let result = std::process::Command::new(&resolved[0])
-                .args(&resolved[1..])
-                .stdin(std::process::Stdio::null())
-                .stdout(std::process::Stdio::null())
-                .stderr(std::process::Stdio::piped())
-                .spawn();
-
-            match result {
-                Ok(child) => {
-                    let output = child.wait_with_output();
-                    match output {
-                        Ok(out) if !out.status.success() => {
-                            let stderr = String::from_utf8_lossy(&out.stderr).trim().to_owned();
-                            let _ = tx.send(BackgroundTaskResult::OpenFileFailed { stderr });
-                        }
-                        Err(e) => {
-                            let _ = tx.send(BackgroundTaskResult::OpenFileFailed {
-                                stderr: e.to_string(),
-                            });
-                        }
-                        _ => {} // success — no event needed
-                    }
-                }
-                Err(e) => {
-                    let _ = tx.send(BackgroundTaskResult::OpenFileFailed {
-                        stderr: e.to_string(),
-                    });
-                }
+            if let Err(stderr) = run_platform_opener(&resolved, &file_path) {
+                let _ = tx.send(BackgroundTaskResult::OpenFileFailed { stderr });
             }
         })
     {
         tracing::error!(error = %error, "failed to spawn open file background thread");
     }
+}
+
+/// Runs the opener command and waits for it; a failure comes back as what
+/// the opener wrote to stderr.
+#[cfg(not(windows))]
+fn run_platform_opener(argv: &[String], _file_path: &str) -> Result<(), String> {
+    let output = std::process::Command::new(&argv[0])
+        .args(&argv[1..])
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::piped())
+        .spawn()
+        .and_then(std::process::Child::wait_with_output)
+        .map_err(|error| error.to_string())?;
+
+    if output.status.success() {
+        Ok(())
+    } else {
+        Err(String::from_utf8_lossy(&output.stderr).trim().to_owned())
+    }
+}
+
+/// Windows has no opener command to run: `start` belongs to `cmd`, which
+/// would expand `%NAME%` in a file name that comes from Telegram. The shell
+/// opens the file itself.
+#[cfg(windows)]
+fn run_platform_opener(_argv: &[String], file_path: &str) -> Result<(), String> {
+    open::that_detached(file_path).map_err(|error| error.to_string())
 }
 
 pub(super) fn dispatch_save_file(

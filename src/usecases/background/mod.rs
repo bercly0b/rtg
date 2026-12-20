@@ -158,7 +158,7 @@ pub trait TaskDispatcher {
     /// killing the previous run if it is still going. Files arrive as
     /// `FilesListed` and the end as `FileListingFinished`, both carrying
     /// `listing_id`.
-    fn dispatch_list_files(&self, listing_id: u64, list_cmd: String, dirs: Vec<String>);
+    fn dispatch_list_files(&self, listing_id: u64, list_cmd: Option<String>, dirs: Vec<String>);
 
     /// Kills the running file list command, if any (fire-and-forget).
     fn dispatch_stop_file_listing(&self);

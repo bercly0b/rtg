@@ -4,6 +4,7 @@ mod media_open;
 
 use super::*;
 
+#[cfg(unix)]
 fn voice_message_downloaded(id: i64, path: &str) -> Message {
     Message {
         id,
@@ -66,6 +67,7 @@ fn voice_message_not_downloaded(id: i64) -> Message {
     }
 }
 
+#[cfg(unix)]
 fn audio_message_downloaded(id: i64, path: &str) -> Message {
     Message {
         id,

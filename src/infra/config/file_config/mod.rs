@@ -164,8 +164,8 @@ impl FileAttachConfig {
         if let Some(dirs) = self.dirs {
             config.dirs = dirs;
         }
-        if let Some(list_cmd) = self.list_cmd {
-            config.list_cmd = list_cmd;
+        if self.list_cmd.is_some() {
+            config.list_cmd = self.list_cmd;
         }
     }
 }

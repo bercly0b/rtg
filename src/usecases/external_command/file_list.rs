@@ -1,11 +1,15 @@
-//! Runs the file list command of the file picker: reads the paths it prints
-//! and finds out the size and modification time of each file.
+//! Lists the files of the file picker: looks through its directories, or
+//! runs the file list command and reads the paths it prints. Finds out the
+//! size and modification time of each file.
 
 use std::{
     io::{BufRead, BufReader, Read},
-    path::Path,
+    path::{self, Path, PathBuf},
     process::{Child, Command, Stdio},
-    sync::{mpsc, Arc, Mutex, PoisonError},
+    sync::{
+        atomic::{AtomicBool, Ordering},
+        mpsc, Arc, Mutex, PoisonError,
+    },
     thread,
     time::{Duration, UNIX_EPOCH},
 };
@@ -15,41 +19,52 @@ use std::os::unix::process::CommandExt;
 
 use crate::domain::{command_template, file_picker_state::FileEntry};
 
-use super::handle::SharedChild;
+use super::{file_walk, handle::SharedChild};
 
 /// How long files pile up before they are reported together: long enough to
 /// keep a fast command from flooding the UI with one-file updates, short
 /// enough that the list seems to fill at once.
 const BATCH_WINDOW: Duration = Duration::from_millis(20);
 
+const NO_DIRS_MESSAGE: &str = "None of the [attach] dirs exist";
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum FileListEvent {
-    /// Files the command has named since the previous event.
+    /// Files found since the previous event.
     Entries(Vec<FileEntry>),
-    /// The command is done. `error` says why there is nothing to show; a
+    /// The listing is done. `error` says why there is nothing to show; a
     /// command that failed after naming files ends without one.
     Finished { error: Option<String> },
 }
 
-/// A running file list command; dropping the handle kills it.
+/// A running listing; dropping the handle stops it.
 pub struct FileListHandle {
-    child: Arc<SharedChild>,
+    listing: Listing,
+}
+
+enum Listing {
+    Command(Arc<SharedChild>),
+    Walk(Arc<AtomicBool>),
 }
 
 impl Drop for FileListHandle {
     fn drop(&mut self) {
-        self.child.kill();
+        match &self.listing {
+            Listing::Command(child) => child.kill(),
+            Listing::Walk(cancelled) => cancelled.store(true, Ordering::Relaxed),
+        }
     }
 }
 
-/// Starts `template` over `dirs` and reports what it lists through
-/// `on_event`, always ending with [`FileListEvent::Finished`].
+/// Lists the files under `dirs` and reports them through `on_event`, always
+/// ending with [`FileListEvent::Finished`]. With a `template` the file list
+/// command names the files; without one RTG looks through `dirs` itself.
 ///
 /// `~` in `dirs` stands for the home directory, and directories that do not
-/// exist are left out. Returns `None` when the command did not start;
+/// exist are left out. Returns `None` when the listing did not start;
 /// `on_event` has got the reason by then.
 pub fn start_file_list(
-    template: &str,
+    template: Option<&str>,
     dirs: &[String],
     on_event: impl FnMut(FileListEvent) + Send + 'static,
 ) -> Option<FileListHandle> {
@@ -64,12 +79,33 @@ pub fn start_file_list(
     };
 
     let dirs = existing_dirs(dirs, dirs::home_dir().as_deref());
+    let Some(template) = template else {
+        if dirs.is_empty() {
+            return fail(NO_DIRS_MESSAGE.to_owned());
+        }
+        let cancelled = Arc::new(AtomicBool::new(false));
+        let walk_cancelled = Arc::clone(&cancelled);
+        let report_event = Arc::clone(&on_event);
+        let spawned = thread::Builder::new()
+            .name("rtg-file-list".into())
+            .spawn(move || {
+                report_walk(&dirs, &walk_cancelled, |event| {
+                    (report_event.lock().unwrap_or_else(PoisonError::into_inner))(event)
+                })
+            });
+        if let Err(error) = spawned {
+            return fail(format!("failed to list files: {error}"));
+        }
+        return Some(FileListHandle {
+            listing: Listing::Walk(cancelled),
+        });
+    };
     let argv = match command_template::resolve_list_argv(template, &dirs) {
         Ok(argv) => argv,
         Err(error) => return fail(format!("[attach] list_cmd: {error}")),
     };
     if dirs.is_empty() && command_template::list_cmd_uses_dirs(template) {
-        return fail("None of the [attach] dirs exist".to_owned());
+        return fail(NO_DIRS_MESSAGE.to_owned());
     }
 
     let mut child = match spawn(&argv) {
@@ -98,7 +134,22 @@ pub fn start_file_list(
         return fail(format!("failed to list files: {error}"));
     }
 
-    Some(FileListHandle { child })
+    Some(FileListHandle {
+        listing: Listing::Command(child),
+    })
+}
+
+fn report_walk(dirs: &[String], cancelled: &AtomicBool, mut on_event: impl FnMut(FileListEvent)) {
+    let (entry_tx, entry_rx) = mpsc::channel();
+    thread::scope(|scope| {
+        scope.spawn(move || {
+            file_walk::walk(dirs, cancelled, |entry| {
+                let _ = entry_tx.send(entry);
+            })
+        });
+        report_entries(&entry_rx, &mut on_event);
+    });
+    on_event(FileListEvent::Finished { error: None });
 }
 
 fn spawn(argv: &[String]) -> std::io::Result<Child> {
@@ -134,14 +185,7 @@ fn report(
     });
     let stderr_reader = thread::spawn(move || first_line(stderr));
 
-    let mut listed_any = false;
-    while let Ok(first) = entry_rx.recv() {
-        thread::sleep(BATCH_WINDOW);
-        let mut entries = vec![first];
-        entries.extend(entry_rx.try_iter());
-        listed_any = true;
-        on_event(FileListEvent::Entries(entries));
-    }
+    let listed_any = report_entries(&entry_rx, &mut on_event);
 
     let _ = stdout_reader.join();
     let success = child.wait();
@@ -151,9 +195,26 @@ fn report(
     on_event(FileListEvent::Finished { error });
 }
 
-/// The file behind a line the command printed, `None` unless the line is
-/// the path of an existing regular file.
-fn file_entry(path: &str) -> Option<FileEntry> {
+/// Reports the files arriving through `entry_rx` in batches until its sender
+/// is gone; returns whether there were any.
+fn report_entries(
+    entry_rx: &mpsc::Receiver<FileEntry>,
+    on_event: &mut impl FnMut(FileListEvent),
+) -> bool {
+    let mut listed_any = false;
+    while let Ok(first) = entry_rx.recv() {
+        thread::sleep(BATCH_WINDOW);
+        let mut entries = vec![first];
+        entries.extend(entry_rx.try_iter());
+        listed_any = true;
+        on_event(FileListEvent::Entries(entries));
+    }
+    listed_any
+}
+
+/// The file behind `path`, `None` unless it is the path of an existing
+/// regular file.
+pub(super) fn file_entry(path: &str) -> Option<FileEntry> {
     // A command may name files relative to the directory RTG runs in.
     let path = std::path::absolute(path).ok()?.to_str()?.to_owned();
     let metadata = std::fs::metadata(&path).ok()?;
@@ -185,13 +246,19 @@ fn first_line(output: impl Read) -> Option<String> {
 }
 
 /// Expands a leading `~` to `home` and keeps the directories that exist.
-fn existing_dirs(dirs: &[String], home: Option<&Path>) -> Vec<String> {
+pub(super) fn existing_dirs(dirs: &[String], home: Option<&Path>) -> Vec<String> {
     dirs.iter()
         .filter_map(|dir| {
             let expanded = match (dir.strip_prefix('~'), home) {
-                (Some(rest), Some(home)) if rest.is_empty() || rest.starts_with('/') => {
-                    format!("{}{rest}", home.display())
-                }
+                (Some(""), Some(home)) => home.display().to_string(),
+                // Rebuilt from its parts, so that Windows gets its own
+                // separator throughout.
+                (Some(rest), Some(home)) if rest.starts_with(path::is_separator) => home
+                    .join(rest.trim_start_matches(path::is_separator))
+                    .components()
+                    .collect::<PathBuf>()
+                    .display()
+                    .to_string(),
                 _ => dir.clone(),
             };
             Path::new(&expanded).is_dir().then_some(expanded)

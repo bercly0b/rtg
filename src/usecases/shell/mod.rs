@@ -66,11 +66,14 @@ pub struct OrchestratorConfig {
     pub min_display_messages: usize,
     /// Voice recording command template.
     pub voice_record_cmd: String,
+    /// Whether voice messages can be recorded on this platform.
+    pub voice_recording_supported: bool,
     /// MIME-type → command mappings for opening message files.
     pub open_handlers: HashMap<String, String>,
-    /// File list command template of the file picker.
-    pub file_list_cmd: String,
-    /// Directories that fill the `{dirs}` placeholder of `file_list_cmd`.
+    /// File list command template of the file picker; without one RTG looks
+    /// through `attach_dirs` itself.
+    pub file_list_cmd: Option<String>,
+    /// Directories the file picker searches.
     pub attach_dirs: Vec<String>,
     /// Maximum file size (in bytes) for auto-download.
     pub max_auto_download_bytes: u64,
@@ -83,8 +86,9 @@ impl Default for OrchestratorConfig {
         Self {
             min_display_messages: DEFAULT_MIN_DISPLAY_MESSAGES,
             voice_record_cmd: super::voice_recording::DEFAULT_RECORD_CMD.to_owned(),
+            voice_recording_supported: true,
             open_handlers: HashMap::new(),
-            file_list_cmd: crate::domain::attach_defaults::DEFAULT_LIST_CMD.to_owned(),
+            file_list_cmd: None,
             attach_dirs: crate::domain::attach_defaults::DEFAULT_DIRS
                 .map(str::to_owned)
                 .to_vec(),
@@ -186,7 +190,11 @@ where
             chat_list_loads: ChatListLoads::default(),
             open_chat_sync: OpenChatSync::new(cache_source, config.min_display_messages),
             downloads: Downloads::new(config.max_auto_download_bytes),
-            media: MediaCommands::new(config.voice_record_cmd, config.open_handlers),
+            media: MediaCommands::new(
+                config.voice_record_cmd,
+                config.voice_recording_supported,
+                config.open_handlers,
+            ),
             attachments: Attachments::new(config.file_list_cmd, config.attach_dirs),
             initial_refresh_needed,
             keymap: if config.key_overrides.is_empty() {

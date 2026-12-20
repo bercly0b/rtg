@@ -1,5 +1,6 @@
 use super::*;
 
+#[cfg(unix)]
 #[test]
 fn l_on_voice_message_opens_playback_popup() {
     use crate::domain::command_popup_state::CommandPopupKind;
@@ -50,6 +51,7 @@ fn l_on_text_message_does_nothing() {
     assert!(o.state().command_popup().is_none());
 }
 
+#[cfg(unix)]
 #[test]
 fn l_ignored_when_popup_already_open() {
     use crate::domain::command_popup_state::CommandPopupKind;
@@ -77,6 +79,7 @@ fn l_ignored_when_popup_already_open() {
     assert_eq!(o.state().command_popup().unwrap().title(), "Other");
 }
 
+#[cfg(unix)]
 #[test]
 fn playback_popup_auto_closes_on_process_exit() {
     let tmp_dir = tempfile::tempdir().unwrap();
@@ -102,6 +105,7 @@ fn playback_popup_auto_closes_on_process_exit() {
     assert!(o.state().command_popup().is_none());
 }
 
+#[cfg(unix)]
 #[test]
 fn q_closes_playback_popup_immediately() {
     let tmp_dir = tempfile::tempdir().unwrap();
@@ -127,6 +131,7 @@ fn q_closes_playback_popup_immediately() {
     assert!(o.state().command_popup().is_none());
 }
 
+#[cfg(unix)]
 #[test]
 fn l_on_audio_message_opens_playback_popup() {
     use crate::domain::command_popup_state::CommandPopupKind;
@@ -152,6 +157,7 @@ fn l_on_audio_message_opens_playback_popup() {
     assert_eq!(popup.kind(), CommandPopupKind::Playback);
 }
 
+#[cfg(unix)]
 #[test]
 fn voice_with_wildcard_handler_opens_playback_popup() {
     let tmp_dir = tempfile::tempdir().unwrap();
