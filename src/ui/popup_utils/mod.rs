@@ -64,9 +64,6 @@ pub fn content_sized_rect(
     centered(area, width, height)
 }
 
-/// Blank row and hint row under the scrolled content.
-const FOOTER_HEIGHT: u16 = 2;
-
 /// Draws a content-sized popup whose `lines` scroll when they do not fit.
 ///
 /// `close_keys` names the keys that close the popup, e.g. `q, ? or Esc`;
@@ -85,39 +82,41 @@ pub fn render_scrollable_popup(
     scroll: &mut PopupScroll,
 ) {
     let footer = |text: String| {
-        [
+        vec![
             Line::from(""),
             Line::from(Span::styled(text, styles::help_popup_footer_style())),
         ]
     };
+    let close_footer = close_keys.map(|keys| footer(format!("Press {keys} to close")));
+    let scroll_footer = close_keys.map(|keys| footer(format!("j/k scroll, {keys} close")));
+    let with_footer = |footer: &Option<Vec<Line<'static>>>| {
+        let mut all = lines.clone();
+        all.extend(footer.iter().flatten().cloned());
+        wrapped(all)
+    };
 
-    let mut whole_lines = lines.clone();
-    if let Some(keys) = close_keys {
-        whole_lines.extend(footer(format!("Press {keys} to close")));
-    }
-    let whole = wrapped(whole_lines);
-    let popup_area = content_sized_rect(area, title, &block, &whole);
+    let unscrolled = with_footer(&close_footer);
+    let popup_area = content_sized_rect(area, title, &block, &unscrolled);
     let inner = block.inner(popup_area);
-    if whole.line_count(inner.width) <= usize::from(inner.height) {
+    if unscrolled.line_count(inner.width) <= usize::from(inner.height) {
         scroll.reset();
         frame.render_widget(Clear, popup_area);
-        frame.render_widget(whole.block(block), popup_area);
+        frame.render_widget(unscrolled.block(block), popup_area);
         return;
     }
 
-    let hint = close_keys.map(|keys| footer(format!("j/k scroll, {keys} close")));
-    let mut measured_lines = lines.clone();
-    measured_lines.extend(hint.iter().flatten().cloned());
-    let popup_area = content_sized_rect(area, title, &block, &wrapped(measured_lines));
+    let popup_area = content_sized_rect(area, title, &block, &with_footer(&scroll_footer));
     let inner = block.inner(popup_area);
-    let footer_height = if hint.is_some() { FOOTER_HEIGHT } else { 0 };
+    let footer_height = scroll_footer.clone().map_or(0, |footer| {
+        saturating_u16(wrapped(footer).line_count(inner.width)).min(inner.height)
+    });
     let content_area = Rect {
-        height: inner.height.saturating_sub(footer_height),
+        height: inner.height - footer_height,
         ..inner
     };
     let footer_area = Rect {
         y: content_area.bottom(),
-        height: inner.height - content_area.height,
+        height: footer_height,
         ..inner
     };
 
@@ -126,12 +125,11 @@ pub fn render_scrollable_popup(
         .line_count(content_area.width)
         .saturating_sub(usize::from(content_area.height));
     scroll.clamp(saturating_u16(hidden));
-
     frame.render_widget(Clear, popup_area);
     frame.render_widget(block, popup_area);
     frame.render_widget(content.scroll((scroll.offset(), 0)), content_area);
-    if let Some(hint) = hint {
-        frame.render_widget(Paragraph::new(hint.to_vec()), footer_area);
+    if let Some(footer) = scroll_footer {
+        frame.render_widget(wrapped(footer), footer_area);
     }
 }
 

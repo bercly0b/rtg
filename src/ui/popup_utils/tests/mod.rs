@@ -187,7 +187,8 @@ fn numbered_lines(count: usize) -> Vec<Line<'static>> {
         .collect()
 }
 
-fn scrollable_popup(
+fn scrollable_popup_on(
+    width: u16,
     height: u16,
     lines: Vec<Line<'static>>,
     close_keys: Option<&str>,
@@ -195,7 +196,7 @@ fn scrollable_popup(
 ) -> (Vec<String>, Rect) {
     use ratatui::{backend::TestBackend, Terminal};
 
-    let mut terminal = Terminal::new(TestBackend::new(60, height)).unwrap();
+    let mut terminal = Terminal::new(TestBackend::new(width, height)).unwrap();
     terminal
         .draw(|frame| {
             render_scrollable_popup(
@@ -211,6 +212,15 @@ fn scrollable_popup(
         .unwrap();
     let buffer = terminal.backend().buffer();
     (rendered_rows(buffer), rendered_border_rect(buffer).unwrap())
+}
+
+fn scrollable_popup(
+    height: u16,
+    lines: Vec<Line<'static>>,
+    close_keys: Option<&str>,
+    scroll: &mut PopupScroll,
+) -> (Vec<String>, Rect) {
+    scrollable_popup_on(60, height, lines, close_keys, scroll)
 }
 
 /// The popup's rows between its top and bottom padding, without the frame.
@@ -342,4 +352,24 @@ fn scrollable_popup_is_wide_enough_for_the_scroll_hint() {
     let hint = format!("j/k scroll, {keys} close");
     assert_eq!(usize::from(rect.width), hint.len() + 6);
     assert_eq!(inner_rows(&rows, rect).last().unwrap(), &hint);
+}
+
+#[test]
+fn scrollable_popup_wraps_the_scroll_hint_on_a_narrow_terminal() {
+    let mut scroll = PopupScroll::default();
+
+    let (rows, rect) =
+        scrollable_popup_on(30, 12, numbered_lines(20), Some("q or Esc"), &mut scroll);
+
+    assert_eq!(
+        inner_rows(&rows, rect),
+        vec![
+            "line 00",
+            "line 01",
+            "line 02",
+            "",
+            "j/k scroll, q or Esc",
+            "close"
+        ]
+    );
 }
