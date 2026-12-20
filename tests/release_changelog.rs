@@ -2,6 +2,10 @@
 //! new `CHANGELOG.md` section, which cargo-dist then puts into the GitHub
 //! Release body. cargo-dist silently skips a version without a section, so a
 //! release without fragments must fail instead.
+//!
+//! The release script is a shell script, and releases are cut on Unix.
+
+#![cfg(unix)]
 
 use std::fs;
 use std::path::Path;

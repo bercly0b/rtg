@@ -1,5 +1,9 @@
 //! `rtg` ships as a single binary (release archive, `cargo install`), so TDLib
 //! must be linked in statically rather than loaded from `libtdjson` at runtime.
+//!
+//! Windows has no `ldd` or `otool` to list the libraries with.
+
+#![cfg(unix)]
 
 use std::process::Command;
 
