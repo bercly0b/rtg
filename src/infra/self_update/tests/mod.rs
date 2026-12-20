@@ -3,7 +3,6 @@ use std::{
     fs,
     io::{Read, Write},
     net::TcpListener,
-    os::unix::fs::PermissionsExt,
     thread::{self, JoinHandle},
 };
 
@@ -262,8 +261,11 @@ fn running_version_is_not_updated_to_itself() {
     assert_eq!(newer, None);
 }
 
+#[cfg(unix)]
 #[test]
 fn directory_without_write_permission_is_not_writable() {
+    use std::os::unix::fs::PermissionsExt;
+
     let dir = tempfile::tempdir().expect("temp dir");
     let bin = dir.path().join("bin");
     fs::create_dir(&bin).expect("bin dir");
