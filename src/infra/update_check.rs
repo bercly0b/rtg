@@ -114,7 +114,7 @@ impl UpdateCheckCache for FileUpdateCheckCache {
 /// binary lives.
 pub fn detect_install_channel() -> InstallChannel {
     let exe = env::current_exe().and_then(fs::canonicalize).ok();
-    let cargo_bin = cargo_bin_dir(env::var_os("CARGO_HOME"), env::var_os("HOME"));
+    let cargo_bin = cargo_bin_dir(env::var_os("CARGO_HOME"), dirs::home_dir());
 
     install_channel(
         exe.as_deref(),
@@ -141,10 +141,10 @@ fn install_channel(
 
 /// `cargo install` puts binaries into `$CARGO_HOME/bin`, `~/.cargo/bin` by
 /// default. The path is canonical to compare with the running binary's.
-fn cargo_bin_dir(cargo_home: Option<OsString>, home: Option<OsString>) -> Option<PathBuf> {
+fn cargo_bin_dir(cargo_home: Option<OsString>, home: Option<PathBuf>) -> Option<PathBuf> {
     let cargo_home = cargo_home
         .map(PathBuf::from)
-        .or_else(|| home.map(|home| PathBuf::from(home).join(".cargo")))?;
+        .or_else(|| home.map(|home| home.join(".cargo")))?;
     let bin = cargo_home.join("bin");
 
     Some(fs::canonicalize(&bin).unwrap_or(bin))
@@ -348,6 +348,7 @@ mod tests {
         assert_eq!(cargo_bin_dir(None, None), None);
     }
 
+    #[cfg(unix)]
     #[test]
     fn cargo_bin_dir_is_canonical_like_the_binary_path() {
         let dir = tempfile::tempdir().expect("temp dir");

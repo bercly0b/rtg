@@ -14,9 +14,9 @@ impl StorageLayout {
     pub fn resolve() -> Result<Self, AppError> {
         let config_base = env::var_os("XDG_CONFIG_HOME")
             .map(PathBuf::from)
-            .or_else(|| home_dir().map(|home| home.join(".config")))
+            .or_else(default_config_base)
             .ok_or_else(|| AppError::StoragePathResolution {
-                details: "unable to resolve config base directory (XDG_CONFIG_HOME/HOME)".into(),
+                details: "unable to resolve config base directory (XDG_CONFIG_HOME or the home directory)".into(),
             })?;
 
         let config_dir = config_base.join(APP_DIR_NAME);
@@ -86,8 +86,14 @@ impl StorageLayout {
     }
 }
 
-fn home_dir() -> Option<PathBuf> {
-    env::var_os("HOME").map(PathBuf::from)
+/// `%APPDATA%` on Windows, `~/.config` elsewhere: macOS keeps `~/.config`
+/// too, so `dirs::config_dir` fits only Windows.
+fn default_config_base() -> Option<PathBuf> {
+    if cfg!(windows) {
+        dirs::config_dir()
+    } else {
+        dirs::home_dir().map(|home| home.join(".config"))
+    }
 }
 
 #[cfg(test)]
