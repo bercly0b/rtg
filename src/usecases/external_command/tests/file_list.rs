@@ -1,7 +1,7 @@
 use std::{
     fs,
     sync::mpsc,
-    time::{Duration, Instant, UNIX_EPOCH},
+    time::{Duration, Instant},
 };
 
 use crate::domain::file_picker_state::FileEntry;
@@ -40,6 +40,8 @@ fn dir_arg(dir: &tempfile::TempDir) -> Vec<String> {
 #[cfg(unix)]
 #[test]
 fn lists_files_with_their_size_and_modification_time() {
+    use std::time::UNIX_EPOCH;
+
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("shot.png");
     fs::write(&path, b"12345").unwrap();
