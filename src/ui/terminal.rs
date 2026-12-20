@@ -221,6 +221,7 @@ mod tests {
         assert_eq!(String::from_utf8(output).unwrap(), MODIFY_OTHER_KEYS_ON);
     }
 
+    #[cfg(unix)]
     #[test]
     fn request_pushes_kitty_enhancement_flags() {
         let mut output = Vec::new();
@@ -239,6 +240,7 @@ mod tests {
         assert!(output.is_empty());
     }
 
+    #[cfg(unix)]
     #[test]
     fn disable_pops_kitty_enhancement_flags() {
         let mut output = Vec::new();

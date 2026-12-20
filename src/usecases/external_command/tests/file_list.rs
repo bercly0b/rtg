@@ -37,6 +37,7 @@ fn dir_arg(dir: &tempfile::TempDir) -> Vec<String> {
     vec![dir.path().to_str().unwrap().to_owned()]
 }
 
+#[cfg(unix)]
 #[test]
 fn lists_files_with_their_size_and_modification_time() {
     let dir = tempfile::tempdir().unwrap();
@@ -112,6 +113,7 @@ fn files_named_before_a_failure_are_kept_without_an_error() {
     assert_eq!(error, None);
 }
 
+#[cfg(unix)]
 #[test]
 fn command_that_lists_nothing_ends_without_an_error() {
     let dir = tempfile::tempdir().unwrap();
@@ -167,6 +169,7 @@ fn dirs_that_do_not_exist_are_left_out_of_the_command() {
     assert_eq!(fs::read_to_string(&listed[0].path).unwrap().trim(), "1");
 }
 
+#[cfg(unix)]
 #[test]
 fn tilde_stands_for_the_home_directory() {
     let dir = tempfile::tempdir().unwrap();
