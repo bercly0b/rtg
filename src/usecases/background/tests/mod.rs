@@ -105,7 +105,8 @@ impl TaskDispatcher for StubTaskDispatcher {
     ) {
     }
 
-    fn dispatch_list_files(&self, _listing_id: u64, _list_cmd: String, _dirs: Vec<String>) {}
+    fn dispatch_list_files(&self, _listing_id: u64, _list_cmd: Option<String>, _dirs: Vec<String>) {
+    }
 
     fn dispatch_stop_file_listing(&self) {}
 

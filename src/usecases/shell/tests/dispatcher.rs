@@ -13,7 +13,7 @@ type AttachmentSendRecord = (
     Option<i32>,
     crate::domain::attachment::OutgoingAttachment,
 );
-type FileListingRecord = (u64, String, Vec<String>);
+type FileListingRecord = (u64, Option<String>, Vec<String>);
 type MarkAsReadRecord = (i64, Option<i32>, Vec<i64>);
 type ChatScopeRecord = (String, crate::domain::global_search_state::ChatScope);
 type ChatMessageSearchRecord = (SearchedChat, String, String);
@@ -483,7 +483,7 @@ impl TaskDispatcher for RecordingDispatcher {
             .push((chat_id, topic_id, attachment));
     }
 
-    fn dispatch_list_files(&self, listing_id: u64, list_cmd: String, dirs: Vec<String>) {
+    fn dispatch_list_files(&self, listing_id: u64, list_cmd: Option<String>, dirs: Vec<String>) {
         self.dispatched_file_listings
             .borrow_mut()
             .push((listing_id, list_cmd, dirs));

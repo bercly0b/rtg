@@ -15,16 +15,15 @@ use crate::{
 
 use super::ShellCtx;
 
-/// What the file picker lists, and the runs of the file list command it has
-/// started.
+/// What the file picker lists, and the listings it has started.
 pub(super) struct Attachments {
-    list_cmd: String,
+    list_cmd: Option<String>,
     dirs: Vec<String>,
     last_listing_id: u64,
 }
 
 impl Attachments {
-    pub(super) fn new(list_cmd: String, dirs: Vec<String>) -> Self {
+    pub(super) fn new(list_cmd: Option<String>, dirs: Vec<String>) -> Self {
         Self {
             list_cmd,
             dirs,

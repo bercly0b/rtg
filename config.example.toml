@@ -23,16 +23,17 @@ max_log_files = 3
 # record_cmd = "ffmpeg -f avfoundation -i ':0' -c:a libopus -b:a 32k {file_path}"
 
 [attach]
-# The file picker (`A` in an open chat) lists the files named by `list_cmd`,
-# newest first. The command prints one path per line and nothing else: RTG
-# finds out sizes and dates itself. Arguments are split shell-style, no shell
-# is involved.
-# {dirs}, an argument of its own, is replaced with the directories of `dirs`
-# that exist, one argument each; `~` is the home directory. A command may
-# leave {dirs} out.
+# The file picker (`A` in an open chat) lists the files under `dirs`, newest
+# first, without hidden ones; `~` is the home directory.
 # dirs = ["~/Desktop", "~/Downloads", "~/Documents"]
-# list_cmd = "find {dirs} -type f -not -path '*/.*'"
+#
+# `list_cmd` replaces the built-in search with a command of your own. It
+# prints one path per line and nothing else: RTG finds out sizes and dates
+# itself. Arguments are split shell-style, no shell is involved.
+# {dirs}, an argument of its own, is replaced with the directories of `dirs`
+# that exist, one argument each. A command may leave {dirs} out.
 # list_cmd = "fd --type f . {dirs}"
+# list_cmd = "find {dirs} -type f -not -path '*/.*'"
 
 [download]
 # Maximum file size for auto-download. Files larger than this require

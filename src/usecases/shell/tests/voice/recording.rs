@@ -11,6 +11,21 @@ fn v_ignored_when_no_chat_open() {
 }
 
 #[test]
+fn v_only_notifies_where_recording_is_not_supported() {
+    let mut o = orchestrator_with_open_chat(vec![chat(1, "Chat")], 1, vec![message(10, "hi")]);
+    o.media.voice_recording_supported = false;
+
+    o.handle_event(AppEvent::InputKey(KeyInput::new("v", false)))
+        .unwrap();
+
+    assert!(o.state().command_popup().is_none());
+    assert_eq!(
+        o.state().active_notification(),
+        Some("Voice recording is not supported on Windows yet")
+    );
+}
+
+#[test]
 fn v_ignored_when_popup_already_active() {
     let mut o = orchestrator_with_open_chat(vec![chat(1, "Chat")], 1, vec![message(10, "hi")]);
     simulate_voice_recording_started(&mut o, "/tmp/test.oga");

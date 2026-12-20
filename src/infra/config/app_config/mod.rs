@@ -146,14 +146,14 @@ impl Default for VoiceConfig {
     }
 }
 
-/// What the file picker lists: `list_cmd` names the files, `dirs` fills its
-/// `{dirs}` placeholder.
+/// What the file picker lists: the files under `dirs`, or the files
+/// `list_cmd` names, with `dirs` filling its `{dirs}` placeholder.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct AttachConfig {
     #[serde(default = "default_attach_dirs")]
     pub dirs: Vec<String>,
-    #[serde(default = "default_attach_list_cmd")]
-    pub list_cmd: String,
+    #[serde(default)]
+    pub list_cmd: Option<String>,
 }
 
 fn default_attach_dirs() -> Vec<String> {
@@ -162,15 +162,11 @@ fn default_attach_dirs() -> Vec<String> {
         .to_vec()
 }
 
-fn default_attach_list_cmd() -> String {
-    crate::domain::attach_defaults::DEFAULT_LIST_CMD.to_owned()
-}
-
 impl Default for AttachConfig {
     fn default() -> Self {
         Self {
             dirs: default_attach_dirs(),
-            list_cmd: default_attach_list_cmd(),
+            list_cmd: None,
         }
     }
 }

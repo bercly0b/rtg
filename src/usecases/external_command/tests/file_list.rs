@@ -10,8 +10,8 @@ use super::super::file_list::{start_file_list, FileListEvent, FileListHandle};
 
 const TIMEOUT: Duration = Duration::from_secs(10);
 
-fn start(
-    template: &str,
+pub(super) fn start(
+    template: Option<&str>,
     dirs: &[String],
 ) -> (Option<FileListHandle>, mpsc::Receiver<FileListEvent>) {
     let (tx, rx) = mpsc::channel();
@@ -23,6 +23,11 @@ fn start(
 
 /// Runs the command to the end: the files it listed and its final error.
 fn run(template: &str, dirs: &[String]) -> (Vec<FileEntry>, Option<String>) {
+    finish(Some(template), dirs)
+}
+
+/// Runs the listing to the end: the files it found and its final error.
+pub(super) fn finish(template: Option<&str>, dirs: &[String]) -> (Vec<FileEntry>, Option<String>) {
     let (_handle, rx) = start(template, dirs);
     let mut listed = Vec::new();
     loop {
@@ -33,7 +38,7 @@ fn run(template: &str, dirs: &[String]) -> (Vec<FileEntry>, Option<String>) {
     }
 }
 
-fn dir_arg(dir: &tempfile::TempDir) -> Vec<String> {
+pub(super) fn dir_arg(dir: &tempfile::TempDir) -> Vec<String> {
     vec![dir.path().to_str().unwrap().to_owned()]
 }
 
@@ -140,7 +145,7 @@ fn nothing_runs_when_none_of_the_dirs_exist() {
 
 #[test]
 fn dropping_the_handle_kills_the_command() {
-    let (handle, rx) = start("sleep 60", &[]);
+    let (handle, rx) = start(Some("sleep 60"), &[]);
     assert!(handle.is_some());
 
     let started = Instant::now();

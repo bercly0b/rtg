@@ -315,9 +315,9 @@ where
         );
     }
 
-    fn dispatch_list_files(&self, listing_id: u64, list_cmd: String, dirs: Vec<String>) {
+    fn dispatch_list_files(&self, listing_id: u64, list_cmd: Option<String>, dirs: Vec<String>) {
         *self.lock_file_listing() =
-            file_ops::dispatch_list_files(&self.result_tx, listing_id, &list_cmd, &dirs);
+            file_ops::dispatch_list_files(&self.result_tx, listing_id, list_cmd.as_deref(), &dirs);
     }
 
     fn dispatch_stop_file_listing(&self) {

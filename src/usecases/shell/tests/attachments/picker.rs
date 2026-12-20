@@ -12,7 +12,7 @@ fn shift_a_opens_the_file_picker_and_starts_the_file_list_command() {
         None,
         OrchestratorConfig {
             min_display_messages: 1,
-            file_list_cmd: "fd . {dirs}".to_owned(),
+            file_list_cmd: Some("fd . {dirs}".to_owned()),
             attach_dirs: vec!["~/Desktop".to_owned()],
             ..OrchestratorConfig::default()
         },
@@ -29,7 +29,7 @@ fn shift_a_opens_the_file_picker_and_starts_the_file_list_command() {
         o.dispatcher.last_file_listing(),
         Some((
             picker.listing_id(),
-            "fd . {dirs}".to_owned(),
+            Some("fd . {dirs}".to_owned()),
             vec!["~/Desktop".to_owned()]
         ))
     );

@@ -363,7 +363,7 @@ fn updates_section_without_check_keeps_it_enabled() {
     assert!(config.updates.check);
 }
 #[test]
-fn attach_config_defaults_to_the_usual_directories_and_find() {
+fn attach_config_defaults_to_the_usual_directories_without_a_list_cmd() {
     let file: FileConfig = toml::from_str("").unwrap();
 
     let mut config = AppConfig::default();
@@ -373,10 +373,7 @@ fn attach_config_defaults_to_the_usual_directories_and_find() {
         config.attach.dirs,
         ["~/Desktop", "~/Downloads", "~/Documents"]
     );
-    assert_eq!(
-        config.attach.list_cmd,
-        "find {dirs} -type f -not -path '*/.*'"
-    );
+    assert_eq!(config.attach.list_cmd, None);
 }
 
 #[test]
@@ -392,7 +389,10 @@ list_cmd = "fd --type f . {dirs}"
     file.merge_into(&mut config).unwrap();
 
     assert_eq!(config.attach.dirs, ["~/Screenshots"]);
-    assert_eq!(config.attach.list_cmd, "fd --type f . {dirs}");
+    assert_eq!(
+        config.attach.list_cmd.as_deref(),
+        Some("fd --type f . {dirs}")
+    );
 }
 
 #[test]
@@ -402,7 +402,7 @@ fn attach_list_cmd_may_omit_the_dirs_placeholder() {
     let mut config = AppConfig::default();
     file.merge_into(&mut config).unwrap();
 
-    assert_eq!(config.attach.list_cmd, "my-files");
+    assert_eq!(config.attach.list_cmd.as_deref(), Some("my-files"));
     assert_eq!(config.attach.dirs.len(), 3);
 }
 
