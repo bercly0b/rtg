@@ -46,7 +46,9 @@ help popup alike.
 
 `MessageInput` is handled separately (raw text input, not hotkeys) in
 `usecases/shell/message_input.rs`: `Enter` sends the message, `Shift+Enter`
-inserts a line break.
+inserts a line break, `Ctrl+G` opens the text in the external editor (see
+[features/external-editor.md](features/external-editor.md)). These keys are
+fixed: they are not in the keymap and cannot be rebound.
 
 `Shift+Enter` is indistinguishable from `Enter` until the terminal is asked to
 report modified keys, so `TerminalSession` requests it at startup and resets it

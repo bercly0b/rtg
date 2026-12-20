@@ -53,7 +53,7 @@ pub(super) fn dispatch_modal_key<D: TaskDispatcher>(
     } else if state.help_visible() {
         popups::handle_help_key(&mut ctx.shell, key);
     } else if state.active_pane() == ActivePane::MessageInput {
-        message_input::handle_message_input_key(&mut ctx.shell, key);
+        message_input::handle_message_input_key(&mut ctx.shell, input);
     } else {
         return Ok(false);
     }

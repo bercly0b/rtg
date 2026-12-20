@@ -25,6 +25,20 @@ pub enum AppEvent<B> {
     CommandExited {
         success: bool,
     },
+    /// The external editor opened from the message input has closed.
+    ExternalEditorFinished(ExternalEditorOutcome),
+}
+
+/// How a session in the external editor ended.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ExternalEditorOutcome {
+    /// The editor exited successfully; carries the text of the file it edited.
+    Saved(String),
+    /// The editor exited with a failure status (`:cq` in vim): the user
+    /// backed out.
+    Cancelled,
+    /// The editor `command` could not be started.
+    FailedToStart { command: String },
 }
 
 /// A granular update from Telegram about a specific chat.

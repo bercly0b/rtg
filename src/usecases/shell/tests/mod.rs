@@ -6,6 +6,7 @@ mod chat_list;
 mod chat_open;
 mod chat_updates;
 mod dispatcher;
+mod external_editor;
 mod factories;
 mod fixtures;
 mod forum;

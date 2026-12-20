@@ -33,21 +33,29 @@ enum ExtendedKeys {
 
 impl ExtendedKeys {
     fn enable<W: Write>(stdout: &mut W) -> Self {
-        if matches!(supports_keyboard_enhancement(), Ok(true))
-            && execute!(
-                stdout,
-                PushKeyboardEnhancementFlags(KeyboardEnhancementFlags::DISAMBIGUATE_ESCAPE_CODES)
-            )
-            .is_ok()
-        {
+        if matches!(supports_keyboard_enhancement(), Ok(true)) && Self::Kitty.request(stdout) {
             return Self::Kitty;
         }
 
-        if execute!(stdout, Print(MODIFY_OTHER_KEYS_ON)).is_ok() {
+        if Self::ModifyOtherKeys.request(stdout) {
             return Self::ModifyOtherKeys;
         }
 
         Self::Legacy
+    }
+
+    /// Asks the terminal for this reporting; `false` when the request could
+    /// not be written.
+    fn request<W: Write>(self, stdout: &mut W) -> bool {
+        match self {
+            Self::Legacy => true,
+            Self::Kitty => execute!(
+                stdout,
+                PushKeyboardEnhancementFlags(KeyboardEnhancementFlags::DISAMBIGUATE_ESCAPE_CODES)
+            )
+            .is_ok(),
+            Self::ModifyOtherKeys => execute!(stdout, Print(MODIFY_OTHER_KEYS_ON)).is_ok(),
+        }
     }
 
     fn disable<W: Write>(self, stdout: &mut W) {
@@ -132,6 +140,25 @@ impl TerminalSession {
         self.terminal.draw(render)?;
         Ok(())
     }
+
+    /// Hands the terminal over to `run` (an external editor) as it was
+    /// before RTG started, then takes it back and redraws the whole screen.
+    pub fn suspend<T>(&mut self, run: impl FnOnce() -> T) -> Result<T> {
+        self.extended_keys.disable(self.terminal.backend_mut());
+        execute!(self.terminal.backend_mut(), LeaveAlternateScreen, Show)?;
+        set_panic_stderr_suppressed(false);
+        disable_raw_mode()?;
+
+        let output = run();
+
+        enable_raw_mode()?;
+        execute!(self.terminal.backend_mut(), EnterAlternateScreen)?;
+        set_panic_stderr_suppressed(true);
+        self.extended_keys.request(self.terminal.backend_mut());
+        self.terminal.clear()?;
+
+        Ok(output)
+    }
 }
 
 impl Drop for TerminalSession {
@@ -146,7 +173,7 @@ impl Drop for TerminalSession {
 
 #[cfg(test)]
 mod tests {
-    use super::{ExtendedKeys, InitState, MODIFY_OTHER_KEYS_OFF};
+    use super::{ExtendedKeys, InitState, MODIFY_OTHER_KEYS_OFF, MODIFY_OTHER_KEYS_ON};
 
     #[test]
     fn rollback_writes_leave_alt_and_show_when_alt_screen_was_entered() {
@@ -183,6 +210,33 @@ mod tests {
         ExtendedKeys::ModifyOtherKeys.disable(&mut output);
 
         assert_eq!(String::from_utf8(output).unwrap(), MODIFY_OTHER_KEYS_OFF);
+    }
+
+    #[test]
+    fn request_turns_modify_other_keys_back_on() {
+        let mut output = Vec::new();
+
+        assert!(ExtendedKeys::ModifyOtherKeys.request(&mut output));
+
+        assert_eq!(String::from_utf8(output).unwrap(), MODIFY_OTHER_KEYS_ON);
+    }
+
+    #[test]
+    fn request_pushes_kitty_enhancement_flags() {
+        let mut output = Vec::new();
+
+        assert!(ExtendedKeys::Kitty.request(&mut output));
+
+        assert!(!output.is_empty());
+    }
+
+    #[test]
+    fn request_writes_nothing_for_legacy_terminals() {
+        let mut output = Vec::new();
+
+        assert!(ExtendedKeys::Legacy.request(&mut output));
+
+        assert!(output.is_empty());
     }
 
     #[test]
