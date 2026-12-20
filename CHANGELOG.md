@@ -3,6 +3,16 @@
 User-visible changes in each RTG release. Releases up to v0.1.14 are listed on
 [GitHub Releases](https://github.com/bercly0b/rtg/releases).
 
+## 0.2.0 - 2026-12-20
+
+- Open a chat by its username from global search: type `@username` or paste a `t.me/username` link, even for someone outside your chats and contacts.
+- Write long messages in your own editor: `Ctrl+G` in the message input opens `$VISUAL` / `$EDITOR`.
+- The message input scrolls to keep the cursor in sight when the text is longer than the input.
+- A message longer than 4096 characters is not sent, and the status bar says why.
+- The file picker finds files by itself and no longer needs `find`; `[attach] list_cmd` is now optional and replaces the built-in search.
+- RTG runs on Windows (x86_64): install it with the PowerShell installer or `cargo install`. Recording voice messages is not supported there yet.
+- Scroll the chat info, message info and help popups with `j` / `k` or the arrow keys when they do not fit on the screen.
+
 ## 0.1.22 - 2026-12-13
 
 - Chats no longer stop updating after someone replies to a message that RTG cannot read.

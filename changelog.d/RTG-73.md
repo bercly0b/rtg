@@ -1,1 +1,0 @@
-- Scroll the chat info, message info and help popups with `j` / `k` or the arrow keys when they do not fit on the screen.
