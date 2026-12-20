@@ -26,7 +26,7 @@ fn chat_rows(chat: ChatBlockInfo) -> Vec<String> {
 }
 
 #[test]
-fn chat_block_is_last_before_the_footer() {
+fn chat_block_is_last() {
     let channel = ChannelInfo {
         link: None,
         discussion: None,
@@ -40,7 +40,7 @@ fn chat_block_is_last_before_the_footer() {
     };
     let lines = rendered_lines(&loaded("1 subscriber", ChatInfoKind::Channel(channel)));
 
-    assert_eq!(lines[lines.len() - 8..], chat_block_and_footer());
+    assert_eq!(lines[lines.len() - 6..], chat_block_lines());
 }
 
 #[test]

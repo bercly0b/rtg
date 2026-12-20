@@ -5,6 +5,7 @@ mod help_popup;
 mod layout;
 mod messages_panel;
 mod panel_header;
+mod popup_scroll;
 mod status_line;
 mod text_utils;
 

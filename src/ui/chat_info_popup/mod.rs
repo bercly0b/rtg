@@ -7,12 +7,15 @@ mod templates;
 use ratatui::{
     layout::Rect,
     text::{Line, Span},
-    widgets::{Block, Borders, Clear, Padding, Paragraph, Wrap},
+    widgets::{Block, Borders, Padding},
     Frame,
 };
 use unicode_width::UnicodeWidthStr;
 
-use crate::domain::chat_info_state::{Badge, ChatInfo, ChatInfoPopupState};
+use crate::domain::{
+    chat_info_state::{Badge, ChatInfo, ChatInfoPopupState},
+    popup_scroll::PopupScroll,
+};
 
 use super::{popup_utils, styles};
 use templates::{InfoRow, Value};
@@ -27,7 +30,12 @@ const LABEL_WIDTH: usize = 14;
 const MIN_VALUE_WIDTH: usize = 20;
 
 /// Renders the chat info popup as an overlay on top of existing content.
-pub fn render_chat_info_popup(frame: &mut Frame<'_>, area: Rect, state: &ChatInfoPopupState) {
+pub fn render_chat_info_popup(
+    frame: &mut Frame<'_>,
+    area: Rect,
+    state: &ChatInfoPopupState,
+    scroll: &mut PopupScroll,
+) {
     let title = " Chat Info ";
     let block = Block::default()
         .title(title)
@@ -40,11 +48,9 @@ pub fn render_chat_info_popup(frame: &mut Frame<'_>, area: Rect, state: &ChatInf
         .saturating_sub(ROW_INDENT + LABEL_WIDTH)
         .max(MIN_VALUE_WIDTH);
     let lines = build_info_lines(state, value_width);
-    let paragraph = Paragraph::new(lines).wrap(Wrap { trim: false });
-    let popup_area = popup_utils::content_sized_rect(area, title, &block, &paragraph);
+    let close_keys = matches!(state, ChatInfoPopupState::Loaded(_)).then_some("q, Esc or I");
 
-    frame.render_widget(Clear, popup_area);
-    frame.render_widget(paragraph.block(block), popup_area);
+    popup_utils::render_scrollable_popup(frame, area, title, block, lines, close_keys, scroll);
 }
 
 /// `value_width` is where row values wrap, keeping their lines in the
@@ -84,12 +90,6 @@ fn build_loaded_lines(info: &ChatInfo, value_width: usize) -> Vec<Line<'static>>
             lines.extend(row_lines(row, value_width));
         }
     }
-
-    lines.push(Line::from(""));
-    lines.push(Line::from(Span::styled(
-        "Press q, Esc or I to close",
-        styles::help_popup_footer_style(),
-    )));
 
     lines
 }

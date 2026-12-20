@@ -217,3 +217,65 @@ fn reaction_picker_mut_allows_mutation() {
         _ => panic!("expected Ready state"),
     }
 }
+
+#[test]
+fn opening_help_starts_at_the_top() {
+    let mut state = ShellState::default();
+    state.show_help();
+    state.help_scroll_mut().scroll_down();
+    state.hide_help();
+
+    state.show_help();
+
+    assert_eq!(state.help_scroll().offset(), 0);
+}
+
+#[test]
+fn opening_chat_info_starts_at_the_top() {
+    let mut state = ShellState::default();
+    state.show_chat_info_loading(ChatInfoSubject::Chat(1), "Alice");
+    state.chat_info_scroll_mut().scroll_down();
+    state.close_chat_info_popup();
+
+    state.show_chat_info_loading(ChatInfoSubject::Chat(1), "Alice");
+
+    assert_eq!(state.chat_info_scroll().offset(), 0);
+}
+
+#[test]
+fn loaded_chat_info_starts_at_the_top() {
+    use crate::domain::chat_info_state::{tests::sample_chat_info, ChatInfoPopupState};
+    let mut state = ShellState::default();
+    state.show_chat_info_loading(ChatInfoSubject::Chat(1), "Alice");
+    state.chat_info_scroll_mut().scroll_down();
+
+    state.set_chat_info_loaded(ChatInfoPopupState::Loaded(Box::new(sample_chat_info(
+        "Alice",
+    ))));
+
+    assert_eq!(state.chat_info_scroll().offset(), 0);
+}
+
+#[test]
+fn opening_message_info_starts_at_the_top() {
+    let mut state = ShellState::default();
+    state.show_message_info_loading(1, 42);
+    state.message_info_scroll_mut().scroll_down();
+    state.close_message_info_popup();
+
+    state.show_message_info_loading(1, 42);
+
+    assert_eq!(state.message_info_scroll().offset(), 0);
+}
+
+#[test]
+fn loaded_message_info_starts_at_the_top() {
+    use crate::domain::message_info_state::MessageInfoPopupState;
+    let mut state = ShellState::default();
+    state.show_message_info_loading(1, 42);
+    state.message_info_scroll_mut().scroll_down();
+
+    state.set_message_info_loaded(MessageInfoPopupState::Error);
+
+    assert_eq!(state.message_info_scroll().offset(), 0);
+}

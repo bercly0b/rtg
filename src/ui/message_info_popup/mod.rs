@@ -1,17 +1,25 @@
 use ratatui::{
     layout::Rect,
     text::{Line, Span},
-    widgets::{Block, Borders, Clear, Padding, Paragraph, Wrap},
+    widgets::{Block, Borders, Padding},
     Frame,
 };
 
-use crate::domain::message_info_state::{
-    format_unix_timestamp, MessageAuthor, MessageInfo, MessageInfoPopupState,
+use crate::domain::{
+    message_info_state::{
+        format_unix_timestamp, MessageAuthor, MessageInfo, MessageInfoPopupState,
+    },
+    popup_scroll::PopupScroll,
 };
 
 use super::{popup_utils, styles};
 
-pub fn render_message_info_popup(frame: &mut Frame<'_>, area: Rect, state: &MessageInfoPopupState) {
+pub fn render_message_info_popup(
+    frame: &mut Frame<'_>,
+    area: Rect,
+    state: &MessageInfoPopupState,
+    scroll: &mut PopupScroll,
+) {
     let title = " Message Info ";
     let block = Block::default()
         .title(title)
@@ -20,11 +28,9 @@ pub fn render_message_info_popup(frame: &mut Frame<'_>, area: Rect, state: &Mess
         .padding(Padding::new(2, 2, 1, 1));
 
     let lines = build_info_lines(state);
-    let paragraph = Paragraph::new(lines).wrap(Wrap { trim: false });
-    let popup_area = popup_utils::content_sized_rect(area, title, &block, &paragraph);
+    let close_keys = matches!(state, MessageInfoPopupState::Loaded(_)).then_some("q, Esc or m");
 
-    frame.render_widget(Clear, popup_area);
-    frame.render_widget(paragraph.block(block), popup_area);
+    popup_utils::render_scrollable_popup(frame, area, title, block, lines, close_keys, scroll);
 }
 
 fn build_info_lines(state: &MessageInfoPopupState) -> Vec<Line<'static>> {
@@ -128,12 +134,6 @@ fn build_loaded_lines(info: &MessageInfo) -> Vec<Line<'static>> {
             styles::chat_info_popup_value_style(),
         )));
     }
-
-    lines.push(Line::from(""));
-    lines.push(Line::from(Span::styled(
-        "Press q, Esc or m to close",
-        styles::help_popup_footer_style(),
-    )));
 
     lines
 }

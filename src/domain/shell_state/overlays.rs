@@ -7,6 +7,15 @@ impl ShellState {
 
     pub fn show_help(&mut self) {
         self.help_visible = true;
+        self.help_scroll.reset();
+    }
+
+    pub fn help_scroll(&self) -> PopupScroll {
+        self.help_scroll
+    }
+
+    pub fn help_scroll_mut(&mut self) -> &mut PopupScroll {
+        &mut self.help_scroll
     }
 
     pub fn hide_help(&mut self) {
@@ -42,10 +51,20 @@ impl ShellState {
             subject,
             title: title.into(),
         });
+        self.chat_info_scroll.reset();
     }
 
     pub fn set_chat_info_loaded(&mut self, state: ChatInfoPopupState) {
         self.chat_info_popup = Some(state);
+        self.chat_info_scroll.reset();
+    }
+
+    pub fn chat_info_scroll(&self) -> PopupScroll {
+        self.chat_info_scroll
+    }
+
+    pub fn chat_info_scroll_mut(&mut self) -> &mut PopupScroll {
+        &mut self.chat_info_scroll
     }
 
     pub fn close_chat_info_popup(&mut self) {
@@ -61,10 +80,20 @@ impl ShellState {
             chat_id,
             message_id,
         });
+        self.message_info_scroll.reset();
     }
 
     pub fn set_message_info_loaded(&mut self, state: MessageInfoPopupState) {
         self.message_info_popup = Some(state);
+        self.message_info_scroll.reset();
+    }
+
+    pub fn message_info_scroll(&self) -> PopupScroll {
+        self.message_info_scroll
+    }
+
+    pub fn message_info_scroll_mut(&mut self) -> &mut PopupScroll {
+        &mut self.message_info_scroll
     }
 
     pub fn close_message_info_popup(&mut self) {

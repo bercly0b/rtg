@@ -207,3 +207,21 @@ fn message_info_loaded_stale_result_ignored() {
         _ => panic!("expected Loading state for message 20"),
     }
 }
+
+#[test]
+fn j_and_down_scroll_message_info_down_and_k_and_up_scroll_it_back() {
+    let mut o =
+        orchestrator_in_messages_pane(vec![chat(1, "Alice")], 1, vec![message(10, "hello")]);
+    let mut press = |key: &str| {
+        o.handle_event(AppEvent::InputKey(KeyInput::new(key, false)))
+            .unwrap();
+        o.state().message_info_scroll().offset()
+    };
+    press("m");
+
+    assert_eq!(press("j"), 1);
+    assert_eq!(press("down"), 2);
+    assert_eq!(press("k"), 1);
+    assert_eq!(press("up"), 0);
+    assert!(o.state().message_info_popup().is_some());
+}

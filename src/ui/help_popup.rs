@@ -1,11 +1,14 @@
 use ratatui::{
     layout::Rect,
     text::{Line, Span},
-    widgets::{Block, Borders, Clear, Padding, Paragraph, Wrap},
+    widgets::{Block, Borders, Padding},
     Frame,
 };
 
-use crate::domain::keymap::{HelpGroup, KeyContext};
+use crate::domain::{
+    keymap::{HelpGroup, KeyContext},
+    popup_scroll::PopupScroll,
+};
 
 use super::{popup_utils, styles};
 
@@ -16,6 +19,7 @@ pub fn render_help_popup(
     area: Rect,
     context: KeyContext,
     groups: &[HelpGroup],
+    scroll: &mut PopupScroll,
 ) {
     let title = match context {
         KeyContext::ChatList => " Help — Chat List ",
@@ -30,18 +34,15 @@ pub fn render_help_popup(
         .border_style(styles::help_popup_border_style())
         .padding(Padding::new(2, 2, 1, 1));
 
-    let mut lines = build_hotkey_lines(groups);
-    lines.push(Line::from(""));
-    lines.push(Line::from(Span::styled(
-        "Press q, ? or Esc to close",
-        styles::help_popup_footer_style(),
-    )));
-
-    let paragraph = Paragraph::new(lines).wrap(Wrap { trim: false });
-    let popup_area = popup_utils::content_sized_rect(area, title, &block, &paragraph);
-
-    frame.render_widget(Clear, popup_area);
-    frame.render_widget(paragraph.block(block), popup_area);
+    popup_utils::render_scrollable_popup(
+        frame,
+        area,
+        title,
+        block,
+        build_hotkey_lines(groups),
+        Some("q, ? or Esc"),
+        scroll,
+    );
 }
 
 fn build_hotkey_lines(groups: &[HelpGroup]) -> Vec<Line<'static>> {
@@ -112,7 +113,15 @@ mod tests {
     fn rendered_text(context: KeyContext, groups: &[HelpGroup]) -> Vec<String> {
         let mut terminal = Terminal::new(TestBackend::new(100, 40)).unwrap();
         terminal
-            .draw(|frame| render_help_popup(frame, frame.area(), context, groups))
+            .draw(|frame| {
+                render_help_popup(
+                    frame,
+                    frame.area(),
+                    context,
+                    groups,
+                    &mut PopupScroll::default(),
+                );
+            })
             .unwrap();
         let buffer = terminal.backend().buffer();
         (0..buffer.area.height)
@@ -200,7 +209,13 @@ mod tests {
         let mut terminal = Terminal::new(TestBackend::new(100, 40)).unwrap();
         terminal
             .draw(|frame| {
-                render_help_popup(frame, frame.area(), KeyContext::ChatList, &two_groups());
+                render_help_popup(
+                    frame,
+                    frame.area(),
+                    KeyContext::ChatList,
+                    &two_groups(),
+                    &mut PopupScroll::default(),
+                );
             })
             .unwrap();
 
