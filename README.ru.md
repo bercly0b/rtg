@@ -18,9 +18,9 @@
 
 </div>
 
-RTG — быстрый Telegram-клиент для терминала на Linux и macOS, написанный на Rust
-с [TDLib](https://core.telegram.org/tdlib). Он сводит Telegram к сути — чатам и
-сообщениям. И всё. Никаких историй. Никакой рекламы. Никаких уведомлений.
+RTG — быстрый Telegram-клиент для терминала на Linux, macOS и Windows,
+написанный на Rust с [TDLib](https://core.telegram.org/tdlib). Он сводит
+Telegram к сути — чатам и сообщениям. И всё. Никаких историй. Никакой рекламы. Никаких уведомлений.
 Наслаждайся тишиной.
 
 <p align="center">
@@ -47,12 +47,20 @@ RTG — быстрый Telegram-клиент для терминала на Linu
 
 ## Установка
 
-RTG работает на macOS и Linux.
+RTG работает на macOS, Linux и Windows.
 
 ### Скрипт установки
 
+macOS и Linux:
+
 ```bash
 curl --proto '=https' --tlsv1.2 -LsSf https://github.com/bercly0b/rtg/releases/latest/download/rtg-tui-installer.sh | sh
+```
+
+Windows, в PowerShell:
+
+```powershell
+powershell -ExecutionPolicy Bypass -c "irm https://github.com/bercly0b/rtg/releases/latest/download/rtg-tui-installer.ps1 | iex"
 ```
 
 Скрипт кладёт `rtg` в `~/.cargo/bin` и добавляет этот каталог в `PATH`. Архивы
@@ -82,6 +90,14 @@ cargo install --locked rtg-tui
 
 Для сборки через Cargo нужны ещё заголовки libc++:
 `sudo apt install libc++-dev libc++abi-dev`.
+
+### Особенности Windows
+
+`rtg` работает на 64-битных Windows 10 и 11 (x86_64); запускайте его в
+[Windows Terminal](https://aka.ms/terminal).
+
+- Запись голосовых сообщений пока не поддерживается.
+- Для сборки через Cargo нужны инструменты сборки MSVC.
 
 ## Первый запуск
 
@@ -162,9 +178,9 @@ set -as terminal-features 'xterm*:extkeys'
 
 ## Настройка
 
-RTG читает настройки из `~/.config/rtg/config.toml`
-(или из `$XDG_CONFIG_HOME/rtg/config.toml`, если переменная задана). Файл
-необязателен.
+RTG читает настройки из `~/.config/rtg/config.toml`, на Windows — из
+`%APPDATA%\rtg\config.toml` (или из `$XDG_CONFIG_HOME/rtg/config.toml`, если
+переменная задана). Файл необязателен.
 
 ```toml
 [download]
