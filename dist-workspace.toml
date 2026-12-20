@@ -23,6 +23,9 @@ install-path = "CARGO_HOME"
 hosting = "github"
 # Whether to install an updater program
 install-updater = false
+# The prebuilt TDLib from tdlib-rs links the C runtime dynamically; a static
+# one in `rtg.exe` does not link with it.
+msvc-crt-static = false
 # Build every target on pull requests too, so a broken release build shows up
 # before the tag; nothing is published from a pull request.
 pr-run-mode = "upload"

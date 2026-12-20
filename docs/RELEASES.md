@@ -17,7 +17,9 @@ Every pull request runs the same build without publishing, so a broken release
 build shows up before the tag.
 
 TDLib, OpenSSL and zlib are linked into the binary statically; only libc++
-comes from the system.
+comes from the system. On Windows the C and C++ runtime comes from the
+Microsoft Visual C++ Redistributable: the prebuilt TDLib links it dynamically,
+so `msvc-crt-static` is off.
 
 ## Names
 

@@ -96,6 +96,9 @@ Building with Cargo also needs the libc++ headers:
 `rtg` runs on 64-bit Windows 10 and 11 (x86_64); use it in
 [Windows Terminal](https://aka.ms/terminal).
 
+- `rtg` needs the
+  [Microsoft Visual C++ Redistributable](https://aka.ms/vs/17/release/vc_redist.x64.exe),
+  which most systems already have.
 - Recording voice messages is not supported yet.
 - Building with Cargo needs the MSVC build tools.
 

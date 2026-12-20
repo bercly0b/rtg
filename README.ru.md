@@ -96,6 +96,9 @@ cargo install --locked rtg-tui
 `rtg` работает на 64-битных Windows 10 и 11 (x86_64); запускайте его в
 [Windows Terminal](https://aka.ms/terminal).
 
+- `rtg` нужен
+  [Microsoft Visual C++ Redistributable](https://aka.ms/vs/17/release/vc_redist.x64.exe);
+  в большинстве систем он уже установлен.
 - Запись голосовых сообщений пока не поддерживается.
 - Для сборки через Cargo нужны инструменты сборки MSVC.
 
