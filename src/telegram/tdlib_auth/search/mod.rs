@@ -212,7 +212,9 @@ fn looked_up_chat(
     };
     let chat_id = chat.id;
     resolver.cache().upsert_chat(chat);
-    Ok(found_chat(resolver, chat_id))
+    found_chat(resolver, chat_id)
+        .map(Some)
+        .ok_or(GlobalSearchError::Unavailable)
 }
 
 fn pinned_unavailable(error: &TdLibError) -> PinnedMessagesError {

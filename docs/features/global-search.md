@@ -53,7 +53,7 @@ be in any chat list or among the contacts.
 - The lookup runs only when the query starts with `@`, or is a link to a
   public chat: `t.me/name`, `https://t.me/name`, `telegram.me/name`,
   `tg://resolve?domain=name`. An ordinary word is not looked up: Telegram
-  limits how often usernames may be resolved.
+  limits how often usernames may be looked up.
 - A link to a public chat counts as the query `@name`: the other sections
   search for `@name` too. Any other link (to a message, an invite, a bot
   start) is searched for as plain text.

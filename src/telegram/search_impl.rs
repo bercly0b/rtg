@@ -39,6 +39,7 @@ impl GlobalSearchSource for TelegramAdapter {
             None => Err(GlobalSearchError::Unavailable),
         }
     }
+
     fn public_chat_username(&self, link: &str) -> Option<String> {
         self.tdlib_backend.as_ref()?.public_chat_username(link)
     }
