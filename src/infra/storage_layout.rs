@@ -101,6 +101,18 @@ mod tests {
     use super::*;
 
     #[test]
+    fn default_config_base_is_appdata_on_windows_and_dot_config_elsewhere() {
+        let base = default_config_base().expect("config base");
+
+        if cfg!(windows) {
+            let appdata = env::var_os("APPDATA").expect("APPDATA");
+            assert_eq!(base, PathBuf::from(appdata));
+        } else {
+            assert_eq!(base, dirs::home_dir().expect("home").join(".config"));
+        }
+    }
+
+    #[test]
     fn cache_is_under_config_dir() {
         let layout = StorageLayout::resolve().expect("layout should resolve");
 

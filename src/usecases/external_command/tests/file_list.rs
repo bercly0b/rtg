@@ -37,6 +37,7 @@ fn dir_arg(dir: &tempfile::TempDir) -> Vec<String> {
     vec![dir.path().to_str().unwrap().to_owned()]
 }
 
+// `find` on Windows is another program, with other arguments.
 #[cfg(unix)]
 #[test]
 fn lists_files_with_their_size_and_modification_time() {
