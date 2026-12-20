@@ -185,7 +185,7 @@ The popup that lists local files and lets the user choose the attachment to send
 _Avoid_: file selector, file browser, attach dialog
 
 **File list command**:
-The external command that tells the file picker which local files exist; it only names files, RTG finds out the rest about them itself.
+An optional external command that tells the file picker which local files exist, in place of RTG looking through the folders itself; it only names files, RTG finds out the rest about them itself.
 _Avoid_: file lister, engine, finder
 
 ## Hotkeys
