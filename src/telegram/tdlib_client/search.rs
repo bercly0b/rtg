@@ -42,6 +42,20 @@ impl TdLibClient {
         })
     }
 
+    /// Tells what an internal link leads to via `getInternalLinkType`: an
+    /// offline request, which fails for text that is no internal link.
+    pub fn get_internal_link_type(
+        &self,
+        link: &str,
+    ) -> Result<tdlib_rs::enums::InternalLinkType, TdLibError> {
+        let client_id = self.client_id;
+        let link = link.to_owned();
+
+        self.block_on_request("getInternalLinkType", async {
+            Ok(tdlib_rs::functions::get_internal_link_type(link, client_id).await?)
+        })
+    }
+
     /// Finds contacts by name and username via `searchContacts`; returns
     /// user ids.
     pub fn search_contacts(&self, query: &str, limit: i32) -> Result<Vec<i64>, TdLibError> {

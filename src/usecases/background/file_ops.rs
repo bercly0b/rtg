@@ -2,8 +2,31 @@ use std::path::Path;
 use std::sync::mpsc::Sender;
 
 use crate::domain::command_template;
+use crate::usecases::external_command::{self, FileListEvent, FileListHandle};
 
 use super::BackgroundTaskResult;
+
+/// Starts the file list command; what it lists arrives as `FilesListed`,
+/// its end as `FileListingFinished`.
+pub(super) fn dispatch_list_files(
+    tx: &Sender<BackgroundTaskResult>,
+    listing_id: u64,
+    list_cmd: &str,
+    dirs: &[String],
+) -> Option<FileListHandle> {
+    let tx = tx.clone();
+    external_command::start_file_list(list_cmd, dirs, move |event| {
+        let _ = tx.send(match event {
+            FileListEvent::Entries(entries) => BackgroundTaskResult::FilesListed {
+                listing_id,
+                entries,
+            },
+            FileListEvent::Finished { error } => {
+                BackgroundTaskResult::FileListingFinished { listing_id, error }
+            }
+        });
+    })
+}
 
 pub(super) fn dispatch_open_file(
     tx: &Sender<BackgroundTaskResult>,

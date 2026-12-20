@@ -260,6 +260,11 @@ pub(super) fn handle_background_result<D: TaskDispatcher>(
             scope,
             result,
         } => global_search::handle_chats_found(&mut ctx.shell, &query, scope, result),
+        BackgroundTaskResult::UsernameLookedUp {
+            query,
+            username,
+            result,
+        } => global_search::handle_username_looked_up(&mut ctx.shell, &query, username, result),
         BackgroundTaskResult::MessagesFound {
             chat,
             query,

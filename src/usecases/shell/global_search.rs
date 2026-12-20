@@ -6,6 +6,7 @@ use crate::{
         events::KeyInput,
         global_search_state::{
             ChatScope, FoundChat, FoundMessage, FoundMessagesPage, SearchHit, SearchedChat,
+            UsernameLookup,
         },
     },
     usecases::background::{BackgroundError, TaskDispatcher},
@@ -117,6 +118,7 @@ pub(super) fn send_due_network_search<D: TaskDispatcher>(ctx: &mut ShellCtx<'_, 
                 ctx.dispatcher
                     .dispatch_search_chats(query.to_owned(), scope);
             }
+            ctx.dispatcher.dispatch_look_up_username(query.to_owned());
         }
         ctx.dispatcher
             .dispatch_search_messages(chat, query.to_owned(), String::new());
@@ -149,6 +151,36 @@ pub(super) fn handle_chats_found<D: TaskDispatcher>(
             ChatScope::Contacts => "Could not search contacts",
             ChatScope::Public => "Could not search public chats",
         });
+    }
+}
+
+/// `username` is the one `query` asks for, `None` when it asks for none. A
+/// failed lookup counts as one that was not asked for, so that the sections
+/// stay as they are; the failure is reported in the status bar.
+pub(super) fn handle_username_looked_up<D: TaskDispatcher>(
+    ctx: &mut ShellCtx<'_, D>,
+    query: &str,
+    username: Option<String>,
+    result: Result<Option<FoundChat>, BackgroundError>,
+) {
+    let Some(search) = ctx.state.global_search_mut() else {
+        return;
+    };
+    let failure = result.as_ref().err().map(|error| error.code);
+    let lookup = match (result, &username) {
+        (Ok(Some(chat)), _) => Some(UsernameLookup::Found(chat)),
+        (Ok(None), Some(username)) => Some(UsernameLookup::NotFound(username.clone())),
+        _ => None,
+    };
+    if !search.apply_username_lookup(query, lookup) {
+        tracing::debug!("background: discarding stale answer of a username lookup");
+        return;
+    }
+    if let Some(code) = failure {
+        tracing::warn!(code, "background: username lookup failed");
+        let asked = username.map_or_else(|| query.to_owned(), |username| format!("@{username}"));
+        ctx.state
+            .set_notification(format!("Could not look up {asked}"));
     }
 }
 

@@ -100,13 +100,15 @@ fn build_lines(
 }
 
 /// What the line under the results says about the search itself.
-fn status(state: &GlobalSearchState) -> &'static str {
+fn status(state: &GlobalSearchState) -> String {
     if state.is_searching() {
-        SEARCHING
+        SEARCHING.to_owned()
+    } else if let Some(username) = state.unknown_username() {
+        format!("@{username} not found")
     } else if state.search_text().is_some() && state.selected_index().is_none() {
-        NOTHING_FOUND
+        NOTHING_FOUND.to_owned()
     } else {
-        ""
+        String::new()
     }
 }
 
@@ -177,6 +179,10 @@ fn result_lines(state: &GlobalSearchState, width: usize, now: LocalTime) -> Vec<
             .map(|chat| vec![chat_row(chat, width)])
             .collect()
     };
+    section(
+        "Username",
+        chat_rows(state.username_chat().into_iter().collect()),
+    );
     section("Chats", chat_rows(state.chats()));
     section("Global", chat_rows(state.public_chats()));
     section(

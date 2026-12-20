@@ -78,6 +78,22 @@ fn chats_found(
     .unwrap();
 }
 
+fn username_looked_up(
+    o: &mut TestOrchestrator,
+    query: &str,
+    username: Option<&str>,
+    result: Result<Option<FoundChat>, BackgroundError>,
+) {
+    o.handle_event(AppEvent::BackgroundTasksCompleted(vec![
+        BackgroundTaskResult::UsernameLookedUp {
+            query: query.to_owned(),
+            username: username.map(str::to_owned),
+            result,
+        },
+    ]))
+    .unwrap();
+}
+
 pub(super) fn messages_found(
     o: &mut TestOrchestrator,
     query: &str,
@@ -540,4 +556,103 @@ fn enter_without_results_keeps_the_popup_open() {
 
     assert!(o.state().global_search().is_some());
     assert!(!o.state().open_chat().is_open());
+}
+
+// ── username lookup ──
+
+#[test]
+fn the_username_is_looked_up_only_after_a_pause_in_typing() {
+    let mut o = searching("@alice");
+    o.handle_event(AppEvent::Tick).unwrap();
+    assert!(o.dispatcher.dispatched_username_lookups().is_empty());
+
+    pause_typing(&mut o);
+
+    assert_eq!(o.dispatcher.dispatched_username_lookups(), ["@alice"]);
+}
+
+#[test]
+fn enter_right_after_the_lookup_opens_the_chat_that_holds_the_username() {
+    let mut o = searching("@carol");
+    chats_found(
+        &mut o,
+        "@carol",
+        ChatScope::Known,
+        Ok(vec![found_chat(2, "Bob")]),
+    );
+
+    username_looked_up(
+        &mut o,
+        "@carol",
+        Some("carol"),
+        Ok(Some(found_chat(50, "Carol"))),
+    );
+    press(&mut o, "enter");
+
+    assert!(o.state().global_search().is_none());
+    assert_eq!(o.state().open_chat().chat_id(), Some(50));
+    assert_eq!(o.state().open_chat().chat_title(), "Carol");
+    assert_eq!(o.state().active_pane(), ActivePane::Messages);
+    assert_eq!(o.state().chat_list().selected_chat().unwrap().chat_id, 1);
+    assert_eq!(o.dispatcher.last_load_messages(), Some((50, None)));
+}
+
+#[test]
+fn a_username_nobody_holds_is_kept_for_the_popup_to_report() {
+    let mut o = searching("t.me/nobody");
+
+    username_looked_up(&mut o, "t.me/nobody", Some("nobody"), Ok(None));
+
+    let search = o.state().global_search().unwrap();
+    assert_eq!(search.unknown_username(), Some("nobody"));
+    assert_eq!(o.state().active_notification(), None);
+}
+
+#[test]
+fn a_query_that_names_no_username_adds_nothing_to_the_results() {
+    let mut o = searching("rust");
+
+    username_looked_up(&mut o, "rust", None, Ok(None));
+
+    let search = o.state().global_search().unwrap();
+    assert_eq!(search.unknown_username(), None);
+    assert!(search.hits().is_empty());
+}
+
+#[test]
+fn a_failed_username_lookup_goes_to_the_status_bar_and_leaves_the_sections_alone() {
+    let mut o = searching("t.me/alice");
+    chats_found(
+        &mut o,
+        "t.me/alice",
+        ChatScope::Known,
+        Ok(vec![found_chat(7, "Alice")]),
+    );
+
+    username_looked_up(&mut o, "t.me/alice", Some("alice"), Err(search_error()));
+
+    assert_eq!(
+        o.state().active_notification(),
+        Some("Could not look up @alice")
+    );
+    let search = o.state().global_search().unwrap();
+    assert_eq!(search.hits(), [SearchHit::Chat(&found_chat(7, "Alice"))]);
+    assert_eq!(search.unknown_username(), None);
+}
+
+#[test]
+fn the_answer_of_a_username_lookup_for_an_earlier_query_is_dropped() {
+    let mut o = searching("@alic");
+    press(&mut o, "e");
+
+    username_looked_up(&mut o, "@alic", Some("alic"), Err(search_error()));
+    username_looked_up(
+        &mut o,
+        "@alic",
+        Some("alic"),
+        Ok(Some(found_chat(50, "Alic"))),
+    );
+
+    assert_eq!(o.state().active_notification(), None);
+    assert!(o.state().global_search().unwrap().hits().is_empty());
 }

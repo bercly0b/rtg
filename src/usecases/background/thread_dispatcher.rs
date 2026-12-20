@@ -13,7 +13,7 @@ use crate::usecases::{
     },
     chat_subtitle::{ChatInfoQuery, ChatSubtitleQuery, ChatSubtitleSource},
     edit_message::MessageEditor,
-    external_command::{self, FileListEvent, FileListHandle},
+    external_command::FileListHandle,
     forward_message::MessageForwarder,
     global_search::GlobalSearchSource,
     list_chats::ListChatsSource,
@@ -316,19 +316,8 @@ where
     }
 
     fn dispatch_list_files(&self, listing_id: u64, list_cmd: String, dirs: Vec<String>) {
-        let tx = self.result_tx.clone();
-        let handle = external_command::start_file_list(&list_cmd, &dirs, move |event| {
-            let _ = tx.send(match event {
-                FileListEvent::Entries(entries) => BackgroundTaskResult::FilesListed {
-                    listing_id,
-                    entries,
-                },
-                FileListEvent::Finished { error } => {
-                    BackgroundTaskResult::FileListingFinished { listing_id, error }
-                }
-            });
-        });
-        *self.lock_file_listing() = handle;
+        *self.lock_file_listing() =
+            file_ops::dispatch_list_files(&self.result_tx, listing_id, &list_cmd, &dirs);
     }
 
     fn dispatch_stop_file_listing(&self) {
@@ -377,6 +366,10 @@ where
 
     fn dispatch_search_chats(&self, query: String, scope: ChatScope) {
         search::dispatch_search_chats(&self.chats_source, &self.result_tx, query, scope);
+    }
+
+    fn dispatch_look_up_username(&self, query: String) {
+        search::dispatch_look_up_username(&self.chats_source, &self.result_tx, query);
     }
 
     fn dispatch_search_messages(&self, chat: Option<SearchedChat>, query: String, offset: String) {

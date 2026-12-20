@@ -3,7 +3,7 @@ use std::time::Instant;
 use super::*;
 use crate::domain::{
     chat::ChatType,
-    global_search_state::{ChatScope, FoundMessagesPage, SearchedChat},
+    global_search_state::{ChatScope, FoundMessagesPage, SearchedChat, UsernameLookup},
 };
 
 const WIDTH: usize = 40;
@@ -43,8 +43,19 @@ fn finished(
     public_chats: Vec<FoundChat>,
     messages: Vec<FoundMessage>,
 ) -> GlobalSearchState {
+    finished_with_lookup(None, chats, public_chats, messages)
+}
+
+/// As [`finished`], with the answer of the username lookup.
+fn finished_with_lookup(
+    lookup: Option<UsernameLookup>,
+    chats: Vec<FoundChat>,
+    public_chats: Vec<FoundChat>,
+    messages: Vec<FoundMessage>,
+) -> GlobalSearchState {
     let mut state = GlobalSearchState::default();
     state.insert_char('r', Instant::now());
+    state.apply_username_lookup("r", lookup);
     state.apply_chats("r", ChatScope::Known, chats);
     state.apply_chats("r", ChatScope::Server, Vec::new());
     state.apply_chats("r", ChatScope::Contacts, Vec::new());
@@ -261,6 +272,48 @@ fn a_finished_search_with_results_says_nothing_more() {
     let state = finished(vec![chat(1, "Rust", None)], Vec::new(), Vec::new());
 
     assert_eq!(texts(&state, 3)[5], "");
+}
+
+#[test]
+fn the_chat_that_holds_the_username_is_listed_above_the_other_sections() {
+    let state = finished_with_lookup(
+        Some(UsernameLookup::Found(chat(7, "Alice", Some("alice")))),
+        vec![chat(1, "Alice fans", None)],
+        Vec::new(),
+        Vec::new(),
+    );
+
+    assert_eq!(
+        texts(&state, 4)[2..6],
+        ["Username", "  Alice  @alice", "Chats", "  Alice fans"]
+    );
+    assert_eq!(highlighted(&state, 4), ["  Alice  @alice"]);
+}
+
+#[test]
+fn a_username_nobody_holds_is_reported_instead_of_nothing_found() {
+    let state = finished_with_lookup(
+        Some(UsernameLookup::NotFound("nobody".to_owned())),
+        Vec::new(),
+        Vec::new(),
+        Vec::new(),
+    );
+
+    assert_eq!(texts(&state, 3)[5], "@nobody not found");
+}
+
+#[test]
+fn a_username_nobody_holds_is_reported_next_to_other_results() {
+    let state = finished_with_lookup(
+        Some(UsernameLookup::NotFound("nobody".to_owned())),
+        vec![chat(1, "Nobody's chat", None)],
+        Vec::new(),
+        Vec::new(),
+    );
+
+    let lines = texts(&state, 3);
+    assert_eq!(lines[3], "  Nobody's chat");
+    assert_eq!(lines[5], "@nobody not found");
 }
 
 // ── in-chat search ──

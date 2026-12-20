@@ -43,6 +43,14 @@ pub struct FoundMessagesPage {
     pub next_offset: Option<String>,
 }
 
+/// What a username lookup answered.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum UsernameLookup {
+    Found(FoundChat),
+    /// Nobody holds the username, given without the leading `@`.
+    NotFound(String),
+}
+
 /// The chat, or the forum topic of it, that an in-chat search looks through.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct SearchedChat {
@@ -79,7 +87,7 @@ pub enum SearchHit<'a> {
 /// What makes a row the same row after more results arrive.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum HitKey {
-    /// A chat keeps its key when it moves between "Chats" and "Global".
+    /// A chat keeps its key when it moves between sections.
     Chat(i64),
     Message(i64, i64),
 }
@@ -100,11 +108,15 @@ pub struct GlobalSearchState {
     server_chats: Vec<FoundChat>,
     contacts: Vec<FoundChat>,
     public_chats: Vec<FoundChat>,
+    /// `None` until the lookup answers, and when the query names no username.
+    username_lookup: Option<UsernameLookup>,
     messages: Vec<FoundMessage>,
     /// Offset of the messages page after the loaded ones.
     next_offset: Option<String>,
     /// Chat scopes that have not answered the current query yet.
     awaited_chats: Vec<ChatScope>,
+    /// Whether the username lookup has not answered the current query yet.
+    awaits_username: bool,
     /// Offset of the messages page that has not arrived yet.
     awaited_messages: Option<String>,
     /// When the requests that need the server are to be sent.
@@ -181,6 +193,21 @@ impl GlobalSearchState {
         true
     }
 
+    /// Takes the answer of the username lookup for `query`; `None` when the
+    /// query names no username. Returns `false`, leaving the results alone,
+    /// when the query has changed since or the lookup has already answered.
+    pub fn apply_username_lookup(&mut self, query: &str, lookup: Option<UsernameLookup>) -> bool {
+        if !self.awaits_username || self.search_text() != Some(query) {
+            return false;
+        }
+        self.awaits_username = false;
+
+        let followed = self.followed_key();
+        self.username_lookup = lookup;
+        self.restore_selection(followed);
+        true
+    }
+
     /// Takes the page of messages found for `query` from `offset`. Returns
     /// `false`, leaving the results alone, unless that page is the awaited
     /// one.
@@ -207,13 +234,32 @@ impl GlobalSearchState {
 
     /// Whether some request for the current query has not answered yet.
     pub fn is_searching(&self) -> bool {
-        !self.awaited_chats.is_empty() || self.awaited_messages.is_some()
+        !self.awaited_chats.is_empty() || self.awaits_username || self.awaited_messages.is_some()
+    }
+
+    /// The "Username" section: the chat that holds exactly the username the
+    /// query names.
+    pub fn username_chat(&self) -> Option<&FoundChat> {
+        match &self.username_lookup {
+            Some(UsernameLookup::Found(chat)) => Some(chat),
+            _ => None,
+        }
+    }
+
+    /// The username the query names and nobody holds, without the leading
+    /// `@`.
+    pub fn unknown_username(&self) -> Option<&str> {
+        match &self.username_lookup {
+            Some(UsernameLookup::NotFound(username)) => Some(username),
+            _ => None,
+        }
     }
 
     /// The "Chats" section: known chats, then the server's, then contacts,
-    /// each chat once.
+    /// each chat once, without the one "Username" shows.
     pub fn chats(&self) -> Vec<&FoundChat> {
         let mut chats: Vec<&FoundChat> = Vec::new();
+        let username_chat = self.username_chat().map(|chat| chat.chat_id);
         for chat in self
             .known_chats
             .iter()
@@ -223,16 +269,20 @@ impl GlobalSearchState {
             if chats.len() == CHATS_LIMIT {
                 break;
             }
-            if chats.iter().all(|shown| shown.chat_id != chat.chat_id) {
+            if Some(chat.chat_id) != username_chat
+                && chats.iter().all(|shown| shown.chat_id != chat.chat_id)
+            {
                 chats.push(chat);
             }
         }
         chats
     }
 
-    /// The "Global" section: public chats that "Chats" does not show.
+    /// The "Global" section: public chats that "Username" and "Chats" do not
+    /// show.
     pub fn public_chats(&self) -> Vec<&FoundChat> {
-        let chats = self.chats();
+        let mut chats = self.chats();
+        chats.extend(self.username_chat());
         self.public_chats
             .iter()
             .filter(|chat| chats.iter().all(|shown| shown.chat_id != chat.chat_id))
@@ -245,10 +295,12 @@ impl GlobalSearchState {
         &self.messages
     }
 
-    /// Every row in the order shown: "Chats", "Global", "Messages".
+    /// Every row in the order shown: "Username", "Chats", "Global",
+    /// "Messages".
     pub fn hits(&self) -> Vec<SearchHit<'_>> {
-        self.chats()
+        self.username_chat()
             .into_iter()
+            .chain(self.chats())
             .chain(self.public_chats())
             .map(SearchHit::Chat)
             .chain(self.messages.iter().map(SearchHit::Message))
@@ -300,6 +352,7 @@ impl GlobalSearchState {
             } else {
                 Vec::new()
             },
+            awaits_username: searching && in_chat.is_none(),
             awaited_messages: searching.then(String::new),
             network_search_due: searching.then(|| now + NETWORK_SEARCH_DELAY),
             in_chat,
@@ -324,8 +377,9 @@ impl GlobalSearchState {
     }
 
     fn keys(&self) -> Vec<HitKey> {
-        self.chats()
+        self.username_chat()
             .into_iter()
+            .chain(self.chats())
             .chain(self.public_chats())
             .map(|chat| HitKey::Chat(chat.chat_id))
             .chain(

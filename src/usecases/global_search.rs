@@ -33,4 +33,23 @@ pub trait GlobalSearchSource {
         query: &str,
         offset: &str,
     ) -> Result<FoundMessagesPage, GlobalSearchError>;
+
+    /// Reads the username, without the leading `@`, out of a link to a
+    /// public chat; `None` for any other link and for text that is no link.
+    /// Needs no server.
+    fn public_chat_username(&self, link: &str) -> Option<String>;
+
+    /// Finds the chat that holds exactly `username`; `Ok(None)` when nobody
+    /// holds it.
+    fn look_up_username(&self, username: &str) -> Result<Option<FoundChat>, GlobalSearchError>;
+}
+
+/// The username a query of global search asks for, without the leading `@`:
+/// the query is `@name` or a link to a public chat. Any other query asks
+/// for none.
+pub fn queried_username(source: &impl GlobalSearchSource, query: &str) -> Option<String> {
+    match query.strip_prefix('@') {
+        Some(username) => Some(username.to_owned()).filter(|username| !username.is_empty()),
+        None => source.public_chat_username(query),
+    }
 }
