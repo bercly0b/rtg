@@ -10,10 +10,15 @@ const FALLBACK_EDITOR: &str = "notepad";
 #[cfg(not(windows))]
 const FALLBACK_EDITOR: &str = "vi";
 
-/// The editor command: `$VISUAL`, then `$EDITOR`, then a fallback, the way
-/// git picks its editor.
-pub fn editor_command() -> String {
-    pick_editor_command(std::env::var("VISUAL").ok(), std::env::var("EDITOR").ok())
+/// Runs the user's editor on a temporary file holding `text` and waits for
+/// it to exit. The editor takes over the terminal, so the caller hands the
+/// terminal over first.
+///
+/// The editor is `$VISUAL`, then `$EDITOR`, then a fallback, the way git
+/// picks its editor.
+pub fn edit_in_external_editor(text: &str) -> ExternalEditorOutcome {
+    let command = pick_editor_command(std::env::var("VISUAL").ok(), std::env::var("EDITOR").ok());
+    run_editor(&command, text)
 }
 
 fn pick_editor_command(visual: Option<String>, editor: Option<String>) -> String {
@@ -24,13 +29,9 @@ fn pick_editor_command(visual: Option<String>, editor: Option<String>) -> String
         .unwrap_or_else(|| FALLBACK_EDITOR.to_owned())
 }
 
-/// Runs the editor `command` on a temporary file holding `text` and waits
-/// for it to exit. The editor takes over the terminal, so the caller hands
-/// the terminal over first.
-///
 /// `command` is split with POSIX shell quoting rules (`code --wait` works)
 /// and run without a shell.
-pub fn edit_in_external_editor(command: &str, text: &str) -> ExternalEditorOutcome {
+fn run_editor(command: &str, text: &str) -> ExternalEditorOutcome {
     let failed_to_start = || ExternalEditorOutcome::FailedToStart {
         command: command.to_owned(),
     };
@@ -106,8 +107,7 @@ mod tests {
 
         #[test]
         fn the_editor_gets_the_text_and_its_saved_file_comes_back() {
-            let outcome =
-                edit_in_external_editor(r#"sh -c 'printf " and more\n" >> "$0"'"#, "draft");
+            let outcome = run_editor(r#"sh -c 'printf " and more\n" >> "$0"'"#, "draft");
 
             assert_eq!(
                 outcome,
@@ -117,7 +117,7 @@ mod tests {
 
         #[test]
         fn an_editor_that_replaces_the_file_is_read_too() {
-            let outcome = edit_in_external_editor(
+            let outcome = run_editor(
                 r#"sh -c 'printf new > "$0.tmp" && mv "$0.tmp" "$0"'"#,
                 "draft",
             );
@@ -128,7 +128,7 @@ mod tests {
         #[test]
         fn a_failure_status_cancels() {
             assert_eq!(
-                edit_in_external_editor("false", "draft"),
+                run_editor("false", "draft"),
                 ExternalEditorOutcome::Cancelled
             );
         }
@@ -136,7 +136,7 @@ mod tests {
         #[test]
         fn a_missing_editor_fails_to_start() {
             assert_eq!(
-                edit_in_external_editor("rtg-no-such-editor --wait", "draft"),
+                run_editor("rtg-no-such-editor --wait", "draft"),
                 ExternalEditorOutcome::FailedToStart {
                     command: "rtg-no-such-editor --wait".to_owned()
                 }
@@ -146,7 +146,7 @@ mod tests {
         #[test]
         fn a_command_that_cannot_be_split_fails_to_start() {
             assert_eq!(
-                edit_in_external_editor("vim 'unclosed", "draft"),
+                run_editor("vim 'unclosed", "draft"),
                 ExternalEditorOutcome::FailedToStart {
                     command: "vim 'unclosed".to_owned()
                 }
@@ -161,7 +161,7 @@ mod tests {
                 shell_words::quote(&marker.path().to_string_lossy())
             );
 
-            edit_in_external_editor(&command, "draft");
+            run_editor(&command, "draft");
 
             let edited = std::path::PathBuf::from(fs::read_to_string(marker.path()).unwrap());
             assert!(edited.starts_with(std::env::temp_dir()));

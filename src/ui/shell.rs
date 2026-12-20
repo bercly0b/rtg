@@ -48,9 +48,8 @@ pub fn start(
                     had_command_popup = true;
                 }
                 ShellEffect::EditInExternalEditor { text } => {
-                    let command = external_editor::editor_command();
-                    let outcome = terminal
-                        .suspend(|| external_editor::edit_in_external_editor(&command, &text))?;
+                    let outcome =
+                        terminal.suspend(|| external_editor::edit_in_external_editor(&text))?;
                     orchestrator.handle_event(AppEvent::ExternalEditorFinished(outcome))?;
                 }
             }

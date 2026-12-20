@@ -106,7 +106,7 @@ impl MessageInputState {
     /// Whether the text is longer than a message can be. Typing stops at the
     /// limit, but a text from the external editor comes in whole.
     pub fn exceeds_max_length(&self) -> bool {
-        self.text.trim().chars().count() > MAX_INPUT_LENGTH
+        self.text.chars().count() > MAX_INPUT_LENGTH
     }
 
     /// Inserts a character at the current cursor position.

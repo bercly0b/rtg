@@ -13,7 +13,7 @@ pub(super) fn handle_message_input_key<D: TaskDispatcher>(
     ctx: &mut ShellCtx<'_, D>,
     input: &KeyInput,
 ) {
-    if input.ctrl && input.key == "g" {
+    if input.ctrl && input.key.eq_ignore_ascii_case("g") {
         ctx.effects.push(ShellEffect::EditInExternalEditor {
             text: ctx.state.message_input().text().to_owned(),
         });

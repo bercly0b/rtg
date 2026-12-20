@@ -42,6 +42,17 @@ fn ctrl_g_asks_for_the_external_editor_with_the_text_of_the_input() {
 }
 
 #[test]
+fn ctrl_g_works_with_caps_lock_on() {
+    let mut o = writing("draft");
+
+    o.handle_event(AppEvent::InputKey(KeyInput::new("G", true)))
+        .unwrap();
+
+    assert_eq!(o.take_effects().len(), 1);
+    assert_eq!(o.state().message_input().text(), "draft");
+}
+
+#[test]
 fn plain_g_is_typed_and_opens_no_editor() {
     let mut o = writing("");
 

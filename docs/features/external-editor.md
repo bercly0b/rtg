@@ -42,9 +42,9 @@ opens on the text of that message, because it is already in the input.
 The text from the editor is put into the input whole, even past the 4096
 characters of a Telegram message. `Enter` then sends nothing, whether it is a
 message, an edit or the comment of a forwarding, and the status bar says
-`Message is longer than 4096 characters`. The length is counted in characters
-after trimming, as typing counts it; Telegram counts UTF-16 code units, and if
-it still refuses the message, the usual handling of a failed send applies.
+`Message is longer than 4096 characters`. The length is counted in
+characters, as typing counts it; Telegram counts UTF-16 code units, and if it
+still refuses the message, the usual handling of a failed send applies.
 
 Typing is limited as before: at 4096 characters and above no new character is
 accepted, deleting works.
