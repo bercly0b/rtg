@@ -335,6 +335,9 @@ where
                 let ctx = &mut self.as_ctx();
                 command_popup::handle_command_exited(&mut ctx.shell, ctx.media, success);
             }
+            AppEvent::ExternalEditorFinished(outcome) => {
+                message_input::handle_external_editor_finished(&mut self.as_ctx().shell, outcome);
+            }
             AppEvent::InputKey(key) => {
                 let pane_before = self.state.active_pane();
                 self.handle_key(&key)?;

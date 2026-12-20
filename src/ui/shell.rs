@@ -2,7 +2,8 @@ use anyhow::Result;
 
 use crate::usecases::{
     context::AppContext,
-    contracts::{AppEventSource, ShellEffect, ShellOrchestrator},
+    contracts::{AppEvent, AppEventSource, ShellEffect, ShellOrchestrator},
+    external_editor,
 };
 
 use super::{
@@ -45,6 +46,11 @@ pub fn start(
                     event_source
                         .set_command_output_source(Box::new(ChannelCommandOutputSource::new(rx)));
                     had_command_popup = true;
+                }
+                ShellEffect::EditInExternalEditor { text } => {
+                    let outcome =
+                        terminal.suspend(|| external_editor::edit_in_external_editor(&text))?;
+                    orchestrator.handle_event(AppEvent::ExternalEditorFinished(outcome))?;
                 }
             }
         }

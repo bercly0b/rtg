@@ -34,6 +34,7 @@ ads. No notifications. Enjoy the silence.
 - Forum topics
 - Read, send, reply to, edit, delete and copy messages
 - Forward messages to other chats
+- Write long messages in your own editor (`$VISUAL` / `$EDITOR`)
 - Reactions
 - Voice messages, recorded with `ffmpeg`
 - Send files from a built-in file picker
@@ -142,6 +143,8 @@ In an open chat:
 | `m` | Message info |
 
 While writing a message, `Enter` sends it and `Shift+Enter` starts a new line.
+`Ctrl+G` opens the text in your editor (`$VISUAL`, then `$EDITOR`, then `vi`):
+save and quit to bring it back into the message.
 
 Inside tmux, `Shift+Enter` works only with extended keys turned on in
 `tmux.conf`; without them it sends the message:

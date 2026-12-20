@@ -3,7 +3,7 @@
 use super::message::Message;
 
 /// Maximum allowed input length (Telegram message limit).
-const MAX_INPUT_LENGTH: usize = 4096;
+pub const MAX_INPUT_LENGTH: usize = 4096;
 
 /// Context for a reply-to-message action.
 ///
@@ -103,6 +103,12 @@ impl MessageInputState {
         self.text.is_empty()
     }
 
+    /// Whether the text is longer than a message can be. Typing stops at the
+    /// limit, but a text from the external editor comes in whole.
+    pub fn exceeds_max_length(&self) -> bool {
+        self.text.chars().count() > MAX_INPUT_LENGTH
+    }
+
     /// Inserts a character at the current cursor position.
     /// Returns false if the input would exceed the maximum length.
     pub fn insert_char(&mut self, ch: char) -> bool {
@@ -171,7 +177,8 @@ impl MessageInputState {
 
     /// Replaces the current text and moves cursor to the end.
     ///
-    /// Used to restore input text when a background send operation fails.
+    /// Used to restore input text when a background send operation fails
+    /// and to take the text written in the external editor.
     pub fn set_text(&mut self, text: &str) {
         self.text = text.to_owned();
         self.cursor_position = self.text.chars().count();

@@ -18,6 +18,9 @@ pub trait AppEventSource {
 pub enum ShellEffect {
     /// An external command started: stream its output into the event source.
     StreamCommandOutput(Receiver<CommandEvent>),
+    /// Open the external editor on `text`, with the terminal handed over to
+    /// it, and report back with `AppEvent::ExternalEditorFinished`.
+    EditInExternalEditor { text: String },
 }
 
 pub trait ShellOrchestrator {

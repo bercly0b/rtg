@@ -71,7 +71,15 @@ pub fn render_message_input(
 
     let (input_lines, cursor_row, cursor_col) =
         wrap_input_with_cursor(input_state, is_focused, effective_width, placeholder);
-    lines.extend(input_lines);
+    let visible_rows = area.height.saturating_sub(reply_lines);
+    let first_row = first_visible_row(cursor_row, input_lines.len(), visible_rows);
+    let cursor_row = cursor_row.saturating_sub(first_row);
+    lines.extend(
+        input_lines
+            .into_iter()
+            .skip(usize::from(first_row))
+            .take(usize::from(visible_rows)),
+    );
 
     let paragraph = Paragraph::new(ratatui::text::Text::from(lines))
         .block(Block::new().padding(Padding::horizontal(1)));
@@ -86,6 +94,15 @@ pub fn render_message_input(
             .saturating_add(cursor_row);
         frame.set_cursor_position((cursor_x, cursor_y));
     }
+}
+
+/// The first row to show of a text of `total_rows` that does not fit into
+/// `visible_rows`: the view follows the cursor and keeps it in the middle, so
+/// the rows on both sides of it are in sight.
+fn first_visible_row(cursor_row: u16, total_rows: usize, visible_rows: u16) -> u16 {
+    let hidden_rows = total_rows.saturating_sub(usize::from(visible_rows));
+    let centred = cursor_row.saturating_sub(visible_rows / 2);
+    centred.min(u16::try_from(hidden_rows).unwrap_or(u16::MAX))
 }
 
 fn wrap_input_with_cursor(

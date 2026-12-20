@@ -1,5 +1,6 @@
 use super::*;
 use crate::domain::message_input_state::ReplyContext;
+use ratatui::backend::TestBackend;
 
 fn lines_to_text(lines: &[Line<'_>]) -> String {
     lines
@@ -324,4 +325,113 @@ fn forward_preview_fits_available_width() {
 
     assert_eq!(line.width(), 20);
     assert!(line.to_string().ends_with('…'));
+}
+
+#[test]
+fn a_text_that_fits_is_shown_from_its_first_row() {
+    assert_eq!(first_visible_row(3, 5, 5), 0);
+    assert_eq!(first_visible_row(0, 1, 1), 0);
+}
+
+#[test]
+fn a_long_text_is_shown_around_the_cursor() {
+    assert_eq!(first_visible_row(25, 50, 20), 15);
+}
+
+#[test]
+fn the_view_stops_at_both_ends_of_a_long_text() {
+    assert_eq!(first_visible_row(0, 50, 20), 0);
+    assert_eq!(first_visible_row(5, 50, 20), 0);
+    assert_eq!(first_visible_row(49, 50, 20), 30);
+}
+
+fn fifty_rows() -> MessageInputState {
+    let mut state = MessageInputState::default();
+    let text = (1..=50)
+        .map(|row| format!("row {row}"))
+        .collect::<Vec<_>>()
+        .join("\n");
+    state.set_text(&text);
+    state
+}
+
+fn render_focused(state: &MessageInputState, height: u16) -> ratatui::Terminal<TestBackend> {
+    let mut terminal = ratatui::Terminal::new(TestBackend::new(40, height)).unwrap();
+    terminal
+        .draw(|frame| {
+            render_message_input(
+                frame,
+                frame.area(),
+                state,
+                ActivePane::MessageInput,
+                PLACEHOLDER_TEXT,
+            )
+        })
+        .unwrap();
+    terminal
+}
+
+fn screen_rows(terminal: &ratatui::Terminal<TestBackend>) -> Vec<String> {
+    let buffer = terminal.backend().buffer();
+    (0..buffer.area.height)
+        .map(|y| {
+            (0..buffer.area.width)
+                .map(|x| buffer[(x, y)].symbol())
+                .collect::<String>()
+                .trim()
+                .to_owned()
+        })
+        .collect()
+}
+
+#[test]
+fn a_long_text_with_the_cursor_at_its_end_shows_its_last_rows() {
+    let mut terminal = render_focused(&fifty_rows(), 20);
+
+    let rows = screen_rows(&terminal);
+    assert_eq!(rows[0], "row 31");
+    assert_eq!(rows[19], "row 50");
+    assert_eq!(
+        terminal.get_cursor_position().unwrap(),
+        ratatui::layout::Position::new(1 + 6, 19)
+    );
+}
+
+#[test]
+fn a_long_text_with_the_cursor_inside_shows_the_rows_around_it() {
+    let mut state = fifty_rows();
+    state.move_cursor_home();
+    // The end of "row 25": 9 rows of 5 characters, 15 of 6, and their line breaks.
+    for _ in 0..(9 * 6 + 15 * 7 + 6) {
+        state.move_cursor_right();
+    }
+
+    let mut terminal = render_focused(&state, 20);
+
+    let rows = screen_rows(&terminal);
+    assert_eq!(rows[0], "row 15");
+    assert_eq!(rows[10], "row 25");
+    assert_eq!(rows[19], "row 34");
+    assert_eq!(
+        terminal.get_cursor_position().unwrap(),
+        ratatui::layout::Position::new(1 + 6, 10)
+    );
+}
+
+#[test]
+fn the_context_line_stays_above_a_scrolled_text() {
+    let mut state = fifty_rows();
+    state.set_reply_to(ReplyContext {
+        message_id: 1,
+        sender_name: "Alice".to_owned(),
+        text: "Hello".to_owned(),
+    });
+
+    let mut terminal = render_focused(&state, 21);
+
+    let rows = screen_rows(&terminal);
+    assert!(rows[0].contains("Alice: Hello"));
+    assert_eq!(rows[1], "row 31");
+    assert_eq!(rows[20], "row 50");
+    assert_eq!(terminal.get_cursor_position().unwrap().y, 20);
 }

@@ -1,12 +1,26 @@
 use crate::{
-    domain::{message_input_state::OutgoingMessage, shell_state::ActivePane},
-    usecases::background::TaskDispatcher,
+    domain::{
+        events::{ExternalEditorOutcome, KeyInput},
+        message_input_state::{OutgoingMessage, MAX_INPUT_LENGTH},
+        shell_state::ActivePane,
+    },
+    usecases::{background::TaskDispatcher, contracts::ShellEffect},
 };
 
 use super::ShellCtx;
 
-pub(super) fn handle_message_input_key<D: TaskDispatcher>(ctx: &mut ShellCtx<'_, D>, key: &str) {
-    match key {
+pub(super) fn handle_message_input_key<D: TaskDispatcher>(
+    ctx: &mut ShellCtx<'_, D>,
+    input: &KeyInput,
+) {
+    if input.ctrl && input.key.eq_ignore_ascii_case("g") {
+        ctx.effects.push(ShellEffect::EditInExternalEditor {
+            text: ctx.state.message_input().text().to_owned(),
+        });
+        return;
+    }
+
+    match input.key.as_str() {
         "esc" => {
             if ctx.state.message_input().editing().is_some() {
                 ctx.state.message_input_mut().clear();
@@ -17,7 +31,11 @@ pub(super) fn handle_message_input_key<D: TaskDispatcher>(ctx: &mut ShellCtx<'_,
             ctx.state.set_active_pane(ActivePane::Messages);
         }
         "enter" => {
-            if ctx.state.message_input().editing().is_some() {
+            if ctx.state.message_input().exceeds_max_length() {
+                ctx.state.set_notification(format!(
+                    "Message is longer than {MAX_INPUT_LENGTH} characters"
+                ));
+            } else if ctx.state.message_input().editing().is_some() {
                 try_edit_message(ctx);
             } else if ctx.state.message_input().forward().is_some() {
                 super::forwarding::send_prepared_forward(ctx);
@@ -41,6 +59,29 @@ pub(super) fn handle_message_input_key<D: TaskDispatcher>(ctx: &mut ShellCtx<'_,
             }
         }
         _ => {}
+    }
+}
+
+/// Takes what the external editor left: the saved text replaces the text of
+/// the input, and the reply, edit or forward context stays as it was.
+pub(super) fn handle_external_editor_finished<D: TaskDispatcher>(
+    ctx: &mut ShellCtx<'_, D>,
+    outcome: ExternalEditorOutcome,
+) {
+    match outcome {
+        ExternalEditorOutcome::Saved(text) => {
+            // Editors end the file with a line break (vim adds one), and
+            // Notepad writes CRLF.
+            let text = text.replace("\r\n", "\n");
+            ctx.state
+                .message_input_mut()
+                .set_text(text.trim_end_matches('\n'));
+        }
+        ExternalEditorOutcome::Cancelled => {}
+        ExternalEditorOutcome::FailedToStart { command } => {
+            ctx.state
+                .set_notification(format!("Could not start editor: {command}"));
+        }
     }
 }
 
