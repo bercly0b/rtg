@@ -165,6 +165,7 @@ fn the_query_is_searched_for_in_the_open_chat_after_the_typing_pause() {
         vec![(ALICE, "rust".to_owned(), String::new())]
     );
     assert!(o.dispatcher.dispatched_chat_searches().is_empty());
+    assert!(o.dispatcher.dispatched_username_lookups().is_empty());
     assert!(o.dispatcher.dispatched_message_searches().is_empty());
 }
 

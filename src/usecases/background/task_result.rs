@@ -182,6 +182,15 @@ pub enum BackgroundTaskResult {
         scope: ChatScope,
         result: Result<Vec<FoundChat>, BackgroundError>,
     },
+    /// The username lookup of global search answered `query`. `username` is
+    /// the one the query asks for, without the leading `@`: `None` when it
+    /// asks for none, and then nothing was looked up. The chat is `None`
+    /// when nobody holds the username.
+    UsernameLookedUp {
+        query: String,
+        username: Option<String>,
+        result: Result<Option<FoundChat>, BackgroundError>,
+    },
     /// A page of messages was found for `query`, starting at `offset` (empty
     /// for the first page): by the in-chat search of `chat`, or by global
     /// search when `chat` is `None`.

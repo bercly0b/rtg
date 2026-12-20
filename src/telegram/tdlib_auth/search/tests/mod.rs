@@ -1,5 +1,6 @@
 use tdlib_rs::types::{
-    ChatTypeSupergroup, MessageSenderChat, MessageSenderUser, MessageTopicForum, User,
+    ChatTypeSupergroup, InternalLinkTypeMessage, InternalLinkTypePublicChat, MessageSenderChat,
+    MessageSenderUser, MessageTopicForum, User,
 };
 
 use super::*;
@@ -299,5 +300,90 @@ fn a_secret_chat_is_found_as_a_secret_chat() {
     assert_eq!(
         found_chat(&resolver, 7).unwrap().chat_type,
         ChatType::Secret
+    );
+}
+
+// ── username lookup ──
+
+fn request_error(message: &str) -> TdLibError {
+    TdLibError::Request {
+        code: 400,
+        message: message.to_owned(),
+    }
+}
+
+#[test]
+fn a_link_to_a_public_chat_names_its_username() {
+    let link = InternalLinkType::PublicChat(InternalLinkTypePublicChat {
+        chat_username: "alice".to_owned(),
+        ..Default::default()
+    });
+
+    assert_eq!(public_chat_username(Ok(link)), Some("alice".to_owned()));
+}
+
+#[test]
+fn any_other_link_names_no_username() {
+    let link = InternalLinkType::Message(InternalLinkTypeMessage {
+        url: "https://t.me/alice/10".to_owned(),
+    });
+
+    assert_eq!(public_chat_username(Ok(link)), None);
+}
+
+#[test]
+fn text_that_is_no_link_names_no_username() {
+    assert_eq!(public_chat_username(Err(request_error("Wrong link"))), None);
+}
+
+#[test]
+fn the_chat_that_holds_a_username_is_found_even_when_tdlib_did_not_know_it() {
+    let resolver = CachedOnly(TdLibCache::new());
+    resolver.0.upsert_user(User {
+        usernames: usernames("alice"),
+        ..make_test_user(7, "Alice")
+    });
+
+    let found = looked_up_chat(&resolver, Ok(make_test_chat(7, "Alice")));
+
+    assert_eq!(
+        found,
+        Ok(Some(FoundChat {
+            chat_id: 7,
+            title: "Alice".to_owned(),
+            username: Some("alice".to_owned()),
+            chat_type: ChatType::Private,
+            is_forum: false,
+        }))
+    );
+}
+
+#[test]
+fn a_username_nobody_holds_finds_no_chat() {
+    let resolver = CachedOnly(TdLibCache::new());
+
+    for message in [
+        "USERNAME_NOT_OCCUPIED",
+        "USERNAME_INVALID",
+        "Username is invalid",
+    ] {
+        assert_eq!(
+            looked_up_chat(&resolver, Err(request_error(message))),
+            Ok(None),
+            "{message}"
+        );
+    }
+}
+
+#[test]
+fn a_failed_username_lookup_is_unavailable() {
+    let resolver = CachedOnly(TdLibCache::new());
+    let timeout = TdLibError::Timeout {
+        message: "searchPublicChat".to_owned(),
+    };
+
+    assert_eq!(
+        looked_up_chat(&resolver, Err(timeout)),
+        Err(GlobalSearchError::Unavailable)
     );
 }

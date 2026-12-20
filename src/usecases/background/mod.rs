@@ -204,6 +204,10 @@ pub trait TaskDispatcher {
     /// answer arrives as `ChatsFound`.
     fn dispatch_search_chats(&self, query: String, scope: ChatScope);
 
+    /// Looks up the chat that holds exactly the username `query` asks for;
+    /// the answer arrives as `UsernameLookedUp`.
+    fn dispatch_look_up_username(&self, query: String);
+
     /// Asks for the page of messages matching `query` that starts at
     /// `offset` (empty for the first page): in `chat` for in-chat search,
     /// everywhere for global search. The answer arrives as `MessagesFound`.

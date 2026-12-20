@@ -50,6 +50,7 @@ pub(super) struct RecordingDispatcher {
     dispatched_mentions: RefCell<Vec<String>>,
     dispatched_message_lookups: RefCell<Vec<crate::domain::message::MessageLocation>>,
     dispatched_chat_searches: RefCell<Vec<ChatScopeRecord>>,
+    dispatched_username_lookups: RefCell<Vec<String>>,
     dispatched_message_searches: RefCell<Vec<(String, String)>>,
     dispatched_chat_message_searches: RefCell<Vec<ChatMessageSearchRecord>>,
     dispatched_forward_checks: RefCell<Vec<MessageLocation>>,
@@ -91,6 +92,7 @@ impl RecordingDispatcher {
             dispatched_mentions: RefCell::new(Vec::new()),
             dispatched_message_lookups: RefCell::new(Vec::new()),
             dispatched_chat_searches: RefCell::new(Vec::new()),
+            dispatched_username_lookups: RefCell::new(Vec::new()),
             dispatched_message_searches: RefCell::new(Vec::new()),
             dispatched_chat_message_searches: RefCell::new(Vec::new()),
             dispatched_forward_checks: RefCell::new(Vec::new()),
@@ -322,6 +324,10 @@ impl RecordingDispatcher {
         self.dispatched_chat_searches.borrow().clone()
     }
 
+    pub(super) fn dispatched_username_lookups(&self) -> Vec<String> {
+        self.dispatched_username_lookups.borrow().clone()
+    }
+
     /// The chat, the query and the offset of every dispatched in-chat search.
     pub(super) fn dispatched_chat_message_searches(&self) -> Vec<ChatMessageSearchRecord> {
         self.dispatched_chat_message_searches.borrow().clone()
@@ -545,6 +551,10 @@ impl TaskDispatcher for RecordingDispatcher {
         self.dispatched_chat_searches
             .borrow_mut()
             .push((query, scope));
+    }
+
+    fn dispatch_look_up_username(&self, query: String) {
+        self.dispatched_username_lookups.borrow_mut().push(query);
     }
 
     fn dispatch_search_messages(&self, chat: Option<SearchedChat>, query: String, offset: String) {

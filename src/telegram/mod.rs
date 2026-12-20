@@ -5,6 +5,7 @@ mod chat_updates;
 mod connectivity;
 mod forward_impl;
 mod message_pagination;
+mod search_impl;
 mod status_tracker;
 mod tdlib_auth;
 mod tdlib_cache;

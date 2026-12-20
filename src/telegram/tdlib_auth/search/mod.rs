@@ -1,4 +1,6 @@
-use tdlib_rs::enums::{ChatType as TdChatType, MessageSender, MessageTopic, SearchMessagesFilter};
+use tdlib_rs::enums::{
+    ChatType as TdChatType, InternalLinkType, MessageSender, MessageTopic, SearchMessagesFilter,
+};
 use tdlib_rs::types::{Chat, FoundChatMessages, Message, Usernames};
 
 use crate::domain::global_search_state::{
@@ -13,6 +15,7 @@ use crate::usecases::locate_message::LocateMessageError;
 use crate::usecases::pinned_messages::PinnedMessagesError;
 
 use super::chat_list::{resolve_user, ChatDataResolver};
+use super::error_mapping::is_unknown_username;
 use super::TdLibAuthBackend;
 
 impl TdLibAuthBackend {
@@ -39,6 +42,18 @@ impl TdLibAuthBackend {
             .into_iter()
             .filter_map(|chat_id| found_chat(&*self.client, chat_id))
             .collect())
+    }
+
+    /// Reads the username out of a link to a public chat via
+    /// `getInternalLinkType`, which needs no server.
+    pub fn public_chat_username(&self, link: &str) -> Option<String> {
+        public_chat_username(self.client.get_internal_link_type(link))
+    }
+
+    /// Finds the chat that holds exactly `username` via `searchPublicChat`;
+    /// `Ok(None)` when nobody holds it.
+    pub fn look_up_username(&self, username: &str) -> Result<Option<FoundChat>, GlobalSearchError> {
+        looked_up_chat(&*self.client, self.client.search_public_chat(username))
     }
 
     /// Finds a page of messages matching `query` via `searchMessages`.
@@ -172,6 +187,32 @@ fn chat_messages_page(
             .filter(|&id| id != 0)
             .map(|id| id.to_string()),
     }
+}
+
+/// Only `internalLinkTypePublicChat` names a username. `getInternalLinkType`
+/// fails for text that is no internal link.
+fn public_chat_username(link_type: Result<InternalLinkType, TdLibError>) -> Option<String> {
+    match link_type {
+        Ok(InternalLinkType::PublicChat(link)) => Some(link.chat_username),
+        _ => None,
+    }
+}
+
+/// Turns the outcome of `searchPublicChat` into the found chat. TDLib may
+/// have learnt of the chat with this very answer, so it goes to the cache
+/// first.
+fn looked_up_chat(
+    resolver: &dyn ChatDataResolver,
+    found: Result<Chat, TdLibError>,
+) -> Result<Option<FoundChat>, GlobalSearchError> {
+    let chat = match found {
+        Ok(chat) => chat,
+        Err(error) if is_unknown_username(&error) => return Ok(None),
+        Err(error) => return Err(unavailable(&error)),
+    };
+    let chat_id = chat.id;
+    resolver.cache().upsert_chat(chat);
+    Ok(found_chat(resolver, chat_id))
 }
 
 fn pinned_unavailable(error: &TdLibError) -> PinnedMessagesError {
