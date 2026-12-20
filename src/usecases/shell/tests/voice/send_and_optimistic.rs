@@ -174,6 +174,7 @@ fn full_voice_flow_record_stop_discard() {
     assert!(!tmp.exists());
 }
 
+#[cfg(unix)]
 #[test]
 fn full_voice_flow_command_exits_then_send() {
     use crate::domain::command_popup_state::CommandPhase;

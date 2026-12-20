@@ -1,10 +1,13 @@
+#[cfg(unix)]
 use std::sync::mpsc;
 
+#[cfg(unix)]
 use crate::domain::events::CommandEvent;
 
 use super::super::command::start_command;
 
 /// Collects output lines until `Exited` and returns them with the exit status.
+#[cfg(unix)]
 fn run_until_exit(rx: &mpsc::Receiver<CommandEvent>) -> (Vec<String>, bool) {
     let mut lines = Vec::new();
     loop {
@@ -18,16 +21,19 @@ fn run_until_exit(rx: &mpsc::Receiver<CommandEvent>) -> (Vec<String>, bool) {
     }
 }
 
+#[cfg(unix)]
 fn exit_status_of(cmd_template: &str, file_path: &str) -> bool {
     let (_handle, rx) = start_command(cmd_template, file_path).unwrap();
     run_until_exit(&rx).1
 }
 
+#[cfg(unix)]
 #[test]
 fn exit_event_reports_zero_exit_code_as_success() {
     assert!(exit_status_of("true", "/dev/null"));
 }
 
+#[cfg(unix)]
 #[test]
 fn exit_event_reports_nonzero_exit_code_as_failure() {
     assert!(!exit_status_of("false", "/dev/null"));

@@ -22,6 +22,7 @@ fn simulate_voice_recording_started(o: &mut TestOrchestrator, file_path: &str) {
 ///
 /// Returns the `CommandExited` event the process produced, for the test to
 /// feed into the orchestrator.
+#[cfg(unix)]
 fn simulate_voice_recording_with_process(
     o: &mut TestOrchestrator,
     file_path: &str,
@@ -42,6 +43,7 @@ fn simulate_voice_recording_with_process(
 }
 
 /// Drains a command's output and returns its exit as an `AppEvent`.
+#[cfg(unix)]
 fn wait_for_command_exit(
     rx: &std::sync::mpsc::Receiver<crate::domain::events::CommandEvent>,
 ) -> AppEvent {

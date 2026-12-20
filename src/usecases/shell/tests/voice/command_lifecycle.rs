@@ -54,6 +54,7 @@ fn command_output_line_ignored_when_no_popup() {
     .unwrap();
 }
 
+#[cfg(unix)]
 #[test]
 fn command_exited_transitions_running_to_awaiting_on_success() {
     use crate::domain::command_popup_state::CommandPhase;
@@ -212,6 +213,7 @@ fn stopping_phase_ignores_keys() {
     }
 }
 
+#[cfg(unix)]
 #[test]
 fn command_exited_with_failure_transitions_to_failed() {
     use crate::domain::command_popup_state::CommandPhase;
@@ -237,6 +239,7 @@ fn command_exited_with_failure_transitions_to_failed() {
     );
 }
 
+#[cfg(unix)]
 #[test]
 fn failed_phase_any_key_closes_popup() {
     let mut o = orchestrator_with_open_chat(vec![chat(1, "Chat")], 1, vec![message(10, "hi")]);
@@ -249,6 +252,7 @@ fn failed_phase_any_key_closes_popup() {
     assert!(o.state().command_popup().is_none());
 }
 
+#[cfg(unix)]
 #[test]
 fn failed_phase_message_mentions_config_without_hardcoded_path() {
     use crate::domain::command_popup_state::CommandPhase;
@@ -280,6 +284,7 @@ fn take_effects_is_empty_by_default() {
     assert!(o.take_effects().is_empty());
 }
 
+#[cfg(unix)]
 #[test]
 fn started_recording_queues_its_output_stream_once() {
     let mut o = orchestrator_with_open_chat(vec![chat(1, "Chat")], 1, vec![message(10, "hi")]);

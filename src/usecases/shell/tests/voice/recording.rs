@@ -194,6 +194,7 @@ fn command_popup_random_key_during_awaiting_is_ignored() {
     assert_eq!(o.dispatcher.voice_send_dispatch_count(), 0);
 }
 
+#[cfg(unix)]
 #[test]
 fn command_popup_q_stops_live_recording_process() {
     use crate::domain::command_popup_state::CommandPhase;

@@ -1,8 +1,6 @@
-use std::{
-    fs,
-    sync::mpsc,
-    time::{Duration, Instant},
-};
+#[cfg(unix)]
+use std::{fs, time::Instant};
+use std::{sync::mpsc, time::Duration};
 
 use crate::domain::file_picker_state::FileEntry;
 
@@ -71,6 +69,7 @@ fn lists_files_with_their_size_and_modification_time() {
     );
 }
 
+#[cfg(unix)]
 #[test]
 fn lines_that_are_not_existing_files_are_dropped() {
     let dir = tempfile::tempdir().unwrap();
@@ -99,6 +98,7 @@ fn command_that_does_not_exist_is_reported_by_name() {
     );
 }
 
+#[cfg(unix)]
 #[test]
 fn failed_command_reports_what_it_wrote_to_stderr() {
     let (listed, error) = run("sh -c 'echo boom >&2; exit 3'", &[]);
@@ -107,6 +107,7 @@ fn failed_command_reports_what_it_wrote_to_stderr() {
     assert_eq!(error.as_deref(), Some("boom"));
 }
 
+#[cfg(unix)]
 #[test]
 fn files_named_before_a_failure_are_kept_without_an_error() {
     let dir = tempfile::tempdir().unwrap();
@@ -143,6 +144,7 @@ fn nothing_runs_when_none_of_the_dirs_exist() {
     assert_eq!(error.as_deref(), Some("None of the [attach] dirs exist"));
 }
 
+#[cfg(unix)]
 #[test]
 fn dropping_the_handle_kills_the_command() {
     let (handle, rx) = start(Some("sleep 60"), &[]);
@@ -161,6 +163,7 @@ fn dropping_the_handle_kills_the_command() {
     assert!(started.elapsed() < Duration::from_secs(5));
 }
 
+#[cfg(unix)]
 #[test]
 fn dirs_that_do_not_exist_are_left_out_of_the_command() {
     let dir = tempfile::tempdir().unwrap();
@@ -194,6 +197,7 @@ fn tilde_stands_for_the_home_directory() {
     assert_eq!(listed.len(), 1);
 }
 
+#[cfg(unix)]
 #[test]
 fn a_path_that_is_not_utf8_costs_only_its_own_line() {
     let dir = tempfile::tempdir().unwrap();
@@ -208,6 +212,7 @@ fn a_path_that_is_not_utf8_costs_only_its_own_line() {
     assert_eq!(listed.len(), 1);
 }
 
+#[cfg(unix)]
 #[test]
 fn relative_paths_are_made_absolute() {
     let (listed, error) = run("echo Cargo.toml", &[]);
