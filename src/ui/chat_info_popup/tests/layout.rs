@@ -25,7 +25,9 @@ fn group_with_description(description: String) -> ChatInfoKind {
 fn rendered_popup_rect(state: &ChatInfoPopupState, width: u16, height: u16) -> Rect {
     let mut terminal = Terminal::new(TestBackend::new(width, height)).unwrap();
     terminal
-        .draw(|frame| render_chat_info_popup(frame, frame.area(), state))
+        .draw(|frame| {
+            render_chat_info_popup(frame, frame.area(), state, &mut PopupScroll::default());
+        })
         .unwrap();
     popup_utils::rendered_border_rect(terminal.backend().buffer()).unwrap()
 }
@@ -92,8 +94,7 @@ fn long_description_wraps_within_the_popup_and_stays_visible() {
     assert!(rect.width <= 80, "popup is {} wide", rect.width);
 }
 
-#[test]
-fn short_terminal_cuts_off_the_bottom() {
+fn channel_state() -> ChatInfoPopupState {
     let channel = ChannelInfo {
         link: None,
         discussion: None,
@@ -105,12 +106,57 @@ fn short_terminal_cuts_off_the_bottom() {
         role: None,
         joined: None,
     };
-    let state = loaded("1 subscriber", ChatInfoKind::Channel(channel));
+    loaded("1 subscriber", ChatInfoKind::Channel(channel))
+}
 
-    let screen = rendered_screen(&state, 100, 12);
+fn scrolled_screen(state: &ChatInfoPopupState, height: u16, scroll: &mut PopupScroll) -> String {
+    let mut terminal = Terminal::new(TestBackend::new(100, height)).unwrap();
+    terminal
+        .draw(|frame| render_chat_info_popup(frame, frame.area(), state, scroll))
+        .unwrap();
+    popup_utils::rendered_rows(terminal.backend().buffer()).join("\n")
+}
+
+#[test]
+fn popup_that_fits_ends_with_the_keys_that_close_it() {
+    let screen = rendered_screen(&channel_state(), 100, 60);
+
+    assert!(screen.contains("Auto-delete"));
+    assert!(screen.contains("Press q, Esc or I to close"));
+    assert!(!screen.contains("j/k scroll"));
+}
+
+#[test]
+fn loading_popup_has_no_footer() {
+    let state = ChatInfoPopupState::Loading {
+        subject: ChatInfoSubject::Chat(1),
+        title: "Alice".into(),
+    };
+
+    assert!(!rendered_screen(&state, 100, 40).contains("close"));
+}
+
+#[test]
+fn short_terminal_shows_the_top_and_the_scroll_hint() {
+    let screen = rendered_screen(&channel_state(), 100, 12);
 
     assert!(screen.contains("Title"));
-    assert!(!screen.contains("Press q"));
+    assert!(!screen.contains("Auto-delete"));
+    assert!(screen.contains("j/k scroll, q, Esc or I close"));
+}
+
+#[test]
+fn scrolling_to_the_end_on_a_short_terminal_shows_the_bottom() {
+    let mut scroll = PopupScroll::default();
+    for _ in 0..100 {
+        scroll.scroll_down();
+    }
+
+    let screen = scrolled_screen(&channel_state(), 12, &mut scroll);
+
+    assert!(!screen.contains("Title"));
+    assert!(screen.contains("Auto-delete"));
+    assert!(screen.contains("j/k scroll, q, Esc or I close"));
 }
 
 #[test]
@@ -118,7 +164,9 @@ fn title_shows_only_chat_info_label() {
     let state = loaded("3 members", group_with_description("About".into()));
     let mut terminal = Terminal::new(TestBackend::new(100, 40)).unwrap();
     terminal
-        .draw(|frame| render_chat_info_popup(frame, frame.area(), &state))
+        .draw(|frame| {
+            render_chat_info_popup(frame, frame.area(), &state, &mut PopupScroll::default());
+        })
         .unwrap();
     let buffer = terminal.backend().buffer();
     let rect = popup_utils::rendered_border_rect(buffer).unwrap();

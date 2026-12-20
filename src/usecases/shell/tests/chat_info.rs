@@ -189,3 +189,20 @@ fn chat_info_loaded_stale_result_ignored() {
         _ => panic!("expected Loading state for Bob, not stale Alice data"),
     }
 }
+
+#[test]
+fn j_and_down_scroll_chat_info_down_and_k_and_up_scroll_it_back() {
+    let mut o = orchestrator_with_chats(vec![chat(1, "Alice")]);
+    let mut press = |key: &str| {
+        o.handle_event(AppEvent::InputKey(KeyInput::new(key, false)))
+            .unwrap();
+        o.state().chat_info_scroll().offset()
+    };
+    press("I");
+
+    assert_eq!(press("j"), 1);
+    assert_eq!(press("down"), 2);
+    assert_eq!(press("k"), 1);
+    assert_eq!(press("up"), 0);
+    assert!(o.state().chat_info_popup().is_some());
+}

@@ -40,8 +40,8 @@ fn chat_block() -> ChatBlockInfo {
     }
 }
 
-/// The lines `chat_block()` renders to, with the footer after them.
-fn chat_block_and_footer() -> Vec<String> {
+/// The lines `chat_block()` renders to.
+fn chat_block_lines() -> Vec<String> {
     vec![
         String::new(),
         "Chat".into(),
@@ -49,8 +49,6 @@ fn chat_block_and_footer() -> Vec<String> {
         row("Folders", "—"),
         row("Muted", "no"),
         row("Auto-delete", "off"),
-        String::new(),
-        "Press q, Esc or I to close".into(),
     ]
 }
 
@@ -80,14 +78,16 @@ fn rendered_lines(state: &ChatInfoPopupState) -> Vec<String> {
 }
 
 fn with_chat_block(mut lines: Vec<String>) -> Vec<String> {
-    lines.extend(chat_block_and_footer());
+    lines.extend(chat_block_lines());
     lines
 }
 
 fn rendered_screen(state: &ChatInfoPopupState, width: u16, height: u16) -> String {
     let mut terminal = Terminal::new(TestBackend::new(width, height)).unwrap();
     terminal
-        .draw(|frame| render_chat_info_popup(frame, frame.area(), state))
+        .draw(|frame| {
+            render_chat_info_popup(frame, frame.area(), state, &mut PopupScroll::default());
+        })
         .unwrap();
     let buffer = terminal.backend().buffer();
     let mut screen = String::new();

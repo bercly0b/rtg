@@ -2,6 +2,7 @@ use crate::{
     domain::{
         chat_info_state::{ChatInfo, ChatInfoPopupState, ChatInfoSubject},
         message_info_state::{MessageInfo, MessageInfoPopupState},
+        popup_scroll::PopupScroll,
         reaction_picker_state::{AvailableReaction, ReactionPickerData, ReactionPickerState},
     },
     usecases::{
@@ -83,7 +84,20 @@ pub(super) fn show_reaction_picker<D: TaskDispatcher>(ctx: &mut ShellCtx<'_, D>)
         });
 }
 
+/// Scrolls a popup by one line; `false` when `key` is not a scroll key.
+fn handle_popup_scroll_key(scroll: &mut PopupScroll, key: &str) -> bool {
+    match key {
+        "j" | "down" => scroll.scroll_down(),
+        "k" | "up" => scroll.scroll_up(),
+        _ => return false,
+    }
+    true
+}
+
 pub(super) fn handle_chat_info_popup_key<D: TaskDispatcher>(ctx: &mut ShellCtx<'_, D>, key: &str) {
+    if handle_popup_scroll_key(ctx.state.chat_info_scroll_mut(), key) {
+        return;
+    }
     if matches!(key, "q" | "esc" | "I") {
         ctx.state.close_chat_info_popup();
     }
@@ -93,12 +107,18 @@ pub(super) fn handle_message_info_popup_key<D: TaskDispatcher>(
     ctx: &mut ShellCtx<'_, D>,
     key: &str,
 ) {
+    if handle_popup_scroll_key(ctx.state.message_info_scroll_mut(), key) {
+        return;
+    }
     if matches!(key, "q" | "esc" | "m") {
         ctx.state.close_message_info_popup();
     }
 }
 
 pub(super) fn handle_help_key<D: TaskDispatcher>(ctx: &mut ShellCtx<'_, D>, key: &str) {
+    if handle_popup_scroll_key(ctx.state.help_scroll_mut(), key) {
+        return;
+    }
     if matches!(key, "q" | "?" | "esc") {
         ctx.state.hide_help();
     }

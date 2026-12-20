@@ -233,3 +233,49 @@ fn help_in_the_forum_topic_list_lists_topic_hotkeys() {
     assert!(action_names.contains(&"select_next_topic"));
     assert!(!action_names.contains(&"select_next_chat"));
 }
+
+fn press(o: &mut TestOrchestrator, key: &str) {
+    o.handle_event(AppEvent::InputKey(KeyInput::new(key, false)))
+        .unwrap();
+}
+
+#[test]
+fn j_and_down_scroll_help_down_and_k_and_up_scroll_it_back() {
+    let mut o = make_orchestrator();
+    press(&mut o, "?");
+
+    press(&mut o, "j");
+    press(&mut o, "down");
+    assert_eq!(o.state().help_scroll().offset(), 2);
+
+    press(&mut o, "k");
+    press(&mut o, "up");
+    assert_eq!(o.state().help_scroll().offset(), 0);
+    assert!(o.state().help_visible());
+}
+
+#[test]
+fn scrolling_help_does_not_move_the_chat_selection() {
+    let mut o = orchestrator_with_chats(vec![chat(1, "Alice"), chat(2, "Bob")]);
+    let selected = o.state().chat_list().selected_chat().map(|c| c.chat_id);
+    press(&mut o, "?");
+
+    press(&mut o, "j");
+
+    assert_eq!(
+        o.state().chat_list().selected_chat().map(|c| c.chat_id),
+        selected
+    );
+}
+
+#[test]
+fn reopened_help_starts_at_the_top() {
+    let mut o = make_orchestrator();
+    press(&mut o, "?");
+    press(&mut o, "j");
+    press(&mut o, "esc");
+
+    press(&mut o, "?");
+
+    assert_eq!(o.state().help_scroll().offset(), 0);
+}

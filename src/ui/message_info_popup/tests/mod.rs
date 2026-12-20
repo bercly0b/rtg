@@ -11,9 +11,56 @@ fn footer_names_the_keys_that_close_the_popup() {
         read_date: None,
         edit_date: None,
     });
-    let lines = build_info_lines(&state);
-    let footer = lines.last().unwrap();
-    assert_eq!(footer.spans[0].content, "Press q, Esc or m to close");
+    let screen = rendered_screen(&state, 40, &mut PopupScroll::default());
+    assert!(screen.contains("Press q, Esc or m to close"));
+}
+
+fn rendered_screen(state: &MessageInfoPopupState, height: u16, scroll: &mut PopupScroll) -> String {
+    use ratatui::{backend::TestBackend, Terminal};
+
+    let mut terminal = Terminal::new(TestBackend::new(100, height)).unwrap();
+    terminal
+        .draw(|frame| render_message_info_popup(frame, frame.area(), state, scroll))
+        .unwrap();
+    popup_utils::rendered_rows(terminal.backend().buffer()).join("\n")
+}
+
+fn read_by_many() -> MessageInfoPopupState {
+    MessageInfoPopupState::Loaded(MessageInfo {
+        author: None,
+        reactions: vec![],
+        reaction_counts: vec![],
+        viewers: (0..30)
+            .map(|i| ViewerDetail {
+                name: format!("Viewer {i:02}"),
+                view_date: 1700000000,
+            })
+            .collect(),
+        read_date: None,
+        edit_date: None,
+    })
+}
+
+#[test]
+fn long_read_by_list_shows_the_scroll_hint() {
+    let screen = rendered_screen(&read_by_many(), 24, &mut PopupScroll::default());
+
+    assert!(screen.contains("Viewer 00"));
+    assert!(!screen.contains("Viewer 29"));
+    assert!(screen.contains("j/k scroll, q, Esc or m close"));
+}
+
+#[test]
+fn long_read_by_list_scrolls_to_its_end() {
+    let mut scroll = PopupScroll::default();
+    for _ in 0..100 {
+        scroll.scroll_down();
+    }
+
+    let screen = rendered_screen(&read_by_many(), 24, &mut scroll);
+
+    assert!(!screen.contains("Viewer 00"));
+    assert!(screen.contains("Viewer 29"));
 }
 
 #[test]
@@ -225,7 +272,9 @@ fn rendered_popup_rect(state: &MessageInfoPopupState, width: u16, height: u16) -
 
     let mut terminal = Terminal::new(TestBackend::new(width, height)).unwrap();
     terminal
-        .draw(|frame| render_message_info_popup(frame, frame.area(), state))
+        .draw(|frame| {
+            render_message_info_popup(frame, frame.area(), state, &mut PopupScroll::default());
+        })
         .unwrap();
     popup_utils::rendered_border_rect(terminal.backend().buffer()).unwrap()
 }

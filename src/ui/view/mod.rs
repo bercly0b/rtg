@@ -84,15 +84,32 @@ pub fn render(frame: &mut Frame<'_>, state: &mut ShellState, help_groups: &[Help
     }
 
     if state.help_visible() {
-        help_popup::render_help_popup(frame, frame.area(), state.key_context(), help_groups);
+        let mut scroll = state.help_scroll();
+        help_popup::render_help_popup(
+            frame,
+            frame.area(),
+            state.key_context(),
+            help_groups,
+            &mut scroll,
+        );
+        *state.help_scroll_mut() = scroll;
     }
 
     if let Some(info_state) = state.chat_info_popup() {
-        chat_info_popup::render_chat_info_popup(frame, frame.area(), info_state);
+        let mut scroll = state.chat_info_scroll();
+        chat_info_popup::render_chat_info_popup(frame, frame.area(), info_state, &mut scroll);
+        *state.chat_info_scroll_mut() = scroll;
     }
 
     if let Some(msg_info_state) = state.message_info_popup() {
-        message_info_popup::render_message_info_popup(frame, frame.area(), msg_info_state);
+        let mut scroll = state.message_info_scroll();
+        message_info_popup::render_message_info_popup(
+            frame,
+            frame.area(),
+            msg_info_state,
+            &mut scroll,
+        );
+        *state.message_info_scroll_mut() = scroll;
     }
 
     if let Some(picker_state) = state.reaction_picker() {
