@@ -165,6 +165,7 @@ fn no_receipt_means_no_release_install() {
     assert!(!detected);
 }
 
+#[cfg(unix)]
 #[test]
 fn newer_release_installer_runs_into_the_receipt_install_dir() {
     let _guard = env_lock();
@@ -200,6 +201,7 @@ fn newer_release_installer_runs_into_the_receipt_install_dir() {
     );
 }
 
+#[cfg(unix)]
 #[test]
 fn captured_installer_output_ends_up_in_the_install_error() {
     let _guard = env_lock();
