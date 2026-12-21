@@ -34,8 +34,12 @@ _Avoid_: modal, profile, chat info modal
 The fixed set and order of rows the chat info popup uses for one kind of chat: User, Bot, Group or Channel.
 _Avoid_: layout, field set
 
+**Stranger**:
+A non-contact who wrote first and whom Telegram still offers to report, block or add.
+_Avoid_: non-contact, unknown user
+
 **Account info**:
-What Telegram reveals about a non-contact who wrote first: the country of their phone number, when they registered, and when they last changed their name or photo.
+What Telegram reveals about a stranger: the country of their phone number, when they registered, and when they last changed their name or photo.
 _Avoid_: new-contact card, widget
 
 **Registration estimate**:
@@ -97,6 +101,10 @@ _Avoid_: unread counter, unread badge, unread messages
 **Pinned chat**:
 A chat the user fixed at the top of a chat list, in the list's "Pinned" section; not a pinned message.
 _Avoid_: pin, favourite
+
+**Warning mark**:
+The sign in a chat's row of the chat list panel that says Telegram marked the chat as scam or fake, or that the chat is with a stranger.
+_Avoid_: badge, label, flag
 
 ## Search
 
