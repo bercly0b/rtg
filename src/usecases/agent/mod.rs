@@ -28,7 +28,7 @@ pub use lock::{
 };
 pub use ports::{
     Account, AccountSource, AccountUnavailable, AgentSession, AuthorizationUnknown, ChatDirectory,
-    ChatLists, ChatListsSource, SyncError,
+    ChatLists, ChatListsSource, ChatSearchUnavailable, SyncError,
 };
 pub use whoami::whoami;
 

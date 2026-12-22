@@ -4,6 +4,7 @@
 use std::{collections::HashMap, time::Duration};
 
 use crate::domain::{
+    chat::ChatSummary,
     chat_folder::{ChatFolders, ChatListKind},
     global_search_state::FoundChat,
     message::MessageSender,
@@ -59,7 +60,20 @@ pub trait ChatListsSource {
     fn chat_lists(&self) -> ChatLists;
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ChatSearchUnavailable;
+
 pub trait ChatDirectory {
+    /// Finds, in every chat list and outside them, the chats the account
+    /// knows whose title or username matches `query`, and its contacts whose
+    /// name does. A contact the account has never written to comes as an
+    /// empty chat.
+    fn find_chats(
+        &self,
+        query: &str,
+        limit: usize,
+    ) -> Result<Vec<ChatSummary>, ChatSearchUnavailable>;
+
     /// What identifies the chat; `None` when Telegram does not know it.
     fn chat(&self, chat_id: i64) -> Option<FoundChat>;
 

@@ -22,8 +22,9 @@ pub enum AgentCommand {
         /// Keep the chats that have something unread
         #[arg(long)]
         unread: bool,
-        /// Keep the chats whose title or username matches; `@name` looks up
-        /// exactly that username, also outside the chat lists
+        /// Find chats by title, contact name or username: in every chat,
+        /// or in the chat list chosen by `--archive` or `--folder`; `@name`
+        /// looks up exactly that username, also outside the chat lists
         #[arg(long, value_name = "TEXT")]
         query: Option<String>,
         /// The most chats to return

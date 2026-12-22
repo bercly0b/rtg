@@ -164,9 +164,8 @@ reported in this run.
 ### `chats [--archive | --folder F] [--unread] [--query TEXT] [--limit N]`
 
 Lists the chats of a chat list in its own order. `--unread` keeps the chats
-that have something unread. `--query` keeps the chats whose title or username
-matches, and with a leading `@` does a username lookup that also finds a chat
-the account has never opened.
+that have something unread. `--query` finds a chat by its title, the name of a
+contact or a username.
 
 ```json
 {"chats":[
@@ -181,14 +180,25 @@ the account has never opened.
 A chat list has no cursor: RTG loads its first N chats. `"more": true` means
 the list is longer than `--limit`; the agent asks again with a larger limit.
 
-`--unread` and `--query` look through the first 500 chats of the list, the
-maximum of `--limit`, and `--limit` then counts the chats that are kept: a
-filter finds a chat that is not near the top. With a filter `"more": true`
-means that more chats match, or that the list is longer than 500 chats.
+`--query TEXT` without `--archive` and `--folder` searches every chat the
+account knows, in any chat list or in none, and its contacts: TDLib's
+`searchChats` and `searchContacts`, which need no server and match the
+beginnings of words. The chats come in the order of the search, not of a chat
+list. A contact the account has never written to comes as a chat with
+`"unread_count": 0` and no `last_message`. With `--archive` or `--folder`,
+`--query` keeps the chats of that list whose title or username contains the
+text.
 
-A chat found by `--query @name` may be in no chat list, so it carries only
-`id`, `title`, `type`, `username` and `is_forum`. The chat list flags and
-`--unread` do not apply to this lookup.
+`--unread` and `--query` look through the first 500 chats of the list or of
+the search, the maximum of `--limit`, and `--limit` then counts the chats that
+are kept: a filter finds a chat that is not near the top. With a filter
+`"more": true` means that more chats match, or that there are more than 500
+chats to look through.
+
+`--query @name` looks up exactly that username on the server and also finds a
+chat the account has never opened. Such a chat may be in no chat list, so it
+carries only `id`, `title`, `type`, `username` and `is_forum`. The chat list
+flags and `--unread` do not apply to this lookup.
 
 ### `unread [--archive | --folder F] [--chats N] [--per-chat N]`
 

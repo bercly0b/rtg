@@ -9,8 +9,8 @@ use crate::{
     },
     usecases::{
         agent::{
-            chats, folders, AgentError, ChatDirectory, ChatListChoice, ChatLists, ChatListsSource,
-            ChatsQuery,
+            chats, error::AgentErrorCode, folders, AgentError, ChatDirectory, ChatListChoice,
+            ChatLists, ChatListsSource, ChatSearchUnavailable, ChatsQuery,
         },
         global_search::{GlobalSearchError, GlobalSearchSource},
         list_chats::{ListChatsSource, ListChatsSourceError},
@@ -26,6 +26,10 @@ struct StubTelegram {
     list_error: Option<ListChatsSourceError>,
     /// The chat list and the limit of every `list_chats` call.
     list_calls: RefCell<Vec<(ChatListKind, usize)>>,
+    /// What the chat search finds; `None` makes it fail.
+    found: Option<Vec<ChatSummary>>,
+    /// The query and the limit of every `find_chats` call.
+    search_calls: RefCell<Vec<(String, usize)>>,
 }
 
 impl ListChatsSource for StubTelegram {
@@ -80,6 +84,20 @@ impl ChatListsSource for StubTelegram {
 }
 
 impl ChatDirectory for StubTelegram {
+    fn find_chats(
+        &self,
+        query: &str,
+        limit: usize,
+    ) -> Result<Vec<ChatSummary>, ChatSearchUnavailable> {
+        self.search_calls
+            .borrow_mut()
+            .push((query.to_owned(), limit));
+        match &self.found {
+            Some(found) => Ok(found.iter().take(limit).cloned().collect()),
+            None => Err(ChatSearchUnavailable),
+        }
+    }
+
     fn chat(&self, chat_id: i64) -> Option<FoundChat> {
         let username = self.usernames.get(&chat_id)?;
         Some(FoundChat {
@@ -282,7 +300,65 @@ fn unread_keeps_the_chats_with_something_unread_from_beyond_the_limit() {
 }
 
 #[test]
-fn query_keeps_the_chats_whose_title_or_username_matches_ignoring_case() {
+fn a_query_searches_every_chat_and_contact_unless_a_chat_list_is_chosen() {
+    let archived = ChatSummary {
+        is_archived: true,
+        ..chat(7, "Vasya work", 3)
+    };
+    let telegram = StubTelegram {
+        found: Some(vec![
+            chat(2, "Vasya", 0),
+            archived,
+            chat(9, "Vasya Pupkin", 0),
+        ]),
+        usernames: HashMap::from([(2, "vasya")]),
+        ..StubTelegram::default()
+    };
+    let search = |unread, limit| {
+        chats(
+            &telegram,
+            &ChatsQuery {
+                query: Some("Vasya".to_owned()),
+                unread,
+                limit,
+                ..query()
+            },
+        )
+    };
+
+    assert_eq!(
+        json(search(false, 2)),
+        concat!(
+            r#"{"chats":[{"id":2,"title":"Vasya","type":"private","username":"vasya","unread_count":0},"#,
+            r#"{"id":7,"title":"Vasya work","type":"private","unread_count":3,"is_archived":true}],"more":true}"#
+        )
+    );
+    assert_eq!(
+        json(search(true, 2)),
+        r#"{"chats":[{"id":7,"title":"Vasya work","type":"private","unread_count":3,"is_archived":true}]}"#
+    );
+    assert_eq!(
+        *telegram.search_calls.borrow(),
+        vec![("Vasya".to_owned(), 501), ("Vasya".to_owned(), 501)]
+    );
+    assert!(telegram.list_calls.borrow().is_empty());
+}
+
+#[test]
+fn a_chat_search_telegram_does_not_answer_is_an_internal_error() {
+    let answer = chats(
+        &StubTelegram::default(),
+        &ChatsQuery {
+            query: Some("Vasya".to_owned()),
+            ..query()
+        },
+    );
+
+    assert_eq!(answer.unwrap_err().code, AgentErrorCode::Internal);
+}
+
+#[test]
+fn a_query_on_a_chosen_chat_list_keeps_its_chats_whose_title_or_username_matches() {
     let telegram = StubTelegram {
         chats: vec![
             chat(1, "Rust RU", 0),
@@ -297,6 +373,7 @@ fn query_keeps_the_chats_whose_title_or_username_matches_ignoring_case() {
     let answer = chats(
         &telegram,
         &ChatsQuery {
+            list: ChatListChoice::Archive,
             query: Some("RUST".to_owned()),
             limit: 2,
             ..query()

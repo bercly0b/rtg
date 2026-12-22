@@ -387,3 +387,8 @@ fn a_failed_username_lookup_is_unavailable() {
         Err(GlobalSearchError::Unavailable)
     );
 }
+
+#[test]
+fn chats_of_found_contacts_follow_the_found_chats_without_repeating_them() {
+    assert_eq!(merged_chat_ids(vec![5, 3], vec![3, 8, 9], 3), vec![5, 3, 8]);
+}

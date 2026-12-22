@@ -1,8 +1,11 @@
 use serde::Serialize;
 
-use crate::usecases::{
-    global_search::GlobalSearchSource,
-    list_chats::{ListChatsSource, ListChatsSourceError},
+use crate::{
+    domain::chat::ChatSummary,
+    usecases::{
+        global_search::GlobalSearchSource,
+        list_chats::{ListChatsSource, ListChatsSourceError},
+    },
 };
 
 use super::{chat::ChatJson, AgentError, ChatDirectory, ChatListChoice, ChatListsSource};
@@ -44,24 +47,35 @@ where
         });
     }
 
-    let list = query.list.resolve(&source.chat_lists())?;
     let limit = query.limit as usize;
-    let needle = query.query.as_deref().map(str::to_lowercase);
-    // A filter looks through as much of the list as the largest limit reads,
-    // so that it finds a chat that is not near the top.
-    let read = if query.unread || needle.is_some() {
+    // A filter looks through as much as the largest limit reads, so that it
+    // finds a chat that is not near the top.
+    let read = if query.unread || query.query.is_some() {
         MAX_CHATS_LIMIT as usize
     } else {
         limit
     };
 
-    let (summaries, _) = source
-        .list_chats(list, read + 1, false)
-        .map_err(|error| match error {
-            ListChatsSourceError::Unauthorized => AgentError::not_logged_in(),
-            _ => AgentError::internal("Telegram did not return the chat list."),
-        })?;
-    let list_is_longer = summaries.len() > read;
+    let (summaries, kept): (Vec<ChatSummary>, Option<String>) = match &query.query {
+        Some(text) if query.list == ChatListChoice::Main => {
+            let found = source
+                .find_chats(text, read + 1)
+                .map_err(|_| AgentError::internal("Telegram did not answer the chat search."))?;
+            (found, None)
+        }
+        text => {
+            let list = query.list.resolve(&source.chat_lists())?;
+            let (listed, _) =
+                source
+                    .list_chats(list, read + 1, false)
+                    .map_err(|error| match error {
+                        ListChatsSourceError::Unauthorized => AgentError::not_logged_in(),
+                        _ => AgentError::internal("Telegram did not return the chat list."),
+                    })?;
+            (listed, text.as_deref().map(str::to_lowercase))
+        }
+    };
+    let there_are_more = summaries.len() > read;
 
     let mut chats: Vec<ChatJson> = summaries
         .into_iter()
@@ -71,9 +85,9 @@ where
             ChatJson::from_summary(summary, username)
         })
         .filter(|chat| !query.unread || chat.has_unread())
-        .filter(|chat| needle.as_deref().is_none_or(|needle| chat.matches(needle)))
+        .filter(|chat| kept.as_deref().is_none_or(|needle| chat.matches(needle)))
         .collect();
-    let more = list_is_longer || chats.len() > limit;
+    let more = there_are_more || chats.len() > limit;
     chats.truncate(limit);
 
     Ok(ChatsAnswer { chats, more })

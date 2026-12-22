@@ -6,10 +6,13 @@ use std::{
 };
 
 use crate::{
-    domain::{events::ConnectivityStatus, global_search_state::FoundChat, message::MessageSender},
+    domain::{
+        chat::ChatSummary, events::ConnectivityStatus, global_search_state::FoundChat,
+        message::MessageSender,
+    },
     usecases::agent::{
         Account, AccountSource, AccountUnavailable, AgentSession, AuthorizationUnknown,
-        ChatDirectory, ChatLists, ChatListsSource, SyncError,
+        ChatDirectory, ChatLists, ChatListsSource, ChatSearchUnavailable, SyncError,
     },
 };
 
@@ -78,6 +81,18 @@ impl ChatListsSource for TelegramAdapter {
 }
 
 impl ChatDirectory for TelegramAdapter {
+    fn find_chats(
+        &self,
+        query: &str,
+        limit: usize,
+    ) -> Result<Vec<ChatSummary>, ChatSearchUnavailable> {
+        self.tdlib_backend
+            .as_ref()
+            .ok_or(ChatSearchUnavailable)?
+            .find_chat_summaries(query, limit)
+            .map_err(|_| ChatSearchUnavailable)
+    }
+
     fn chat(&self, chat_id: i64) -> Option<FoundChat> {
         self.tdlib_backend.as_ref()?.found_chat(chat_id)
     }
@@ -219,5 +234,6 @@ mod tests {
         assert_eq!(adapter.account(), Err(AccountUnavailable));
         assert_eq!(adapter.chat_lists(), ChatLists::default());
         assert_eq!(adapter.chat(1), None);
+        assert_eq!(adapter.find_chats("vasya", 10), Err(ChatSearchUnavailable));
     }
 }

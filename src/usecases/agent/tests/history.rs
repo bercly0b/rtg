@@ -2,7 +2,7 @@ use std::{cell::RefCell, collections::HashMap};
 
 use crate::{
     domain::{
-        chat::ChatType,
+        chat::{ChatSummary, ChatType},
         global_search_state::{
             ChatScope, FoundChat, FoundMessage, FoundMessagesPage, SearchedChat,
         },
@@ -14,7 +14,7 @@ use crate::{
     usecases::{
         agent::{
             history, Account, AccountSource, AccountUnavailable, AgentError, ChatAddress,
-            ChatDirectory, HistoryFrom, HistoryQuery,
+            ChatDirectory, ChatSearchUnavailable, HistoryFrom, HistoryQuery,
         },
         global_search::{GlobalSearchError, GlobalSearchSource},
         load_messages::{HistoryPart, MessagesSource, MessagesSourceError},
@@ -158,6 +158,10 @@ impl AccountSource for StubTelegram {
 }
 
 impl ChatDirectory for StubTelegram {
+    fn find_chats(&self, _: &str, _: usize) -> Result<Vec<ChatSummary>, ChatSearchUnavailable> {
+        unreachable!("agent history does not search chats")
+    }
+
     fn chat(&self, chat_id: i64) -> Option<FoundChat> {
         self.chats
             .iter()

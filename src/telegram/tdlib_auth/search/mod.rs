@@ -1,8 +1,10 @@
 use tdlib_rs::enums::{
-    ChatType as TdChatType, InternalLinkType, MessageSender, MessageTopic, SearchMessagesFilter,
+    ChatList, ChatType as TdChatType, InternalLinkType, MessageSender, MessageTopic,
+    SearchMessagesFilter,
 };
 use tdlib_rs::types::{Chat, FoundChatMessages, Message, Usernames};
 
+use crate::domain::chat::ChatSummary;
 use crate::domain::global_search_state::{
     ChatScope, FoundChat, FoundMessage, FoundMessagesPage, SearchedChat, CHATS_LIMIT,
     MESSAGES_PAGE_SIZE,
@@ -14,7 +16,7 @@ use crate::usecases::global_search::GlobalSearchError;
 use crate::usecases::locate_message::LocateMessageError;
 use crate::usecases::pinned_messages::PinnedMessagesError;
 
-use super::chat_list::{resolve_user, ChatDataResolver};
+use super::chat_list::{build_summaries_from_ids, resolve_user, ChatDataResolver};
 use super::error_mapping::is_unknown_username;
 use super::TdLibAuthBackend;
 
@@ -42,6 +44,33 @@ impl TdLibAuthBackend {
             .into_iter()
             .filter_map(|chat_id| found_chat(&*self.client, chat_id))
             .collect())
+    }
+
+    /// Finds known chats by title and username via `searchChats` and
+    /// contacts by name via `searchContacts`, both offline, and summarizes
+    /// them as the main chat list would.
+    pub fn find_chat_summaries(
+        &self,
+        query: &str,
+        limit: usize,
+    ) -> Result<Vec<ChatSummary>, GlobalSearchError> {
+        let td_limit = i32::try_from(limit).unwrap_or(i32::MAX);
+        let chat_ids = self
+            .client
+            .search_chats(query, td_limit)
+            .map_err(|error| unavailable(&error))?;
+        let contact_chat_ids = self
+            .client
+            .search_contacts(query, td_limit)
+            .map(|user_ids| self.private_chat_ids(user_ids))
+            .map_err(|error| unavailable(&error))?;
+
+        Ok(build_summaries_from_ids(
+            &*self.client,
+            &ChatList::Main,
+            merged_chat_ids(chat_ids, contact_chat_ids, limit),
+            false,
+        ))
     }
 
     /// Describes the chat with this ID; `None` when TDLib does not know it.
@@ -188,6 +217,19 @@ impl TdLibAuthBackend {
             })
             .collect()
     }
+}
+
+/// The found chats, then the chats of the found contacts that are not among
+/// them.
+fn merged_chat_ids(chat_ids: Vec<i64>, contact_chat_ids: Vec<i64>, limit: usize) -> Vec<i64> {
+    let mut merged = chat_ids;
+    for chat_id in contact_chat_ids {
+        if !merged.contains(&chat_id) {
+            merged.push(chat_id);
+        }
+    }
+    merged.truncate(limit);
+    merged
 }
 
 /// `next_from_message_id` is 0 on the last page.
