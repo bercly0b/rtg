@@ -198,6 +198,25 @@ fn i_after_messages_failed_to_load_opens_the_popup_about_the_open_chat() {
     assert_popup_about_chat(&o, 1, "Alice");
 }
 
+#[test]
+fn i_after_a_failed_load_over_cached_messages_opens_the_popup_about_the_open_chat() {
+    let cache = StubCacheSource::with_messages(vec![(1, vec![message_from(SENDER, &[])])]);
+    let mut o = make_orchestrator_with_cache(vec![chat(1, "Alice")], cache);
+    press(&mut o, "enter");
+    o.handle_event(AppEvent::BackgroundTasksCompleted(vec![
+        BackgroundTaskResult::MessagesLoaded {
+            chat_id: 1,
+            topic_id: None,
+            result: Err(BackgroundError::new("MESSAGES_UNAVAILABLE")),
+        },
+    ]))
+    .unwrap();
+
+    press(&mut o, "I");
+
+    assert_popup_about_chat(&o, 1, "Alice");
+}
+
 // ── info picker ──
 
 #[test]
