@@ -26,14 +26,9 @@ pub enum OutgoingReadStatus {
 }
 
 /// The warning mark of a chat's row in the chat list.
-///
-/// A chat carries at most one: variants are declared from the strongest
-/// to the weakest.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum WarningMark {
-    /// Telegram marked the chat as scam.
     Scam,
-    /// Telegram marked the chat as fake.
     Fake,
     /// The chat is with a stranger.
     Stranger,
