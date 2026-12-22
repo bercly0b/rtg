@@ -4,7 +4,6 @@ use crate::infra::config::AgentAccess;
 
 use super::{AccountSource, AgentError};
 
-/// The answer of `rtg agent whoami`.
 #[derive(Debug, Serialize)]
 pub struct WhoAmI {
     id: i64,

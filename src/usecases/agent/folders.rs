@@ -52,7 +52,6 @@ struct FolderJson {
     unread: UnreadChats,
 }
 
-/// The answer of `rtg agent folders`.
 #[derive(Debug, Serialize)]
 pub struct FoldersAnswer {
     main: UnreadChats,

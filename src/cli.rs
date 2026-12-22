@@ -25,7 +25,7 @@ pub enum Command {
     Logout,
     /// Update rtg to the latest release (installs made by the release installer)
     Update,
-    /// Commands for an AI agent: they answer in JSON and never open the TUI
+    /// Commands for an agent: they answer in JSON and never open the TUI
     Agent {
         #[command(subcommand)]
         command: AgentCommand,

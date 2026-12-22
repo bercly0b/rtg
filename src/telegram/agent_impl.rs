@@ -8,8 +8,8 @@ use std::{
 use crate::{
     domain::{events::ConnectivityStatus, global_search_state::FoundChat, message::MessageSender},
     usecases::agent::{
-        Account, AccountSource, AccountUnavailable, AgentSession, ChatDirectory, ChatLists,
-        ChatListsSource, SyncError,
+        Account, AccountSource, AccountUnavailable, AgentSession, AuthorizationUnknown,
+        ChatDirectory, ChatLists, ChatListsSource, SyncError,
     },
 };
 
@@ -20,12 +20,12 @@ use super::{
 };
 
 impl AgentSession for TelegramAdapter {
-    fn is_authorized(&mut self) -> bool {
+    fn is_authorized(&mut self) -> Result<bool, AuthorizationUnknown> {
         match self.refresh_authorization_status() {
-            Ok(()) => self.is_authorized_cached(),
+            Ok(()) => Ok(self.is_authorized_cached()),
             Err(error) => {
                 tracing::warn!(error = ?error, "agent command: authorization state is unknown");
-                false
+                Err(AuthorizationUnknown)
             }
         }
     }
@@ -214,7 +214,7 @@ mod tests {
     fn a_stub_adapter_is_neither_authorized_nor_synced() {
         let mut adapter = TelegramAdapter::stub();
 
-        assert!(!adapter.is_authorized());
+        assert_eq!(adapter.is_authorized(), Ok(false));
         assert_eq!(adapter.wait_until_synced(WAIT), Err(SyncError::Timeout));
         assert_eq!(adapter.account(), Err(AccountUnavailable));
         assert_eq!(adapter.chat_lists(), ChatLists::default());

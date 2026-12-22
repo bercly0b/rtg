@@ -36,7 +36,6 @@ pub struct HistoryQuery {
     pub full_text: bool,
 }
 
-/// The answer of `rtg agent history`.
 #[derive(Debug, Serialize)]
 pub struct HistoryAnswer {
     chat: ChatRefJson,

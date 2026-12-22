@@ -27,8 +27,8 @@ pub use lock::{
     acquire_agent_command_lock, acquire_instance_lock_after_agent_commands, AgentLockError,
 };
 pub use ports::{
-    Account, AccountSource, AccountUnavailable, AgentSession, ChatDirectory, ChatLists,
-    ChatListsSource, SyncError,
+    Account, AccountSource, AccountUnavailable, AgentSession, AuthorizationUnknown, ChatDirectory,
+    ChatLists, ChatListsSource, SyncError,
 };
 pub use whoami::whoami;
 
@@ -54,7 +54,10 @@ pub fn answer<S: AgentSession, T: Serialize>(
     session: &mut S,
     command: impl FnOnce(&S) -> Result<T, AgentError>,
 ) -> Result<String, AgentError> {
-    if !session.is_authorized() {
+    let authorized = session
+        .is_authorized()
+        .map_err(|_| AgentError::internal("Telegram did not tell whether RTG is signed in."))?;
+    if !authorized {
         return Err(AgentError::not_logged_in());
     }
     session

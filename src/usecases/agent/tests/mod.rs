@@ -6,7 +6,7 @@ use std::cell::Cell;
 use super::{error::AgentErrorCode, *};
 
 struct StubSession {
-    authorized: bool,
+    authorized: Result<bool, AuthorizationUnknown>,
     sync: Result<(), SyncError>,
     account: Result<Account, AccountUnavailable>,
     synced_before_command: Cell<bool>,
@@ -15,7 +15,7 @@ struct StubSession {
 impl StubSession {
     fn signed_in() -> Self {
         Self {
-            authorized: true,
+            authorized: Ok(true),
             sync: Ok(()),
             account: Ok(Account {
                 id: 123456789,
@@ -28,7 +28,7 @@ impl StubSession {
 }
 
 impl AgentSession for StubSession {
-    fn is_authorized(&mut self) -> bool {
+    fn is_authorized(&mut self) -> Result<bool, AuthorizationUnknown> {
         self.authorized
     }
 
@@ -89,12 +89,22 @@ fn whoami_fails_as_internal_when_the_account_is_unavailable() {
 #[test]
 fn a_command_without_a_signed_in_session_fails_and_never_runs() {
     let mut session = StubSession::signed_in();
-    session.authorized = false;
+    session.authorized = Ok(false);
 
     let error = run_whoami(&mut session, AgentAccess::Read).expect_err("not signed in");
 
     assert_eq!(error, AgentError::not_logged_in());
     assert!(!session.synced_before_command.get());
+}
+
+#[test]
+fn an_unknown_authorization_is_an_internal_error_not_a_missing_sign_in() {
+    let mut session = StubSession::signed_in();
+    session.authorized = Err(AuthorizationUnknown);
+
+    let error = run_whoami(&mut session, AgentAccess::Read).expect_err("unknown");
+
+    assert_eq!(error.code, AgentErrorCode::Internal);
 }
 
 #[test]

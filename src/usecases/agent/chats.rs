@@ -18,7 +18,6 @@ pub struct ChatsQuery {
     pub limit: u32,
 }
 
-/// The answer of `rtg agent chats`.
 #[derive(Debug, Serialize)]
 pub struct ChatsAnswer {
     chats: Vec<ChatJson>,

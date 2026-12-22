@@ -2,7 +2,7 @@
 
 use std::ffi::OsString;
 
-use clap::{Args, Subcommand};
+use clap::{error::ErrorKind, Args, Subcommand};
 
 use crate::usecases::agent::{
     AgentError, ChatAddress, ChatListChoice, DEFAULT_CHATS_LIMIT, DEFAULT_HISTORY_LIMIT,
@@ -79,6 +79,10 @@ impl From<ChatListArgs> for ChatListChoice {
 pub(super) fn usage_error(args: &[OsString], error: &clap::Error) -> Option<AgentError> {
     if !error.use_stderr() || !is_agent_invocation(args) {
         return None;
+    }
+
+    if error.kind() == ErrorKind::DisplayHelpOnMissingArgumentOrSubcommand {
+        return Some(AgentError::usage("`rtg agent` needs a command"));
     }
 
     let rendered = error.to_string();
@@ -272,6 +276,12 @@ mod tests {
             usage_json(&["rtg", "agent", "bogus"]).as_deref(),
             Some(
                 r#"{"error":{"code":"usage","message":"unrecognized subcommand 'bogus'","hint":"Run `rtg agent --help` for the commands and their arguments."}}"#
+            )
+        );
+        assert_eq!(
+            usage_json(&["rtg", "agent"]).as_deref(),
+            Some(
+                r#"{"error":{"code":"usage","message":"`rtg agent` needs a command","hint":"Run `rtg agent --help` for the commands and their arguments."}}"#
             )
         );
         assert!(usage_json(&[

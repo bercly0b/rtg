@@ -67,15 +67,15 @@ pub struct ChatJson {
     username: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     unread_count: Option<u32>,
-    #[serde(skip_serializing_if = "is_false")]
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
     is_archived: bool,
-    #[serde(skip_serializing_if = "is_false")]
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
     is_pinned: bool,
-    #[serde(skip_serializing_if = "is_false")]
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
     is_forum: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     unread_topic_count: Option<u32>,
-    #[serde(skip_serializing_if = "is_false")]
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
     is_bot: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     warning: Option<WarningJson>,
@@ -99,10 +99,6 @@ impl From<FoundChat> for ChatRefJson {
             r#type: chat.chat_type.into(),
         }
     }
-}
-
-fn is_false(value: &bool) -> bool {
-    !value
 }
 
 impl ChatJson {

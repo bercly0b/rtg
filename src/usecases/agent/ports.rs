@@ -33,10 +33,14 @@ pub enum SyncError {
     Timeout,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct AuthorizationUnknown;
+
 /// The Telegram session of one agent command.
 pub trait AgentSession {
-    /// Whether a signed-in session is stored; never starts a sign-in.
-    fn is_authorized(&mut self) -> bool;
+    /// Whether a signed-in session is stored; never starts a sign-in. An
+    /// error when Telegram did not tell.
+    fn is_authorized(&mut self) -> Result<bool, AuthorizationUnknown>;
 
     /// Blocks until the session has caught up with the server.
     fn wait_until_synced(&self, timeout: Duration) -> Result<(), SyncError>;
