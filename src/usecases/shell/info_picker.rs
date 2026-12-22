@@ -1,11 +1,25 @@
-use crate::{domain::info_picker_state::info_entries, usecases::background::TaskDispatcher};
+use crate::{
+    domain::{chat_info_state::ChatInfoSubject, info_picker_state::info_entries},
+    usecases::background::TaskDispatcher,
+};
 
 use super::{popups, ShellCtx};
 
 /// Shows the chat info popup for the selected message: about its sender
-/// straight away, or through the info picker when it holds a mention.
+/// straight away, or through the info picker when it holds a mention. Without
+/// a selected message the popup is about the open chat itself, the whole
+/// forum for a topic.
 pub(super) fn show_message_chat_info<D: TaskDispatcher>(ctx: &mut ShellCtx<'_, D>) {
-    let Some(msg) = ctx.state.open_chat().selected_message() else {
+    let open_chat = ctx.state.open_chat();
+    let Some(msg) = open_chat.selected_message() else {
+        let Some(chat_id) = open_chat.chat_id() else {
+            return;
+        };
+        let title = open_chat
+            .forum_title()
+            .unwrap_or(open_chat.chat_title())
+            .to_owned();
+        popups::open_chat_info_popup(ctx, ChatInfoSubject::Chat(chat_id), title);
         return;
     };
     let mut entries = info_entries(msg);
