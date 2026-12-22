@@ -1,0 +1,1 @@
+- Mark scam and fake chats and chats with strangers in the chat list.

@@ -1,7 +1,7 @@
 use tdlib_rs::enums::ChatList as TdChatList;
 use tdlib_rs::types::Chat;
 
-use crate::domain::chat::ChatSummary;
+use crate::domain::chat::{ChatSummary, WarningMark};
 use crate::domain::chat_folder::ChatListKind;
 use crate::telegram::tdlib_cache::TdLibCache;
 use crate::telegram::tdlib_client::TdLibError;
@@ -217,7 +217,7 @@ pub(super) fn build_summaries_from_ids(
             }
         };
 
-        let (sender_name, is_online, is_bot, is_forum) =
+        let (sender_name, is_online, is_bot, is_forum, warning_mark) =
             resolve_chat_metadata(resolver, &chat, cache);
         let mut summary = crate::telegram::tdlib_mappers::map_chat_to_summary(
             &chat,
@@ -226,6 +226,7 @@ pub(super) fn build_summaries_from_ids(
             is_online,
             is_bot,
             is_forum,
+            warning_mark,
         );
         // TDLib's chat-level `unread_count` is unreliable for forums, so the
         // badge instead shows the number of topics with unread messages,
@@ -251,7 +252,8 @@ pub(super) fn build_summaries_from_ids(
     summaries
 }
 
-/// Resolves additional metadata for a chat (sender name, online status, forum flag).
+/// Resolves additional metadata for a chat (sender name, online status, forum
+/// flag, warning mark).
 ///
 /// Uses the cache for user lookups. Falls back to `get_user` on miss.
 /// `is_forum` is read from the cached `Supergroup` — TDLib guarantees that
@@ -262,35 +264,40 @@ fn resolve_chat_metadata(
     resolver: &dyn ChatDataResolver,
     chat: &Chat,
     cache: &TdLibCache,
-) -> (Option<String>, Option<bool>, bool, bool) {
+) -> (
+    Option<String>,
+    Option<bool>,
+    bool,
+    bool,
+    Option<WarningMark>,
+) {
     use crate::domain::chat::ChatType;
     use crate::telegram::tdlib_mappers;
 
     let chat_type = tdlib_mappers::map_chat_type(&chat.r#type);
 
-    let is_forum = match &chat.r#type {
-        tdlib_rs::enums::ChatType::Supergroup(sg) => cache
-            .get_supergroup(sg.supergroup_id)
-            .map(|s| s.is_forum)
-            .unwrap_or(false),
-        _ => false,
+    let supergroup = match &chat.r#type {
+        tdlib_rs::enums::ChatType::Supergroup(sg) => cache.get_supergroup(sg.supergroup_id),
+        _ => None,
+    };
+    let is_forum = supergroup.as_ref().is_some_and(|s| s.is_forum);
+
+    let user = tdlib_mappers::get_private_chat_user_id(&chat.r#type)
+        .and_then(|user_id| resolve_user(resolver, cache, user_id));
+    let (is_online, is_bot) = match &user {
+        Some(u) => (
+            Some(tdlib_mappers::is_user_online(&u.status)),
+            matches!(u.r#type, tdlib_rs::enums::UserType::Bot(_)),
+        ),
+        None => (None, false),
     };
 
-    let (is_online, is_bot) = if matches!(chat_type, ChatType::Private | ChatType::Secret) {
-        if let Some(user_id) = tdlib_mappers::get_private_chat_user_id(&chat.r#type) {
-            match resolve_user(resolver, cache, user_id) {
-                Some(u) => (
-                    Some(tdlib_mappers::is_user_online(&u.status)),
-                    matches!(u.r#type, tdlib_rs::enums::UserType::Bot(_)),
-                ),
-                None => (None, false),
-            }
-        } else {
-            (None, false)
-        }
-    } else {
-        (None, false)
+    let verification = match (&user, &supergroup) {
+        (Some(u), _) => u.verification_status.as_ref(),
+        (None, Some(s)) => s.verification_status.as_ref(),
+        (None, None) => None,
     };
+    let warning_mark = tdlib_mappers::map_warning_mark(chat, verification);
 
     let sender_name = if matches!(chat_type, ChatType::Group | ChatType::Channel) {
         chat.last_message.as_ref().and_then(|msg| {
@@ -302,7 +309,7 @@ fn resolve_chat_metadata(
         None
     };
 
-    (sender_name, is_online, is_bot, is_forum)
+    (sender_name, is_online, is_bot, is_forum, warning_mark)
 }
 
 /// Resolves a user from cache, falling back to TDLib on miss.

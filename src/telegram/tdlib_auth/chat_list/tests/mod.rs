@@ -3,6 +3,7 @@ mod failures;
 mod mention;
 mod metadata;
 mod pinned;
+mod warning_mark;
 
 use tdlib_rs::enums::ChatList;
 use tdlib_rs::types::{Chat, User};

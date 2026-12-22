@@ -93,6 +93,10 @@ pub enum TdLibUpdate {
     /// becomes current.
     SupergroupMetadataChanged { chat_id: i64 },
 
+    /// The warning mark of some chat may have changed: a chat's action bar
+    /// changed, or Telegram set or lifted a user's scam or fake mark.
+    WarningMarkChanged,
+
     /// The list of chat folders changed; also pushed once at startup.
     ChatFolders {
         chat_folders: Vec<tdlib_rs::types::ChatFolderInfo>,
@@ -130,6 +134,7 @@ impl TdLibUpdate {
             | TdLibUpdate::SupergroupMetadataChanged { chat_id } => Some(*chat_id),
             TdLibUpdate::UserStatus { .. }
             | TdLibUpdate::FileUpdated { .. }
+            | TdLibUpdate::WarningMarkChanged
             | TdLibUpdate::ChatFolders { .. }
             | TdLibUpdate::UnreadChatCount { .. } => None,
         }
@@ -156,6 +161,7 @@ impl TdLibUpdate {
             TdLibUpdate::ForumTopicInfoChanged { .. } => "forum_topic_info",
             TdLibUpdate::ForumTopicChanged { .. } => "forum_topic",
             TdLibUpdate::SupergroupMetadataChanged { .. } => "supergroup_metadata",
+            TdLibUpdate::WarningMarkChanged => "warning_mark",
             TdLibUpdate::ChatFolders { .. } => "chat_folders",
             TdLibUpdate::UnreadChatCount { .. } => "unread_chat_count",
         }

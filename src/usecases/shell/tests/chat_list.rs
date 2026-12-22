@@ -415,6 +415,7 @@ fn chat_with_unread(
         unread_reaction_count: 0,
         is_forum: false,
         unread_topic_count: None,
+        warning_mark: None,
     }
 }
 

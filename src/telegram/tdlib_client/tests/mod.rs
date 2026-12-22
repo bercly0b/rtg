@@ -196,6 +196,67 @@ fn publish_unread_reaction_count_updates_cache_and_emits_update() {
 }
 
 #[test]
+fn chat_action_bar_update_reaches_cache_and_asks_for_redraw() {
+    use super::warning_marks::apply_chat_action_bar;
+    use crate::telegram::tdlib_cache::tests::{make_stranger_action_bar, make_test_chat};
+
+    let cache = crate::telegram::tdlib_cache::TdLibCache::new();
+    cache.upsert_chat(make_test_chat(42, "Ivan"));
+    let (tx, rx) = mpsc::channel();
+
+    apply_chat_action_bar(
+        &tx,
+        &cache,
+        tdlib_rs::types::UpdateChatActionBar {
+            chat_id: 42,
+            action_bar: Some(make_stranger_action_bar()),
+        },
+    );
+
+    assert!(cache.get_chat(42).unwrap().action_bar.is_some());
+    assert!(matches!(rx.try_recv(), Ok(TdLibUpdate::WarningMarkChanged)));
+
+    apply_chat_action_bar(
+        &tx,
+        &cache,
+        tdlib_rs::types::UpdateChatActionBar {
+            chat_id: 42,
+            action_bar: None,
+        },
+    );
+
+    assert!(cache.get_chat(42).unwrap().action_bar.is_none());
+    assert!(matches!(rx.try_recv(), Ok(TdLibUpdate::WarningMarkChanged)));
+}
+
+#[test]
+fn user_update_asks_for_redraw_only_when_scam_or_fake_changes() {
+    use super::warning_marks::apply_user;
+    use crate::telegram::tdlib_cache::tests::{make_test_user, make_verification_status};
+
+    let cache = crate::telegram::tdlib_cache::TdLibCache::new();
+    let (tx, rx) = mpsc::channel();
+    let user = |first_name: &str, is_scam, is_fake| {
+        let mut user = make_test_user(7, first_name);
+        user.verification_status = Some(make_verification_status(is_scam, is_fake));
+        user
+    };
+
+    apply_user(&tx, &cache, user("Bonus", true, false));
+    assert!(rx.try_recv().is_err(), "a new user needs no redraw");
+
+    apply_user(&tx, &cache, user("Renamed", true, false));
+    assert!(rx.try_recv().is_err(), "the marks did not change");
+    assert_eq!(cache.get_user(7).unwrap().first_name, "Renamed");
+
+    apply_user(&tx, &cache, user("Renamed", false, true));
+    assert!(matches!(rx.try_recv(), Ok(TdLibUpdate::WarningMarkChanged)));
+
+    apply_user(&tx, &cache, make_test_user(7, "Renamed"));
+    assert!(matches!(rx.try_recv(), Ok(TdLibUpdate::WarningMarkChanged)));
+}
+
+#[test]
 fn forum_topic_id_extracts_forum_topic() {
     use super::update_loop::forum_topic_id;
 

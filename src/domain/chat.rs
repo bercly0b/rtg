@@ -25,6 +25,20 @@ pub enum OutgoingReadStatus {
     },
 }
 
+/// The warning mark of a chat's row in the chat list.
+///
+/// A chat carries at most one: variants are declared from the strongest
+/// to the weakest.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WarningMark {
+    /// Telegram marked the chat as scam.
+    Scam,
+    /// Telegram marked the chat as fake.
+    Fake,
+    /// The chat is with a stranger.
+    Stranger,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ChatSummary {
     pub chat_id: i64,
@@ -64,4 +78,5 @@ pub struct ChatSummary {
     /// messages across all topics and is not decremented on per-topic reads, so
     /// it is unreliable for forums (both wrong unit and stale).
     pub unread_topic_count: Option<u32>,
+    pub warning_mark: Option<WarningMark>,
 }

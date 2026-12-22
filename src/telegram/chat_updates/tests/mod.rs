@@ -184,6 +184,14 @@ fn monitor_forwards_user_status_updates() {
 }
 
 #[test]
+fn warning_mark_change_asks_for_chat_list_refresh() {
+    assert_eq!(
+        map_update(TdLibUpdate::WarningMarkChanged, &StubMessageMapper),
+        Some(ChatUpdate::WarningMarkChanged)
+    );
+}
+
+#[test]
 fn monitor_stops_when_channel_closed() {
     let (update_tx, update_rx) = mpsc::channel::<TdLibUpdate>();
     let (signal_tx, _signal_rx) = mpsc::channel();

@@ -41,6 +41,7 @@ pub(super) fn chat(chat_id: i64, title: &str) -> ChatSummary {
         unread_reaction_count: 0,
         is_forum: false,
         unread_topic_count: None,
+        warning_mark: None,
     }
 }
 
