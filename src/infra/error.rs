@@ -30,6 +30,8 @@ pub enum AppError {
     },
     #[error("another rtg instance is already running (lock held at {path})")]
     InstanceBusy { path: PathBuf },
+    #[error("an rtg agent command is running; try again in a moment")]
+    AgentCommandRunning,
     #[error("failed to create instance lock file at {path}: {source}")]
     InstanceLockCreate {
         path: PathBuf,

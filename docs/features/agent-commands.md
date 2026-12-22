@@ -50,13 +50,17 @@ Every agent command is a one-shot process (ADR 0004):
 
 ### The lock
 
-`rtg.lock` records who holds it: the TUI or an agent command.
+Whoever starts TDLib holds `rtg.lock`: the TUI, `rtg logout` or an agent
+command. An agent command also holds `rtg.agent.lock` for its whole run, and
+that is how the holder of `rtg.lock` is told: taken while `rtg.agent.lock` is
+free, it belongs to the TUI. The holder is not written into `rtg.lock` itself,
+because another process cannot read a locked file on Windows.
 
 | Who asks | Holder | What happens |
 |---|---|---|
 | agent command | TUI | fails at once with `tui_running` |
 | agent command | another agent command | waits, then fails with `busy` |
-| `rtg run` | agent command | waits, then fails with a message that an agent command is running |
+| `rtg run`, `rtg logout` | agent command | waits, then fails with a message that an agent command is running |
 | `rtg run`, `rtg logout` | TUI | fails at once, as today |
 
 Agents often start several calls at once, so a command waiting for another
@@ -430,10 +434,16 @@ their own kind where a port exists.
 | marking as read | `ChatReadMarker` (takes a forum topic) |
 | folders and unread chat counts | `ChatFolders`, pushed by TDLib |
 
-Parsing lives in `src/cli.rs` next to the existing commands. Where the command
-logic and the JSON shapes go is settled against
-[ARCHITECTURE.md](../ARCHITECTURE.md) in the first implementation ticket; the
-answer types are not domain types and do not belong in `domain`.
+| Part | Where |
+|---|---|
+| parsing, the usage error | `src/cli.rs`, next to the existing commands |
+| the one-shot process: agent access, the lock, starting and closing TDLib | `src/app/agent.rs` |
+| command logic, the answer and error types, the lock | `src/usecases/agent/` |
+| what no port of the TUI gives: the account, waiting for TDLib to catch up | ports in `src/usecases/agent/`, implemented in `src/telegram/agent_impl.rs` |
+| `[agent] access` | `src/infra/config/` |
+
+The answer types are not domain types: they are the JSON an agent reads, so
+they live next to the command logic in `usecases`, not in `domain`.
 
 ## Testing
 

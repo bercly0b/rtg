@@ -1,5 +1,6 @@
 //! Telegram integration layer: API clients and event mapping.
 
+mod agent_impl;
 mod auth_impl;
 mod chat_updates;
 mod connectivity;

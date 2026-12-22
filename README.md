@@ -215,6 +215,7 @@ delete_message = "xx"
 | `[open]` | Apps that open attachments, by MIME type |
 | `[updates]` | The daily check for a newer release |
 | `[layout]` | One column or two |
+| `[agent]` | What agent commands may do |
 | `[keys]` | Hotkeys |
 
 See [`config.example.toml`](config.example.toml) for the full reference.

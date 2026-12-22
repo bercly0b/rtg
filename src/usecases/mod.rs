@@ -1,5 +1,6 @@
 //! Use case layer: application workflows and orchestration.
 
+pub mod agent;
 pub mod background;
 pub mod bootstrap;
 pub mod chat_lifecycle;

@@ -8,12 +8,15 @@ mod test_support;
 mod ui;
 mod usecases;
 
-use anyhow::Result;
-use clap::Parser;
+use std::process::ExitCode;
 
-fn main() -> Result<()> {
+use anyhow::Result;
+
+fn main() -> Result<ExitCode> {
     infra::secrets::install_panic_redaction_hook();
 
-    let cli = cli::Cli::parse();
-    app::run(cli)
+    match cli::Cli::parse_or_exit() {
+        Ok(cli) => app::run(cli),
+        Err(exit_code) => Ok(exit_code),
+    }
 }

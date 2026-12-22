@@ -4,8 +4,9 @@ use crate::{
     domain::command_template::FILE_PATH_PLACEHOLDER,
     infra::{
         config::{
-            AppConfig, AttachConfig, CacheConfig, ColumnsConfig, DownloadConfig, KeysConfig,
-            LayoutConfig, LogConfig, OpenConfig, TelegramConfig, UpdatesConfig, VoiceConfig,
+            AgentAccess, AgentConfig, AppConfig, AttachConfig, CacheConfig, ColumnsConfig,
+            DownloadConfig, KeysConfig, LayoutConfig, LogConfig, OpenConfig, TelegramConfig,
+            UpdatesConfig, VoiceConfig,
         },
         error::AppError,
     },
@@ -23,6 +24,7 @@ pub struct FileConfig {
     pub keys: Option<FileKeysConfig>,
     pub updates: Option<FileUpdatesConfig>,
     pub layout: Option<FileLayoutConfig>,
+    pub agent: Option<FileAgentConfig>,
 }
 
 impl FileConfig {
@@ -65,6 +67,10 @@ impl FileConfig {
 
         if let Some(layout) = self.layout {
             layout.merge_into(&mut config.layout);
+        }
+
+        if let Some(agent) = self.agent {
+            agent.merge_into(&mut config.agent);
         }
 
         Ok(())
@@ -234,6 +240,19 @@ impl FileLayoutConfig {
     fn merge_into(self, config: &mut LayoutConfig) {
         if let Some(columns) = self.columns {
             config.columns = columns;
+        }
+    }
+}
+
+#[derive(Debug, Deserialize, Default)]
+pub struct FileAgentConfig {
+    pub access: Option<AgentAccess>,
+}
+
+impl FileAgentConfig {
+    fn merge_into(self, config: &mut AgentConfig) {
+        if let Some(access) = self.access {
+            config.access = access;
         }
     }
 }

@@ -113,4 +113,14 @@ impl TdLibClient {
                 .map_err(TdLibError::from)
         })
     }
+
+    /// Gets the signed-in user via `getMe`.
+    pub fn get_me(&self) -> Result<tdlib_rs::types::User, TdLibError> {
+        let client_id = self.client_id;
+
+        self.block_on_request("getMe", async {
+            let tdlib_rs::enums::User::User(user) = tdlib_rs::functions::get_me(client_id).await?;
+            Ok(user)
+        })
+    }
 }

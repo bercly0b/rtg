@@ -6,6 +6,6 @@ mod loader;
 
 pub use adapter::FileConfigAdapter;
 pub use app_config::{
-    AppConfig, AttachConfig, CacheConfig, ColumnsConfig, DownloadConfig, KeysConfig, LayoutConfig,
-    LogConfig, OpenConfig, TelegramConfig, UpdatesConfig, VoiceConfig,
+    AgentAccess, AgentConfig, AppConfig, AttachConfig, CacheConfig, ColumnsConfig, DownloadConfig,
+    KeysConfig, LayoutConfig, LogConfig, OpenConfig, TelegramConfig, UpdatesConfig, VoiceConfig,
 };

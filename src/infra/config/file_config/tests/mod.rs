@@ -77,6 +77,7 @@ fn merge_into_overrides_only_set_fields() {
         keys: None,
         updates: None,
         layout: None,
+        agent: None,
     };
 
     let mut config = AppConfig::default();
@@ -121,6 +122,7 @@ fn merge_into_with_all_fields() {
         keys: None,
         updates: None,
         layout: None,
+        agent: None,
     };
 
     let mut config = AppConfig::default();
@@ -149,6 +151,7 @@ fn voice_config_none_preserves_default() {
         keys: None,
         updates: None,
         layout: None,
+        agent: None,
     };
 
     let mut config = AppConfig::default();
@@ -249,6 +252,7 @@ fn open_config_none_preserves_empty_default() {
         keys: None,
         updates: None,
         layout: None,
+        agent: None,
     };
     let mut config = AppConfig::default();
     file.merge_into(&mut config).unwrap();
@@ -291,6 +295,7 @@ fn download_config_none_preserves_default() {
         keys: None,
         updates: None,
         layout: None,
+        agent: None,
     };
     let mut config = AppConfig::default();
     file.merge_into(&mut config).unwrap();
@@ -337,6 +342,7 @@ fn keys_config_none_preserves_empty_default() {
         keys: None,
         updates: None,
         layout: None,
+        agent: None,
     };
     let mut config = AppConfig::default();
     file.merge_into(&mut config).unwrap();
@@ -433,4 +439,26 @@ fn layout_columns_can_be_fixed() {
 fn unknown_layout_columns_value_is_rejected() {
     let parsed = toml::from_str::<FileConfig>("[layout]\ncolumns = \"three\"\n");
     assert!(parsed.is_err());
+}
+
+#[test]
+fn agent_access_defaults_to_read_and_takes_each_value_from_the_file() {
+    assert_eq!(AppConfig::default().agent.access, AgentAccess::Read);
+
+    for (value, expected) in [
+        ("off", AgentAccess::Off),
+        ("read", AgentAccess::Read),
+        ("all", AgentAccess::All),
+    ] {
+        let file: FileConfig = toml::from_str(&format!("[agent]\naccess = \"{value}\"\n")).unwrap();
+        let mut config = AppConfig::default();
+        file.merge_into(&mut config).unwrap();
+
+        assert_eq!(config.agent.access, expected);
+    }
+}
+
+#[test]
+fn agent_access_rejects_an_unknown_value() {
+    assert!(toml::from_str::<FileConfig>("[agent]\naccess = \"write\"\n").is_err());
 }

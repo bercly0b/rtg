@@ -1,4 +1,6 @@
-use std::sync::Arc;
+mod agent;
+
+use std::{process::ExitCode, sync::Arc};
 
 use anyhow::{anyhow, Context, Result};
 
@@ -9,18 +11,20 @@ use crate::{
     telegram::{self, TelegramAdapter},
     ui,
     usecases::{
-        self, bootstrap,
+        self,
+        agent::{acquire_instance_lock_after_agent_commands, TUI_LOCK_WAIT},
+        bootstrap,
         context::AppContext,
         guided_auth::{run_guided_auth, GuidedAuthOutcome, RetryPolicy, StdTerminal},
         logout::logout_and_reset,
         self_update::{self_update, SelfUpdateError, SelfUpdated},
-        startup::{acquire_instance_lock, InstanceLockGuard},
+        startup::InstanceLockGuard,
     },
 };
 
 const AUTH_TUI_BOOTSTRAP_FAILED: &str = "AUTH_TUI_BOOTSTRAP_FAILED";
 
-pub fn run(cli: Cli) -> Result<()> {
+pub fn run(cli: Cli) -> Result<ExitCode> {
     tracing::debug!(
         ui = ui::module_name(),
         domain = domain::module_name(),
@@ -39,7 +43,7 @@ pub fn run(cli: Cli) -> Result<()> {
     // TUI suggests it while running.
     let _instance_lock: Option<InstanceLockGuard> = match command {
         Command::Run | Command::Logout => Some(acquire_runtime_lock()?),
-        Command::Update => None,
+        Command::Update | Command::Agent { .. } => None,
     };
 
     match command {
@@ -66,9 +70,10 @@ pub fn run(cli: Cli) -> Result<()> {
             }
             SelfUpdated::To { version } => println!("rtg is updated to {version}."),
         },
+        Command::Agent { command } => return Ok(agent::run(cli.config.as_deref(), command)),
     }
 
-    Ok(())
+    Ok(ExitCode::SUCCESS)
 }
 
 fn update() -> Result<SelfUpdated, SelfUpdateError> {
@@ -135,7 +140,7 @@ fn exclusive_telegram(telegram: &mut Arc<TelegramAdapter>) -> Result<&mut Telegr
 fn acquire_runtime_lock() -> Result<InstanceLockGuard> {
     let layout = StorageLayout::resolve()?;
     layout.ensure_dirs()?;
-    acquire_instance_lock(layout.instance_lock_file()).map_err(Into::into)
+    acquire_instance_lock_after_agent_commands(&layout, TUI_LOCK_WAIT).map_err(Into::into)
 }
 
 fn build_logout_telegram(config_path: Option<&std::path::Path>) -> Result<TelegramAdapter> {
@@ -182,7 +187,7 @@ mod tests {
     use std::{env, fs};
 
     use super::*;
-    use crate::{cli::Cli, test_support::env_lock};
+    use crate::{cli::Cli, test_support::env_lock, usecases::startup::acquire_instance_lock};
 
     #[test]
     fn post_auth_fallback_lines_include_non_secret_error_code_and_guidance() {

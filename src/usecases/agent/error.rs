@@ -1,0 +1,180 @@
+use serde::Serialize;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum AgentErrorCode {
+    Internal,
+    Usage,
+    NotLoggedIn,
+    AgentAccessOff,
+    TuiRunning,
+    Busy,
+    Network,
+    SyncTimeout,
+}
+
+impl AgentErrorCode {
+    /// The exit code is a coarse group for scripts; an agent tells the cases
+    /// apart by the code itself.
+    pub fn exit_code(self) -> u8 {
+        match self {
+            Self::Internal => 1,
+            Self::Usage => 2,
+            Self::NotLoggedIn => 3,
+            Self::AgentAccessOff => 5,
+            Self::TuiRunning => 6,
+            Self::Busy => 7,
+            Self::Network | Self::SyncTimeout => 8,
+        }
+    }
+}
+
+/// Why an agent command failed, in the form an agent reads from stderr.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct AgentError {
+    pub code: AgentErrorCode,
+    pub message: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub hint: Option<String>,
+}
+
+#[derive(Serialize)]
+struct ErrorEnvelope<'a> {
+    error: &'a AgentError,
+}
+
+impl AgentError {
+    fn new(code: AgentErrorCode, message: &str, hint: &str) -> Self {
+        Self {
+            code,
+            message: message.to_owned(),
+            hint: Some(hint.to_owned()),
+        }
+    }
+
+    pub fn internal(message: impl std::fmt::Display) -> Self {
+        Self {
+            code: AgentErrorCode::Internal,
+            message: message.to_string(),
+            hint: None,
+        }
+    }
+
+    pub fn usage(message: &str) -> Self {
+        Self::new(
+            AgentErrorCode::Usage,
+            message,
+            "Run `rtg agent --help` for the commands and their arguments.",
+        )
+    }
+
+    pub fn not_logged_in() -> Self {
+        Self::new(
+            AgentErrorCode::NotLoggedIn,
+            "RTG is not signed in to Telegram.",
+            "Ask the user to sign in by running `rtg`, then retry.",
+        )
+    }
+
+    pub fn agent_access_off() -> Self {
+        Self::new(
+            AgentErrorCode::AgentAccessOff,
+            "Agent commands are turned off in the RTG config.",
+            "Ask the user to set `access = \"read\"` in the `[agent]` section of the RTG config; do not edit the config yourself.",
+        )
+    }
+
+    pub fn tui_running() -> Self {
+        Self::new(
+            AgentErrorCode::TuiRunning,
+            "RTG TUI is running and owns the Telegram session.",
+            "Ask the user to close the TUI, then retry.",
+        )
+    }
+
+    pub fn busy() -> Self {
+        Self::new(
+            AgentErrorCode::Busy,
+            "Another agent command held the Telegram session for too long.",
+            "Retry in a few seconds.",
+        )
+    }
+
+    pub fn network() -> Self {
+        Self::new(
+            AgentErrorCode::Network,
+            "There is no network connection to Telegram.",
+            "Check the network, then retry.",
+        )
+    }
+
+    pub fn sync_timeout() -> Self {
+        Self::new(
+            AgentErrorCode::SyncTimeout,
+            "RTG did not catch up with Telegram in time.",
+            "Retry in a few seconds.",
+        )
+    }
+
+    /// The single line an agent command leaves in stderr.
+    pub fn to_json(&self) -> String {
+        serde_json::to_string(&ErrorEnvelope { error: self })
+            .expect("an agent error always serializes")
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_error_has_its_exact_json_and_exit_code() {
+        let cases = [
+            (
+                AgentError::internal("boom"),
+                r#"{"error":{"code":"internal","message":"boom"}}"#,
+                1,
+            ),
+            (
+                AgentError::usage("unrecognized subcommand 'bogus'"),
+                r#"{"error":{"code":"usage","message":"unrecognized subcommand 'bogus'","hint":"Run `rtg agent --help` for the commands and their arguments."}}"#,
+                2,
+            ),
+            (
+                AgentError::not_logged_in(),
+                r#"{"error":{"code":"not_logged_in","message":"RTG is not signed in to Telegram.","hint":"Ask the user to sign in by running `rtg`, then retry."}}"#,
+                3,
+            ),
+            (
+                AgentError::agent_access_off(),
+                r#"{"error":{"code":"agent_access_off","message":"Agent commands are turned off in the RTG config.","hint":"Ask the user to set `access = \"read\"` in the `[agent]` section of the RTG config; do not edit the config yourself."}}"#,
+                5,
+            ),
+            (
+                AgentError::tui_running(),
+                r#"{"error":{"code":"tui_running","message":"RTG TUI is running and owns the Telegram session.","hint":"Ask the user to close the TUI, then retry."}}"#,
+                6,
+            ),
+            (
+                AgentError::busy(),
+                r#"{"error":{"code":"busy","message":"Another agent command held the Telegram session for too long.","hint":"Retry in a few seconds."}}"#,
+                7,
+            ),
+            (
+                AgentError::network(),
+                r#"{"error":{"code":"network","message":"There is no network connection to Telegram.","hint":"Check the network, then retry."}}"#,
+                8,
+            ),
+            (
+                AgentError::sync_timeout(),
+                r#"{"error":{"code":"sync_timeout","message":"RTG did not catch up with Telegram in time.","hint":"Retry in a few seconds."}}"#,
+                8,
+            ),
+        ];
+
+        for (error, json, exit_code) in cases {
+            assert_eq!(error.to_json(), json);
+            assert_eq!(error.code.exit_code(), exit_code);
+        }
+    }
+}

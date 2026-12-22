@@ -68,6 +68,14 @@ max_log_files = 3
 # `L` switches to the other layout until RTG is closed.
 # columns = "auto"
 
+[agent]
+# What agent commands (`rtg agent ...`) may do on behalf of your account:
+#   "off"   nothing: every agent command is refused
+#   "read"  read chats and messages
+#   "all"   read, and also send messages and mark chats as read
+# This guards against an agent's mistakes; it is not a sandbox.
+# access = "read"
+
 [keys]
 # Override default key bindings. Keys are action names (snake_case),
 # values are key patterns. Action names are listed in the in-app help
