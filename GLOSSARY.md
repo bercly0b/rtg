@@ -223,3 +223,37 @@ _Avoid_: default credentials, shared credentials, embedded keys
 **Own credentials**:
 The API credentials a user got from Telegram themselves and gave to RTG; they take precedence over the built-in credentials.
 _Avoid_: custom credentials, personal keys, user credentials
+
+## Agents
+
+**Agent**:
+A program driven by a language model that works with Telegram through RTG on the user's own machine and on the user's behalf.
+_Avoid_: bot, AI, assistant, LLM
+
+**Agent command**:
+A command RTG offers to an agent in place of the TUI: it does one thing, answers in a form meant for a program, and exits.
+_Avoid_: CLI command, JSON command, agent API, agent interface, agent mode
+
+**Write command**:
+An agent command that changes what the user or other people see: sending a message, marking a chat as read. Every other agent command only reads.
+_Avoid_: mutation, write action, unsafe command
+
+**Agent access**:
+The user's choice of how much agent commands may do: nothing, reading only, or reading and write commands.
+_Avoid_: permission, access level, agent mode, read-only mode
+
+**Agent skill**:
+The short note RTG puts where an agent looks for its skills; it says when to turn to RTG and sends the agent to the agent guide.
+_Avoid_: plugin, prompt, integration
+
+**Agent guide**:
+The description of the agent commands that RTG itself prints for an agent, so it always matches the installed version.
+_Avoid_: manual, help, reference, docs
+
+**Unread digest**:
+The chats of a chat list that have something unread, each together with its unread messages, given in one answer.
+_Avoid_: unread summary, inbox, what's new
+
+**Missed message**:
+A message that a write command marked as read although the agent may never have seen it.
+_Avoid_: skipped message, unseen message
