@@ -141,21 +141,30 @@ fn render_pin_indicator(frame: &mut Frame<'_>, area: Rect, count: u32) -> Rect {
     content_area
 }
 
-/// ANSI Shadow rendering of "RTG". All lines share the same display width so
-/// centered alignment keeps the block shape intact.
-pub(super) const RTG_LOGO_LINES: [&str; 6] = [
-    "██████╗ ████████╗ ██████╗ ",
-    "██╔══██╗╚══██╔══╝██╔════╝ ",
-    "██████╔╝   ██║   ██║  ███╗",
-    "██╔══██╗   ██║   ██║   ██║",
-    "██║  ██║   ██║   ╚██████╔╝",
-    "╚═╝  ╚═╝   ╚═╝    ╚═════╝ ",
+/// The RTG paper plane drawn with characters. All lines share the same display
+/// width so centered alignment keeps the shape intact.
+pub(super) const RTG_LOGO_LINES: [&str; 15] = [
+    "                                >>> ",
+    "                           >///////>",
+    "                      >//////////// ",
+    "                 >>//////////////// ",
+    "             >/////////>   >//////> ",
+    "        >///////////>    >////////  ",
+    "   >/////////////>     >/////////>  ",
+    ">/////////////>      >///////////>  ",
+    "   >///////>       >/////////////>  ",
+    "                 ////////////////   ",
+    "                ////////////////>   ",
+    "                 >//////////////>   ",
+    "                     >//////////    ",
+    "                        >//////>    ",
+    "                          >>//>     ",
 ];
 
 pub(super) const RTG_SLOGAN: &str = "a quiet Telegram client";
 
 /// Lines shown on the empty messages panel before a chat is opened: the RTG
-/// logo, the current version, and a tagline.
+/// logo, then the current version and a tagline on one line.
 pub(super) fn empty_placeholder_lines() -> Vec<Line<'static>> {
     let logo_style = Style::default()
         .fg(Color::DarkGray)
@@ -168,14 +177,8 @@ pub(super) fn empty_placeholder_lines() -> Vec<Line<'static>> {
 
     lines.push(Line::default());
     lines.push(Line::styled(
-        format!("v{}", env!("CARGO_PKG_VERSION")),
+        format!("rtg v{} — {RTG_SLOGAN}", env!("CARGO_PKG_VERSION")),
         Style::default().fg(Color::DarkGray),
-    ));
-    lines.push(Line::styled(
-        RTG_SLOGAN.to_owned(),
-        Style::default()
-            .fg(Color::DarkGray)
-            .add_modifier(Modifier::ITALIC),
     ));
 
     lines

@@ -50,7 +50,11 @@ fn header_rows(state: &ShellState) -> (String, String) {
 }
 
 fn render_messages_panel(state: &mut ShellState) -> Vec<String> {
-    let mut terminal = Terminal::new(TestBackend::new(40, 12)).unwrap();
+    render_messages_panel_sized(state, 40, 12)
+}
+
+fn render_messages_panel_sized(state: &mut ShellState, width: u16, height: u16) -> Vec<String> {
+    let mut terminal = Terminal::new(TestBackend::new(width, height)).unwrap();
     terminal
         .draw(|frame| {
             messages_panel::render_messages_panel(frame, frame.area(), state, ActivePane::Messages)
@@ -72,7 +76,7 @@ fn no_open_chat_has_no_panel_header() {
 
     assert!(messages_panel::open_chat_header(state.open_chat(), true).is_none());
 
-    let rows = render_messages_panel(&mut state);
+    let rows = render_messages_panel_sized(&mut state, 40, 20);
     assert!(rows[0].trim().is_empty(), "got: {rows:?}");
     assert!(!rows.concat().contains("Messages"), "got: {rows:?}");
 }
@@ -237,14 +241,16 @@ fn empty_placeholder_includes_logo_version_and_slogan() {
     let lines = messages_panel::empty_placeholder_lines();
     let texts: Vec<String> = lines.iter().map(title_to_string).collect();
 
-    assert_eq!(texts.len(), messages_panel::RTG_LOGO_LINES.len() + 3);
+    assert_eq!(texts.len(), messages_panel::RTG_LOGO_LINES.len() + 2);
     for logo_line in messages_panel::RTG_LOGO_LINES {
         assert!(texts.iter().any(|t| t == logo_line));
     }
-    assert!(texts
-        .iter()
-        .any(|t| *t == format!("v{}", env!("CARGO_PKG_VERSION"))));
-    assert!(texts.iter().any(|t| t == messages_panel::RTG_SLOGAN));
+    assert!(texts.iter().any(|t| *t
+        == format!(
+            "rtg v{} — {}",
+            env!("CARGO_PKG_VERSION"),
+            messages_panel::RTG_SLOGAN
+        )));
 }
 
 #[test]
