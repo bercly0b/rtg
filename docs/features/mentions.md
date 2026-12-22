@@ -57,6 +57,11 @@ list) shows the chat info popup, described in
   was closed is dropped.
 - "@name not found" is shown, and the popup closed, when nobody holds the
   username. A failed request leaves the popup in its error state.
+- **Without a selected message** the popup is about the open chat itself: the
+  other user of a private or secret chat, the bot, the group or the channel.
+  This is the case in a chat without messages, while its messages are loading
+  and after they failed to load. In a forum topic the popup is about the
+  whole forum.
 
 The message info popup moved from `I` to `m` (`show_message_info`); `q`, `Esc`
 or `m` close it.
@@ -88,4 +93,6 @@ info and message info popups are not interactive. A mention without a
 username (`textEntityTypeMentionName`) is not offered by the info picker. The
 original sender of a forwarded message has no chat info popup. `I` does
 nothing in the topic list of a forum, and on a message that is still being
-sent optimistically.
+sent optimistically: such a message counts as selected, so the popup about
+the open chat does not open either. A chat with messages has no key for the
+popup about the chat itself.

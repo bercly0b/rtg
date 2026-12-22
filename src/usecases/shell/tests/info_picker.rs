@@ -1,6 +1,7 @@
 use super::*;
 use crate::{
     domain::{
+        chat::ChatType,
         chat_info_state::{tests::sample_chat_info, ChatInfoPopupState, ChatInfoSubject},
         message::{LinkTarget, MessageSender, TextLink},
     },
@@ -120,6 +121,100 @@ fn i_closes_the_popup_opened_from_a_message() {
     press(&mut o, "I");
 
     assert!(o.state().chat_info_popup().is_none());
+}
+
+// ── I without a selected message ──
+
+fn assert_popup_about_chat(o: &TestOrchestrator, chat_id: i64, title: &str) {
+    assert_eq!(loading_subject(o), Some(ChatInfoSubject::Chat(chat_id)));
+    assert_eq!(o.state().chat_info_popup().unwrap().title(), title);
+    assert!(o.state().info_picker().is_none());
+    assert_eq!(
+        o.dispatcher.last_chat_info_query().unwrap().subject,
+        ChatInfoSubject::Chat(chat_id)
+    );
+}
+
+#[test]
+fn i_in_an_empty_private_chat_opens_the_popup_about_that_chat() {
+    let mut o = orchestrator_with_open_chat(vec![chat(1, "Alice")], 1, vec![]);
+
+    press(&mut o, "I");
+
+    assert_popup_about_chat(&o, 1, "Alice");
+}
+
+#[test]
+fn i_in_an_empty_group_or_channel_opens_the_popup_about_that_chat() {
+    for (chat_type, title) in [(ChatType::Group, "Group"), (ChatType::Channel, "Channel")] {
+        let mut summary = chat(-100, title);
+        summary.chat_type = chat_type;
+        let mut o = orchestrator_with_open_chat(vec![summary], -100, vec![]);
+
+        press(&mut o, "I");
+
+        assert_popup_about_chat(&o, -100, title);
+    }
+}
+
+#[test]
+fn i_in_an_empty_topic_opens_the_popup_about_the_forum() {
+    let mut o = orchestrator_with_chats(vec![forum_chat(100, "Topics")]);
+    press(&mut o, "enter");
+    inject_forum_topics(&mut o, 100, vec![topic(100, 7, "Backend", 1000)]);
+    press(&mut o, "enter");
+    inject_messages(&mut o, 100, vec![]);
+
+    press(&mut o, "I");
+
+    assert_popup_about_chat(&o, 100, "Topics");
+}
+
+#[test]
+fn i_while_messages_are_loading_opens_the_popup_about_the_open_chat() {
+    let mut o = orchestrator_with_chats(vec![chat(1, "Alice")]);
+    press(&mut o, "enter");
+
+    press(&mut o, "I");
+
+    assert_popup_about_chat(&o, 1, "Alice");
+}
+
+#[test]
+fn i_after_messages_failed_to_load_opens_the_popup_about_the_open_chat() {
+    let mut o = orchestrator_with_chats(vec![chat(1, "Alice")]);
+    press(&mut o, "enter");
+    o.handle_event(AppEvent::BackgroundTasksCompleted(vec![
+        BackgroundTaskResult::MessagesLoaded {
+            chat_id: 1,
+            topic_id: None,
+            result: Err(BackgroundError::new("MESSAGES_UNAVAILABLE")),
+        },
+    ]))
+    .unwrap();
+
+    press(&mut o, "I");
+
+    assert_popup_about_chat(&o, 1, "Alice");
+}
+
+#[test]
+fn i_after_a_failed_load_over_cached_messages_opens_the_popup_about_the_open_chat() {
+    let cache = StubCacheSource::with_messages(vec![(1, vec![message_from(SENDER, &[])])]);
+    let mut o = make_orchestrator_with_cache(vec![chat(1, "Alice")], cache);
+    press(&mut o, "enter");
+    o.handle_event(AppEvent::BackgroundTasksCompleted(vec![
+        BackgroundTaskResult::MessagesLoaded {
+            chat_id: 1,
+            topic_id: None,
+            result: Err(BackgroundError::new("MESSAGES_UNAVAILABLE")),
+        },
+    ]))
+    .unwrap();
+
+    press(&mut o, "I");
+
+    assert_popup_about_chat(&o, 1, "Alice");
 }
 
 // ── info picker ──
