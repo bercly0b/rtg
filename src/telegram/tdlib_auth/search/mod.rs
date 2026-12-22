@@ -44,6 +44,11 @@ impl TdLibAuthBackend {
             .collect())
     }
 
+    /// Describes the chat with this ID; `None` when TDLib does not know it.
+    pub fn found_chat(&self, chat_id: i64) -> Option<FoundChat> {
+        found_chat(&*self.client, chat_id)
+    }
+
     /// Reads the username out of a link to a public chat via
     /// `getInternalLinkType`, which needs no server.
     pub fn public_chat_username(&self, link: &str) -> Option<String> {

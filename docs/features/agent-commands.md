@@ -157,6 +157,9 @@ picks the archive, `--folder F` a folder. The two flags exclude each other.
  "folders":[{"id":2,"title":"Work","unread_chat_count":3},{"id":5,"title":"Family","unread_chat_count":0}]}
 ```
 
+`unread_chat_count` is absent for a chat list whose count Telegram has not
+reported in this run.
+
 ### `chats [--archive | --folder F] [--unread] [--query TEXT] [--limit N]`
 
 Lists the chats of a chat list in its own order. `--unread` keeps the chats
@@ -176,6 +179,15 @@ the account has never opened.
 
 A chat list has no cursor: RTG loads its first N chats. `"more": true` means
 the list is longer than `--limit`; the agent asks again with a larger limit.
+
+`--unread` and `--query` look through the first 500 chats of the list, the
+maximum of `--limit`, and `--limit` then counts the chats that are kept: a
+filter finds a chat that is not near the top. With a filter `"more": true`
+means that more chats match, or that the list is longer than 500 chats.
+
+A chat found by `--query @name` may be in no chat list, so it carries only
+`id`, `title`, `type`, `username` and `is_forum`. The chat list flags and
+`--unread` do not apply to this lookup.
 
 ### `unread [--archive | --folder F] [--chats N] [--per-chat N]`
 

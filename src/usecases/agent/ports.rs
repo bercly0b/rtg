@@ -1,0 +1,60 @@
+//! What agent commands need from Telegram beyond the ports the TUI already
+//! has.
+
+use std::{collections::HashMap, time::Duration};
+
+use crate::domain::{
+    chat_folder::{ChatFolders, ChatListKind},
+    global_search_state::FoundChat,
+};
+
+/// The account RTG is signed in to.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Account {
+    pub id: i64,
+    pub name: String,
+    /// Without the leading `@`.
+    pub username: Option<String>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct AccountUnavailable;
+
+pub trait AccountSource {
+    fn account(&self) -> Result<Account, AccountUnavailable>;
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SyncError {
+    /// There is no network.
+    Network,
+    /// Telegram is reachable, but catching up took longer than the wait.
+    Timeout,
+}
+
+/// The Telegram session of one agent command.
+pub trait AgentSession {
+    /// Whether a signed-in session is stored; never starts a sign-in.
+    fn is_authorized(&mut self) -> bool;
+
+    /// Blocks until the session has caught up with the server.
+    fn wait_until_synced(&self, timeout: Duration) -> Result<(), SyncError>;
+}
+
+/// The chat folders and the unread chat counts, as Telegram has pushed them
+/// since the session started.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct ChatLists {
+    pub folders: ChatFolders,
+    /// A chat list is missing while Telegram has not reported its count.
+    pub unread_chat_counts: HashMap<ChatListKind, u32>,
+}
+
+pub trait ChatListsSource {
+    fn chat_lists(&self) -> ChatLists;
+}
+
+pub trait ChatDirectory {
+    /// What identifies the chat; `None` when Telegram does not know it.
+    fn chat(&self, chat_id: i64) -> Option<FoundChat>;
+}

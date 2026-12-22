@@ -7,7 +7,7 @@ use crate::{
     cli::AgentCommand,
     infra::{config::FileConfigAdapter, contracts::ConfigAdapter, storage_layout::StorageLayout},
     usecases::{
-        agent::{self, acquire_agent_command_lock, AgentError, AGENT_LOCK_WAIT},
+        agent::{self, acquire_agent_command_lock, AgentError, ChatsQuery, AGENT_LOCK_WAIT},
         bootstrap,
     },
 };
@@ -45,6 +45,21 @@ fn execute(config_path: Option<&Path>, command: AgentCommand) -> Result<String, 
         .and_then(|telegram| match command {
             AgentCommand::Whoami => {
                 agent::answer(telegram, |telegram| agent::whoami(telegram, access))
+            }
+            AgentCommand::Folders => agent::answer(telegram, agent::folders),
+            AgentCommand::Chats {
+                list,
+                unread,
+                query,
+                limit,
+            } => {
+                let query = ChatsQuery {
+                    list: list.into(),
+                    unread,
+                    query,
+                    limit,
+                };
+                agent::answer(telegram, |telegram| agent::chats(telegram, &query))
             }
         });
 

@@ -6,6 +6,7 @@ pub enum AgentErrorCode {
     Internal,
     Usage,
     NotLoggedIn,
+    FolderNotFound,
     AgentAccessOff,
     TuiRunning,
     Busy,
@@ -21,6 +22,7 @@ impl AgentErrorCode {
             Self::Internal => 1,
             Self::Usage => 2,
             Self::NotLoggedIn => 3,
+            Self::FolderNotFound => 4,
             Self::AgentAccessOff => 5,
             Self::TuiRunning => 6,
             Self::Busy => 7,
@@ -73,6 +75,14 @@ impl AgentError {
             AgentErrorCode::NotLoggedIn,
             "RTG is not signed in to Telegram.",
             "Ask the user to sign in by running `rtg`, then retry.",
+        )
+    }
+
+    pub fn folder_not_found(name: &str) -> Self {
+        Self::new(
+            AgentErrorCode::FolderNotFound,
+            &format!("There is no chat folder with the ID or the title {name:?}."),
+            "Run `rtg agent folders` for the folders and their IDs.",
         )
     }
 
@@ -144,6 +154,11 @@ mod tests {
                 AgentError::not_logged_in(),
                 r#"{"error":{"code":"not_logged_in","message":"RTG is not signed in to Telegram.","hint":"Ask the user to sign in by running `rtg`, then retry."}}"#,
                 3,
+            ),
+            (
+                AgentError::folder_not_found("Work"),
+                r#"{"error":{"code":"folder_not_found","message":"There is no chat folder with the ID or the title \"Work\".","hint":"Run `rtg agent folders` for the folders and their IDs."}}"#,
+                4,
             ),
             (
                 AgentError::agent_access_off(),

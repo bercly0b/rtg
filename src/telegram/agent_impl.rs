@@ -6,11 +6,18 @@ use std::{
 };
 
 use crate::{
-    domain::events::ConnectivityStatus,
-    usecases::agent::{Account, AccountSource, AccountUnavailable, AgentSession, SyncError},
+    domain::{events::ConnectivityStatus, global_search_state::FoundChat},
+    usecases::agent::{
+        Account, AccountSource, AccountUnavailable, AgentSession, ChatDirectory, ChatLists,
+        ChatListsSource, SyncError,
+    },
 };
 
-use super::{tdlib_mappers::format_user_name, TelegramAdapter};
+use super::{
+    tdlib_mappers::{format_user_name, map_chat_folders, map_td_chat_list},
+    tdlib_updates::TdLibUpdate,
+    TelegramAdapter,
+};
 
 impl AgentSession for TelegramAdapter {
     fn is_authorized(&mut self) -> bool {
@@ -52,6 +59,55 @@ impl AccountSource for TelegramAdapter {
     }
 }
 
+impl ChatListsSource for TelegramAdapter {
+    /// Reads the updates TDLib has queued since it started. Nothing else reads
+    /// them in an agent command, and they can be read only once.
+    fn chat_lists(&self) -> ChatLists {
+        match self
+            .tdlib_backend
+            .as_ref()
+            .and_then(|backend| backend.take_update_receiver())
+        {
+            Some(updates) => collect_chat_lists(updates.try_iter()),
+            None => {
+                tracing::warn!("agent command: TDLib updates are not available");
+                ChatLists::default()
+            }
+        }
+    }
+}
+
+impl ChatDirectory for TelegramAdapter {
+    fn chat(&self, chat_id: i64) -> Option<FoundChat> {
+        self.tdlib_backend.as_ref()?.found_chat(chat_id)
+    }
+}
+
+/// Keeps the latest `updateChatFolders` and the latest `updateUnreadChatCount`
+/// of every chat list.
+fn collect_chat_lists(updates: impl Iterator<Item = TdLibUpdate>) -> ChatLists {
+    let mut lists = ChatLists::default();
+    for update in updates {
+        match update {
+            TdLibUpdate::ChatFolders {
+                chat_folders,
+                main_chat_list_position,
+            } => lists.folders = map_chat_folders(&chat_folders, main_chat_list_position),
+            TdLibUpdate::UnreadChatCount {
+                chat_list,
+                unread_count,
+            } => {
+                lists.unread_chat_counts.insert(
+                    map_td_chat_list(&chat_list),
+                    u32::try_from(unread_count).unwrap_or(0),
+                );
+            }
+            _ => {}
+        }
+    }
+    lists
+}
+
 /// TDLib reports `connectionStateReady` once it has downloaded everything
 /// that happened while it was offline.
 fn wait_until_connected(
@@ -78,9 +134,10 @@ fn wait_until_connected(
 
 #[cfg(test)]
 mod tests {
-    use std::sync::mpsc;
+    use std::{collections::HashMap, sync::mpsc};
 
     use super::*;
+    use crate::domain::chat_folder::ChatListKind;
 
     const WAIT: Duration = Duration::from_millis(100);
 
@@ -117,11 +174,46 @@ mod tests {
     }
 
     #[test]
+    fn chat_lists_keep_the_latest_folders_and_unread_chat_counts() {
+        use tdlib_rs::{enums::ChatList, types::ChatListFolder};
+
+        let count = |chat_list, unread_count| TdLibUpdate::UnreadChatCount {
+            chat_list,
+            unread_count,
+        };
+        let updates = vec![
+            count(ChatList::Main, 9),
+            TdLibUpdate::WarningMarkChanged,
+            count(ChatList::Archive, 12),
+            count(ChatList::Folder(ChatListFolder { chat_folder_id: 2 }), 3),
+            count(ChatList::Main, 7),
+            TdLibUpdate::ChatFolders {
+                chat_folders: Vec::new(),
+                main_chat_list_position: 1,
+            },
+        ];
+
+        let lists = collect_chat_lists(updates.into_iter());
+
+        assert_eq!(lists.folders.main_list_position, 1);
+        assert_eq!(
+            lists.unread_chat_counts,
+            HashMap::from([
+                (ChatListKind::Main, 7),
+                (ChatListKind::Archive, 12),
+                (ChatListKind::Folder(2), 3),
+            ])
+        );
+    }
+
+    #[test]
     fn a_stub_adapter_is_neither_authorized_nor_synced() {
         let mut adapter = TelegramAdapter::stub();
 
         assert!(!adapter.is_authorized());
         assert_eq!(adapter.wait_until_synced(WAIT), Err(SyncError::Timeout));
         assert_eq!(adapter.account(), Err(AccountUnavailable));
+        assert_eq!(adapter.chat_lists(), ChatLists::default());
+        assert_eq!(adapter.chat(1), None);
     }
 }

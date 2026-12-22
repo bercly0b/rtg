@@ -1,8 +1,8 @@
 use std::{ffi::OsString, path::PathBuf, process::ExitCode};
 
-use clap::{Parser, Subcommand};
+use clap::{Args, Parser, Subcommand};
 
-use crate::usecases::agent::AgentError;
+use crate::usecases::agent::{AgentError, ChatListChoice, DEFAULT_CHATS_LIMIT, MAX_CHATS_LIMIT};
 
 #[derive(Debug, Parser)]
 #[command(name = "rtg", version, about = "RTG — Telegram TUI client")]
@@ -34,6 +34,45 @@ pub enum Command {
 pub enum AgentCommand {
     /// The account RTG is signed in to and the current agent access
     Whoami,
+    /// The chat folders, with the unread chat count of each chat list
+    Folders,
+    /// The chats of a chat list; also finds a chat by title or username
+    Chats {
+        #[command(flatten)]
+        list: ChatListArgs,
+        /// Keep the chats that have something unread
+        #[arg(long)]
+        unread: bool,
+        /// Keep the chats whose title or username matches; `@name` looks up
+        /// exactly that username, also outside the chat lists
+        #[arg(long, value_name = "TEXT")]
+        query: Option<String>,
+        /// The most chats to return
+        #[arg(long, value_name = "N", default_value_t = DEFAULT_CHATS_LIMIT,
+            value_parser = clap::value_parser!(u32).range(1..=i64::from(MAX_CHATS_LIMIT)))]
+        limit: u32,
+    },
+}
+
+/// The chat list a command works on: the main list unless told otherwise.
+#[derive(Debug, Clone, Args)]
+pub struct ChatListArgs {
+    /// Work on the archive
+    #[arg(long, conflicts_with = "folder")]
+    archive: bool,
+    /// Work on a folder, given by its ID or its exact title
+    #[arg(long, value_name = "F")]
+    folder: Option<String>,
+}
+
+impl From<ChatListArgs> for ChatListChoice {
+    fn from(args: ChatListArgs) -> Self {
+        match args.folder {
+            Some(folder) => Self::Folder(folder),
+            None if args.archive => Self::Archive,
+            None => Self::Main,
+        }
+    }
 }
 
 impl Cli {
@@ -91,7 +130,7 @@ mod tests {
 
     use clap::Parser;
 
-    use super::{agent_usage_error, AgentCommand, Cli, Command};
+    use super::{agent_usage_error, AgentCommand, ChatListChoice, Cli, Command};
 
     fn usage_error(args: &[&str]) -> Option<String> {
         let args: Vec<OsString> = args.iter().map(OsString::from).collect();
@@ -109,6 +148,69 @@ mod tests {
                 command: AgentCommand::Whoami
             }
         ));
+    }
+
+    fn chats_args(args: &[&str]) -> (ChatListChoice, bool, Option<String>, u32) {
+        let args = ["rtg", "agent", "chats"].iter().chain(args);
+        match Cli::parse_from(args).command_or_default() {
+            Command::Agent {
+                command:
+                    AgentCommand::Chats {
+                        list,
+                        unread,
+                        query,
+                        limit,
+                    },
+            } => (list.into(), unread, query, limit),
+            other => panic!("expected agent chats, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn parses_agent_folders() {
+        let cli = Cli::parse_from(["rtg", "agent", "folders"]);
+
+        assert!(matches!(
+            cli.command_or_default(),
+            Command::Agent {
+                command: AgentCommand::Folders
+            }
+        ));
+    }
+
+    #[test]
+    fn agent_chats_defaults_to_the_main_list_and_fifty_chats() {
+        assert_eq!(chats_args(&[]), (ChatListChoice::Main, false, None, 50));
+    }
+
+    #[test]
+    fn agent_chats_takes_a_chat_list_and_filters() {
+        assert_eq!(
+            chats_args(&["--archive", "--unread", "--limit", "500"]),
+            (ChatListChoice::Archive, true, None, 500)
+        );
+        assert_eq!(
+            chats_args(&["--folder", "Work", "--query", "rust"]),
+            (
+                ChatListChoice::Folder("Work".to_owned()),
+                false,
+                Some("rust".to_owned()),
+                50
+            )
+        );
+    }
+
+    #[test]
+    fn agent_chats_refuses_two_chat_lists_and_a_limit_above_the_maximum() {
+        for args in [
+            &["rtg", "agent", "chats", "--archive", "--folder", "Work"][..],
+            &["rtg", "agent", "chats", "--limit", "501"],
+            &["rtg", "agent", "chats", "--limit", "0"],
+        ] {
+            let usage = usage_error(args).expect("a usage error");
+
+            assert!(usage.starts_with(r#"{"error":{"code":"usage","#), "{usage}");
+        }
     }
 
     #[test]

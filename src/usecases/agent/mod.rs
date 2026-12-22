@@ -1,8 +1,12 @@
 //! Agent commands (`rtg agent ...`): their logic and the JSON they answer
 //! with. See `docs/features/agent-commands.md`.
 
+mod chat;
+mod chats;
 mod error;
+mod folders;
 mod lock;
+mod ports;
 mod whoami;
 
 use std::time::Duration;
@@ -11,9 +15,15 @@ use serde::Serialize;
 
 use crate::infra::config::AgentAccess;
 
+pub use chats::{chats, ChatsQuery, DEFAULT_CHATS_LIMIT, MAX_CHATS_LIMIT};
 pub use error::AgentError;
+pub use folders::{folders, ChatListChoice};
 pub use lock::{
     acquire_agent_command_lock, acquire_instance_lock_after_agent_commands, AgentLockError,
+};
+pub use ports::{
+    Account, AccountSource, AccountUnavailable, AgentSession, ChatDirectory, ChatLists,
+    ChatListsSource, SyncError,
 };
 pub use whoami::whoami;
 
@@ -24,39 +34,6 @@ pub const AGENT_LOCK_WAIT: Duration = Duration::from_secs(10);
 pub const TUI_LOCK_WAIT: Duration = Duration::from_secs(5);
 
 const SYNC_WAIT: Duration = Duration::from_secs(10);
-
-/// The account RTG is signed in to.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Account {
-    pub id: i64,
-    pub name: String,
-    /// Without the leading `@`.
-    pub username: Option<String>,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct AccountUnavailable;
-
-pub trait AccountSource {
-    fn account(&self) -> Result<Account, AccountUnavailable>;
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum SyncError {
-    /// There is no network.
-    Network,
-    /// Telegram is reachable, but catching up took longer than the wait.
-    Timeout,
-}
-
-/// The Telegram session of one agent command.
-pub trait AgentSession {
-    /// Whether a signed-in session is stored; never starts a sign-in.
-    fn is_authorized(&mut self) -> bool;
-
-    /// Blocks until the session has caught up with the server.
-    fn wait_until_synced(&self, timeout: Duration) -> Result<(), SyncError>;
-}
 
 /// Refuses a reading command when agent access is off.
 pub fn ensure_reading_allowed(access: AgentAccess) -> Result<(), AgentError> {
