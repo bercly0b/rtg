@@ -2,6 +2,10 @@
   <b>English</b> | <a href="README.ru.md">Русский</a>
 </p>
 
+<p align="center">
+  <img src="docs/assets/logo/rtg-logo-circle-512.png" alt="RTG logo" width="128">
+</p>
+
 <h1 align="center">RTG — Telegram TUI client in Rust</h1>
 
 <h3 align="center">
