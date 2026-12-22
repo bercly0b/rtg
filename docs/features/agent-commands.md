@@ -6,8 +6,9 @@ binary, on behalf of the account RTG is already signed in to. They live in the
 (agent, agent command, write command, agent access, agent skill, agent guide,
 unread digest, missed message) are defined in the [glossary](../../GLOSSARY.md).
 
-This is the specification of the first iteration. Nothing here is implemented
-yet.
+This is the specification of the first iteration. Implemented so far:
+`whoami`, `folders`, `chats` and `history`. The other commands are specified
+here and not built yet.
 
 ```
 $ rtg agent unread
@@ -235,6 +236,12 @@ the newest messages.
 ```
 
 `next` reads the older page and is absent when the chat has no older messages.
+After `--after` it reads the page before the oldest message returned, and is
+absent when nothing is newer than `MSG_ID`. It keeps `--limit` and
+`--full-text`.
+
+`--before` and `--after` fail with `message_not_found` when the chat has no
+message with that ID.
 
 ### `search TEXT [--chat CHAT] [--limit N] [--cursor C] [--full-text]`
 
@@ -442,16 +449,17 @@ their own kind where a port exists.
 | chats of a chat list | `ListChatsSource` (takes `ChatListKind`, folders included) |
 | finding chats, both message searches | `GlobalSearchSource` |
 | messages of a chat | `MessagesSource` |
+| whether a message exists, the forum topic of a message | `MessageLocator` |
 | sending | `MessageSender` |
 | marking as read | `ChatReadMarker` (takes a forum topic) |
 | folders and unread chat counts | `ChatFolders`, pushed by TDLib |
 
 | Part | Where |
 |---|---|
-| parsing, the usage error | `src/cli.rs`, next to the existing commands |
+| parsing, the usage error | `src/cli/agent.rs`, under `src/cli.rs` with the existing commands |
 | the one-shot process: agent access, the lock, starting and closing TDLib | `src/app/agent.rs` |
 | command logic, the answer and error types, the lock | `src/usecases/agent/` |
-| what no port of the TUI gives: the account, waiting for TDLib to catch up | ports in `src/usecases/agent/`, implemented in `src/telegram/agent_impl.rs` |
+| what no port of the TUI gives: the account, waiting for TDLib to catch up, the folders with their unread chat counts, a chat by its ID, a sender's username | ports in `src/usecases/agent/ports.rs`, implemented in `src/telegram/agent_impl.rs` |
 | `[agent] access` | `src/infra/config/` |
 
 The answer types are not domain types: they are the JSON an agent reads, so

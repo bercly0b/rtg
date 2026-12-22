@@ -6,7 +6,7 @@ use std::{
 };
 
 use crate::{
-    domain::{events::ConnectivityStatus, global_search_state::FoundChat},
+    domain::{events::ConnectivityStatus, global_search_state::FoundChat, message::MessageSender},
     usecases::agent::{
         Account, AccountSource, AccountUnavailable, AgentSession, ChatDirectory, ChatLists,
         ChatListsSource, SyncError,
@@ -80,6 +80,10 @@ impl ChatListsSource for TelegramAdapter {
 impl ChatDirectory for TelegramAdapter {
     fn chat(&self, chat_id: i64) -> Option<FoundChat> {
         self.tdlib_backend.as_ref()?.found_chat(chat_id)
+    }
+
+    fn sender_username(&self, sender: MessageSender) -> Option<String> {
+        self.tdlib_backend.as_ref()?.sender_username(sender)
     }
 }
 

@@ -1,11 +1,14 @@
 //! Agent commands (`rtg agent ...`): their logic and the JSON they answer
 //! with. See `docs/features/agent-commands.md`.
 
+mod address;
 mod chat;
 mod chats;
 mod error;
 mod folders;
+mod history;
 mod lock;
+mod message;
 mod ports;
 mod whoami;
 
@@ -15,9 +18,11 @@ use serde::Serialize;
 
 use crate::infra::config::AgentAccess;
 
+pub use address::ChatAddress;
 pub use chats::{chats, ChatsQuery, DEFAULT_CHATS_LIMIT, MAX_CHATS_LIMIT};
 pub use error::AgentError;
 pub use folders::{folders, ChatListChoice};
+pub use history::{history, HistoryFrom, HistoryQuery, DEFAULT_HISTORY_LIMIT, MAX_HISTORY_LIMIT};
 pub use lock::{
     acquire_agent_command_lock, acquire_instance_lock_after_agent_commands, AgentLockError,
 };

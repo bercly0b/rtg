@@ -6,6 +6,7 @@ use std::{collections::HashMap, time::Duration};
 use crate::domain::{
     chat_folder::{ChatFolders, ChatListKind},
     global_search_state::FoundChat,
+    message::MessageSender,
 };
 
 /// The account RTG is signed in to.
@@ -57,4 +58,7 @@ pub trait ChatListsSource {
 pub trait ChatDirectory {
     /// What identifies the chat; `None` when Telegram does not know it.
     fn chat(&self, chat_id: i64) -> Option<FoundChat>;
+
+    /// The username of who sent a message, without the leading `@`.
+    fn sender_username(&self, sender: MessageSender) -> Option<String>;
 }

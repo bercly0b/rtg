@@ -83,6 +83,24 @@ pub struct ChatJson {
     last_message: Option<LastMessageJson>,
 }
 
+/// A chat inside the answer about something else: enough to tell which chat.
+#[derive(Debug, Serialize)]
+pub struct ChatRefJson {
+    id: i64,
+    title: String,
+    r#type: ChatTypeJson,
+}
+
+impl From<FoundChat> for ChatRefJson {
+    fn from(chat: FoundChat) -> Self {
+        Self {
+            id: chat.chat_id,
+            title: chat.title,
+            r#type: chat.chat_type.into(),
+        }
+    }
+}
+
 fn is_false(value: &bool) -> bool {
     !value
 }

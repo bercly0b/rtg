@@ -5,6 +5,7 @@ use crate::{
         chat::{ChatSummary, ChatType, OutgoingReadStatus, WarningMark},
         chat_folder::{ChatFolder, ChatFolders, ChatListKind},
         global_search_state::{ChatScope, FoundChat, FoundMessagesPage, SearchedChat},
+        message::MessageSender,
     },
     usecases::{
         agent::{
@@ -88,6 +89,10 @@ impl ChatDirectory for StubTelegram {
             chat_type: ChatType::Private,
             is_forum: false,
         })
+    }
+
+    fn sender_username(&self, _: MessageSender) -> Option<String> {
+        unreachable!("agent chats does not describe messages")
     }
 }
 

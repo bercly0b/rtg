@@ -1,11 +1,15 @@
 use serde::Serialize;
 
+use super::ChatAddress;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum AgentErrorCode {
     Internal,
     Usage,
     NotLoggedIn,
+    ChatNotFound,
+    MessageNotFound,
     FolderNotFound,
     AgentAccessOff,
     TuiRunning,
@@ -22,7 +26,7 @@ impl AgentErrorCode {
             Self::Internal => 1,
             Self::Usage => 2,
             Self::NotLoggedIn => 3,
-            Self::FolderNotFound => 4,
+            Self::ChatNotFound | Self::MessageNotFound | Self::FolderNotFound => 4,
             Self::AgentAccessOff => 5,
             Self::TuiRunning => 6,
             Self::Busy => 7,
@@ -75,6 +79,22 @@ impl AgentError {
             AgentErrorCode::NotLoggedIn,
             "RTG is not signed in to Telegram.",
             "Ask the user to sign in by running `rtg`, then retry.",
+        )
+    }
+
+    pub fn chat_not_found(address: &ChatAddress) -> Self {
+        Self::new(
+            AgentErrorCode::ChatNotFound,
+            &format!("There is no chat {address}."),
+            "Find the chat and its ID with `rtg agent chats --query`.",
+        )
+    }
+
+    pub fn message_not_found(message_id: i64) -> Self {
+        Self::new(
+            AgentErrorCode::MessageNotFound,
+            &format!("There is no message {message_id} in the chat."),
+            "Take a message ID from the `id` field of a message of this chat.",
         )
     }
 
@@ -154,6 +174,16 @@ mod tests {
                 AgentError::not_logged_in(),
                 r#"{"error":{"code":"not_logged_in","message":"RTG is not signed in to Telegram.","hint":"Ask the user to sign in by running `rtg`, then retry."}}"#,
                 3,
+            ),
+            (
+                AgentError::chat_not_found(&ChatAddress::Username("nobody".to_owned())),
+                r#"{"error":{"code":"chat_not_found","message":"There is no chat @nobody.","hint":"Find the chat and its ID with `rtg agent chats --query`."}}"#,
+                4,
+            ),
+            (
+                AgentError::message_not_found(55512340),
+                r#"{"error":{"code":"message_not_found","message":"There is no message 55512340 in the chat.","hint":"Take a message ID from the `id` field of a message of this chat."}}"#,
+                4,
             ),
             (
                 AgentError::folder_not_found("Work"),

@@ -49,6 +49,19 @@ impl TdLibAuthBackend {
         found_chat(&*self.client, chat_id)
     }
 
+    /// The username of a message sender; `None` when there is none or TDLib
+    /// does not know the sender.
+    pub fn sender_username(&self, sender: crate::domain::message::MessageSender) -> Option<String> {
+        use crate::domain::message::MessageSender as Sender;
+
+        match sender {
+            Sender::User(user_id) => resolve_user(&*self.client, self.client.cache(), user_id)?
+                .usernames
+                .and_then(first_active_username),
+            Sender::Chat(chat_id) => self.found_chat(chat_id)?.username,
+        }
+    }
+
     /// Reads the username out of a link to a public chat via
     /// `getInternalLinkType`, which needs no server.
     pub fn public_chat_username(&self, link: &str) -> Option<String> {

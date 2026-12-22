@@ -1,4 +1,5 @@
 mod chats;
+mod history;
 
 use std::cell::Cell;
 

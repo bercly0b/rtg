@@ -7,7 +7,10 @@ use crate::{
     cli::AgentCommand,
     infra::{config::FileConfigAdapter, contracts::ConfigAdapter, storage_layout::StorageLayout},
     usecases::{
-        agent::{self, acquire_agent_command_lock, AgentError, ChatsQuery, AGENT_LOCK_WAIT},
+        agent::{
+            self, acquire_agent_command_lock, AgentError, ChatsQuery, HistoryFrom, HistoryQuery,
+            AGENT_LOCK_WAIT,
+        },
         bootstrap,
     },
 };
@@ -60,6 +63,25 @@ fn execute(config_path: Option<&Path>, command: AgentCommand) -> Result<String, 
                     limit,
                 };
                 agent::answer(telegram, |telegram| agent::chats(telegram, &query))
+            }
+            AgentCommand::History {
+                chat,
+                limit,
+                before,
+                after,
+                full_text,
+            } => {
+                let query = HistoryQuery {
+                    chat,
+                    limit,
+                    from: match (before, after) {
+                        (Some(message_id), _) => HistoryFrom::Before(message_id),
+                        (None, Some(message_id)) => HistoryFrom::After(message_id),
+                        (None, None) => HistoryFrom::Newest,
+                    },
+                    full_text,
+                };
+                agent::answer(telegram, |telegram| agent::history(telegram, &query))
             }
         });
 
