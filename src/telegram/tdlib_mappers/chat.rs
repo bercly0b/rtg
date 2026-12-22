@@ -1,8 +1,10 @@
+use tdlib_rs::enums::ChatActionBar;
 use tdlib_rs::enums::ChatList as TdChatList;
 use tdlib_rs::enums::ChatType as TdChatType;
 use tdlib_rs::types::Chat as TdChat;
+use tdlib_rs::types::VerificationStatus;
 
-use crate::domain::chat::{ChatSummary, ChatType, OutgoingReadStatus};
+use crate::domain::chat::{ChatSummary, ChatType, OutgoingReadStatus, WarningMark};
 
 use super::extract_message_preview;
 
@@ -25,6 +27,7 @@ pub fn map_chat_to_summary(
     is_sender_online: Option<bool>,
     is_bot: bool,
     is_forum: bool,
+    warning_mark: Option<WarningMark>,
 ) -> ChatSummary {
     let chat_type = map_chat_type(&chat.r#type);
     let is_pinned = chat
@@ -66,6 +69,27 @@ pub fn map_chat_to_summary(
         unread_reaction_count: chat.unread_reaction_count.max(0) as u32,
         is_forum,
         unread_topic_count: None,
+        warning_mark,
+    }
+}
+
+/// Picks the warning mark of a chat.
+///
+/// `verification` is the verification status of the chat's user, supergroup
+/// or channel. A stranger is told by the `chatActionBarReportAddBlock` action
+/// bar, which TDLib keeps only on private and secret chats.
+pub fn map_warning_mark(
+    chat: &TdChat,
+    verification: Option<&VerificationStatus>,
+) -> Option<WarningMark> {
+    if verification.is_some_and(|status| status.is_scam) {
+        Some(WarningMark::Scam)
+    } else if verification.is_some_and(|status| status.is_fake) {
+        Some(WarningMark::Fake)
+    } else if matches!(chat.action_bar, Some(ChatActionBar::ReportAddBlock(_))) {
+        Some(WarningMark::Stranger)
+    } else {
+        None
     }
 }
 

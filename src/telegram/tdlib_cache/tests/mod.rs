@@ -90,6 +90,25 @@ pub fn make_test_chat(id: i64, title: &str) -> Chat {
     }
 }
 
+pub fn make_stranger_action_bar() -> tdlib_rs::enums::ChatActionBar {
+    tdlib_rs::enums::ChatActionBar::ReportAddBlock(tdlib_rs::types::ChatActionBarReportAddBlock {
+        can_unarchive: false,
+        account_info: None,
+    })
+}
+
+pub fn make_verification_status(
+    is_scam: bool,
+    is_fake: bool,
+) -> tdlib_rs::types::VerificationStatus {
+    tdlib_rs::types::VerificationStatus {
+        is_verified: false,
+        is_scam,
+        is_fake,
+        bot_verification_icon_custom_emoji_id: 0,
+    }
+}
+
 pub fn make_test_supergroup(id: i64, is_forum: bool) -> Supergroup {
     Supergroup {
         id,
@@ -293,6 +312,37 @@ fn update_chat_read_outbox_modifies_read_id() {
 
     let cached = cache.get_chat(1).expect("chat should be cached");
     assert_eq!(cached.last_read_outbox_message_id, 200);
+}
+
+#[test]
+fn update_chat_action_bar_sets_and_clears_the_bar() {
+    let cache = TdLibCache::new();
+    cache.upsert_chat(make_test_chat(1, "Ivan"));
+
+    cache.update_chat_action_bar(1, Some(make_stranger_action_bar()));
+    assert!(cache.get_chat(1).unwrap().action_bar.is_some());
+
+    cache.update_chat_action_bar(1, None);
+    assert!(cache.get_chat(1).unwrap().action_bar.is_none());
+}
+
+#[test]
+fn update_chat_action_bar_noop_for_unknown_chat() {
+    let cache = TdLibCache::new();
+
+    cache.update_chat_action_bar(999, Some(make_stranger_action_bar()));
+
+    assert!(cache.get_chat(999).is_none());
+}
+
+#[test]
+fn upsert_user_returns_the_replaced_user() {
+    let cache = TdLibCache::new();
+
+    assert!(cache.upsert_user(make_test_user(1, "Old")).is_none());
+    let replaced = cache.upsert_user(make_test_user(1, "New"));
+
+    assert_eq!(replaced.unwrap().first_name, "Old");
 }
 
 #[test]

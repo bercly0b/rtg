@@ -303,6 +303,7 @@ fn group_chat(chat_id: i64, title: &str) -> ChatSummary {
         unread_reaction_count: 0,
         is_forum: false,
         unread_topic_count: None,
+        warning_mark: None,
     }
 }
 
@@ -360,6 +361,20 @@ fn user_status_changed_refreshes_chat_list() {
 
     o.handle_event(AppEvent::ChatUpdateReceived {
         updates: vec![ChatUpdate::UserStatusChanged { user_id: 1 }],
+    })
+    .unwrap();
+
+    assert_eq!(o.dispatcher.chat_list_dispatch_count(), before + 1);
+}
+
+#[test]
+fn warning_mark_changed_refreshes_chat_list() {
+    let mut o = orchestrator_with_chats(vec![chat(1, "Alice")]);
+
+    let before = o.dispatcher.chat_list_dispatch_count();
+
+    o.handle_event(AppEvent::ChatUpdateReceived {
+        updates: vec![ChatUpdate::WarningMarkChanged],
     })
     .unwrap();
 

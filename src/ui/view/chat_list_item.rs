@@ -28,6 +28,9 @@ pub(super) fn chat_list_item_line(chat: &ChatSummary, width: usize) -> Line<'sta
 
     let prefix_segments = build_preview_prefix_segments(chat);
 
+    let warning_mark = build_warning_mark(chat);
+    let warning_mark_width = warning_mark.map(|(text, _)| text.width()).unwrap_or(0);
+
     let outgoing_suffix = build_outgoing_status_suffix(chat);
     let outgoing_suffix_width = outgoing_suffix
         .as_ref()
@@ -67,7 +70,8 @@ pub(super) fn chat_list_item_line(chat: &ChatSummary, width: usize) -> Line<'sta
     };
 
     let fixed_prefix_width = 5 + 3; // timestamp (5) + " | " (3)
-    let suffix_width = outgoing_suffix_width
+    let suffix_width = warning_mark_width
+        + outgoing_suffix_width
         + reaction_badge.width()
         + unread_badge.width()
         + online_indicator.width();
@@ -105,6 +109,10 @@ pub(super) fn chat_list_item_line(chat: &ChatSummary, width: usize) -> Line<'sta
 
     if padding > 0 {
         spans.push(Span::raw(" ".repeat(padding)));
+    }
+
+    if let Some((text, style)) = warning_mark {
+        spans.push(Span::styled(text, style));
     }
 
     if let Some((text, style)) = outgoing_suffix {
@@ -152,6 +160,16 @@ fn build_preview_prefix_segments(chat: &ChatSummary) -> Vec<PrefixSegment> {
     }
 
     segments
+}
+
+fn build_warning_mark(chat: &ChatSummary) -> Option<(&'static str, Style)> {
+    use crate::domain::chat::WarningMark;
+
+    chat.warning_mark.map(|mark| match mark {
+        WarningMark::Scam => (" scam", styles::scam_mark_style()),
+        WarningMark::Fake => (" fake", styles::scam_mark_style()),
+        WarningMark::Stranger => (" ?", styles::stranger_mark_style()),
+    })
 }
 
 fn build_outgoing_status_suffix(chat: &ChatSummary) -> Option<(String, Style)> {

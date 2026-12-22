@@ -168,6 +168,7 @@ fn map_update(update: TdLibUpdate, mapper: &dyn MessageMapper) -> Option<ChatUpd
             })
         }
         TdLibUpdate::UserStatus { user_id } => Some(ChatUpdate::UserStatusChanged { user_id }),
+        TdLibUpdate::WarningMarkChanged => Some(ChatUpdate::WarningMarkChanged),
         TdLibUpdate::ChatAction {
             chat_id,
             sender_user_id,

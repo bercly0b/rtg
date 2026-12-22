@@ -95,6 +95,9 @@ pub(super) fn handle_chat_updates<D: TaskDispatcher>(
                 }
                 should_refresh_chat_list = true;
             }
+            ChatUpdate::WarningMarkChanged => {
+                should_refresh_chat_list = true;
+            }
             ChatUpdate::ChatActionChanged {
                 chat_id,
                 sender_user_id,

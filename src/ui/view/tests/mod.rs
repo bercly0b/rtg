@@ -50,6 +50,7 @@ pub(super) fn chat_with_pinned(
         unread_reaction_count: 0,
         is_forum: false,
         unread_topic_count: None,
+        warning_mark: None,
     }
 }
 
@@ -76,6 +77,7 @@ pub(super) fn group_chat(
         unread_reaction_count: 0,
         is_forum: false,
         unread_topic_count: None,
+        warning_mark: None,
     }
 }
 
@@ -103,6 +105,7 @@ pub(super) fn group_chat_outgoing(
         unread_reaction_count: 0,
         is_forum: false,
         unread_topic_count: None,
+        warning_mark: None,
     }
 }
 
@@ -129,6 +132,7 @@ pub(super) fn private_chat_online(
         unread_reaction_count: 0,
         is_forum: false,
         unread_topic_count: None,
+        warning_mark: None,
     }
 }
 
@@ -155,6 +159,7 @@ pub(super) fn private_chat_outgoing(
         unread_reaction_count: 0,
         is_forum: false,
         unread_topic_count: None,
+        warning_mark: None,
     }
 }
 
@@ -181,5 +186,6 @@ pub(super) fn channel_chat_outgoing(
         unread_reaction_count: 0,
         is_forum: false,
         unread_topic_count: None,
+        warning_mark: None,
     }
 }

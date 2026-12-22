@@ -84,10 +84,10 @@ impl TdLibCache {
         inner.chats.insert(chat.id, chat);
     }
 
-    /// Inserts or replaces a user in the cache.
-    pub fn upsert_user(&self, user: User) {
+    /// Inserts or replaces a user in the cache. Returns the replaced user.
+    pub fn upsert_user(&self, user: User) -> Option<User> {
         let mut inner = self.inner.write().expect("cache write lock poisoned");
-        inner.users.insert(user.id, user);
+        inner.users.insert(user.id, user)
     }
 
     /// Inserts or replaces a supergroup in the cache.
@@ -185,6 +185,18 @@ impl TdLibCache {
         let mut inner = self.inner.write().expect("cache write lock poisoned");
         if let Some(chat) = inner.chats.get_mut(&chat_id) {
             chat.unread_reaction_count = unread_reaction_count;
+        }
+    }
+
+    /// Updates the action bar of a cached chat.
+    pub fn update_chat_action_bar(
+        &self,
+        chat_id: i64,
+        action_bar: Option<tdlib_rs::enums::ChatActionBar>,
+    ) {
+        let mut inner = self.inner.write().expect("cache write lock poisoned");
+        if let Some(chat) = inner.chats.get_mut(&chat_id) {
+            chat.action_bar = action_bar;
         }
     }
 

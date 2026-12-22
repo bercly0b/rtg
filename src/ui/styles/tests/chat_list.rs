@@ -68,3 +68,13 @@ fn separator_style_is_dark_gray() {
     let style = separator_style();
     assert_eq!(style.fg, Some(Color::DarkGray));
 }
+
+#[test]
+fn scam_mark_style_is_red() {
+    assert_eq!(scam_mark_style().fg, Some(Color::Red));
+}
+
+#[test]
+fn stranger_mark_style_is_yellow() {
+    assert_eq!(stranger_mark_style().fg, Some(Color::Yellow));
+}

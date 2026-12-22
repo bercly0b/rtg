@@ -1,6 +1,7 @@
 use unicode_width::UnicodeWidthStr;
 
-use crate::domain::chat::{ChatSummary, ChatType, OutgoingReadStatus};
+use crate::domain::chat::{ChatSummary, ChatType, OutgoingReadStatus, WarningMark};
+use crate::ui::styles;
 
 use super::{
     super::chat_list_item, channel_chat_outgoing, chat, group_chat, group_chat_outgoing,
@@ -220,6 +221,7 @@ fn channel_does_not_render_sender_prefix() {
         unread_reaction_count: 0,
         is_forum: false,
         unread_topic_count: None,
+        warning_mark: None,
     };
 
     let line = chat_list_item::chat_list_item_line(&c, TEST_WIDTH);
@@ -405,6 +407,7 @@ fn chat_with_unread_and_online_shows_both() {
         unread_reaction_count: 0,
         is_forum: false,
         unread_topic_count: None,
+        warning_mark: None,
     };
 
     let line = chat_list_item::chat_list_item_line(&c, 70);
@@ -453,6 +456,7 @@ fn bot_chat_online_does_not_show_online_indicator() {
         unread_reaction_count: 0,
         is_forum: false,
         unread_topic_count: None,
+        warning_mark: None,
     };
 
     let line = chat_list_item::chat_list_item_line(&c, 70);
@@ -485,6 +489,7 @@ fn chat_with_unread_reactions_shows_heart_badge() {
         unread_reaction_count: 2,
         is_forum: false,
         unread_topic_count: None,
+        warning_mark: None,
     };
 
     let line = chat_list_item::chat_list_item_line(&c, 70);
@@ -527,6 +532,7 @@ fn chat_with_reactions_and_unread_shows_both_badges() {
         unread_reaction_count: 1,
         is_forum: false,
         unread_topic_count: None,
+        warning_mark: None,
     };
 
     let line = chat_list_item::chat_list_item_line(&c, 80);
@@ -537,4 +543,79 @@ fn chat_with_reactions_and_unread_shows_both_badges() {
         "expected heart badge in: {text}"
     );
     assert!(text.contains("[3]"), "expected unread badge in: {text}");
+}
+
+// -- warning mark tests --
+
+fn marked_chat(title: &str, mark: WarningMark) -> ChatSummary {
+    let mut c = chat(1, title, 0, Some("Hello"));
+    c.warning_mark = Some(mark);
+    c
+}
+
+fn span_style(line: &ratatui::text::Line<'_>, content: &str) -> ratatui::style::Style {
+    line.spans
+        .iter()
+        .find(|span| span.content == content)
+        .unwrap_or_else(|| panic!("no span '{content}' in '{}'", line_to_string(line)))
+        .style
+}
+
+#[test]
+fn scam_and_fake_chats_show_a_red_word() {
+    for (mark, word) in [(WarningMark::Scam, " scam"), (WarningMark::Fake, " fake")] {
+        let line = chat_list_item::chat_list_item_line(&marked_chat("Bonus", mark), TEST_WIDTH);
+
+        assert!(line_to_string(&line).ends_with(word));
+        assert_eq!(span_style(&line, word), styles::scam_mark_style());
+    }
+}
+
+#[test]
+fn chat_with_stranger_shows_a_yellow_question_mark() {
+    let line = chat_list_item::chat_list_item_line(
+        &marked_chat("Ivan", WarningMark::Stranger),
+        TEST_WIDTH,
+    );
+
+    assert!(line_to_string(&line).ends_with(" ?"));
+    assert_eq!(span_style(&line, " ?"), styles::stranger_mark_style());
+}
+
+#[test]
+fn chat_without_warning_mark_shows_none() {
+    let line = chat_list_item::chat_list_item_line(&chat(1, "Alice", 0, Some("Hi")), TEST_WIDTH);
+    let text = line_to_string(&line);
+
+    assert!(!text.contains("scam") && !text.contains("fake") && !text.contains('?'));
+}
+
+#[test]
+fn warning_mark_comes_first_among_trailing_icons() {
+    let mut c = private_chat_outgoing(1, "Ivan", Some("See you tomorrow"), true);
+    c.unread_count = 3;
+    c.unread_reaction_count = 1;
+    c.is_online = Some(true);
+    c.warning_mark = Some(WarningMark::Scam);
+
+    let line = chat_list_item::chat_list_item_line(&c, TEST_WIDTH);
+    let text = line_to_string(&line);
+
+    assert!(
+        text.ends_with(" scam \u{2713}\u{2713} \u{2022} [\u{2661}] [3]"),
+        "the mark must lead the trailing icons; got '{text}'"
+    );
+    assert_eq!(UnicodeWidthStr::width(text.as_str()), TEST_WIDTH);
+}
+
+#[test]
+fn long_title_does_not_push_out_the_warning_mark() {
+    let mut c = marked_chat(&"Very long chat title ".repeat(10), WarningMark::Stranger);
+    c.unread_count = 1;
+
+    let line = chat_list_item::chat_list_item_line(&c, TEST_WIDTH);
+    let text = line_to_string(&line);
+
+    assert!(text.ends_with(" ? [1]"), "got '{text}'");
+    assert_eq!(UnicodeWidthStr::width(text.as_str()), TEST_WIDTH);
 }

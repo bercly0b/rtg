@@ -29,6 +29,16 @@ pub fn reaction_badge_style() -> Style {
     Style::default().fg(Color::LightRed)
 }
 
+/// Style for the scam and fake warning marks (red).
+pub fn scam_mark_style() -> Style {
+    Style::default().fg(Color::Red)
+}
+
+/// Style for the warning mark of a chat with a stranger (yellow).
+pub fn stranger_mark_style() -> Style {
+    Style::default().fg(Color::Yellow)
+}
+
 /// Style for section headers like "-- Pinned --".
 pub fn section_header_style() -> Style {
     Style::default().fg(Color::DarkGray)

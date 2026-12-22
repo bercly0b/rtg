@@ -15,6 +15,7 @@ mod sending;
 mod shutdown;
 mod types;
 mod update_loop;
+mod warning_marks;
 
 pub use types::{AuthStateUpdate, TdLibConfig, TdLibError};
 

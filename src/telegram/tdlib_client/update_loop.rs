@@ -3,6 +3,7 @@ use std::sync::mpsc;
 use tdlib_rs::enums::{AuthorizationState, ConnectionState, Update};
 
 use super::types::{AuthStateUpdate, UPDATE_POLL_INTERVAL};
+use super::warning_marks;
 use super::TdLibClient;
 use crate::domain::events::ConnectivityStatus;
 use crate::telegram::tdlib_cache::TdLibCache;
@@ -88,8 +89,9 @@ impl TdLibClient {
                                 },
                             );
                         }
-                        Update::User(u) => {
-                            cache.upsert_user(u.user);
+                        Update::User(u) => warning_marks::apply_user(&update_tx, &cache, u.user),
+                        Update::ChatActionBar(u) => {
+                            warning_marks::apply_chat_action_bar(&update_tx, &cache, u)
                         }
                         Update::Supergroup(u) => {
                             let supergroup_id = u.supergroup.id;

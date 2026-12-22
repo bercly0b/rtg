@@ -402,5 +402,4 @@ client does not have.
 
 Each of these is a separate task:
 
-- marking strangers and scam accounts in the chat list;
 - scrolling in the chat info popup.
