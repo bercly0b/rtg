@@ -55,6 +55,13 @@ impl TdLibAuthBackend {
         limit: usize,
     ) -> Result<Vec<ChatSummary>, GlobalSearchError> {
         let td_limit = i32::try_from(limit).unwrap_or(i32::MAX);
+        // `searchChats` knows only the chats TDLib has loaded in this run,
+        // and a fresh process has loaded none.
+        for list in [ChatList::Main, ChatList::Archive] {
+            if let Err(error) = self.client.get_chats(list, td_limit) {
+                tracing::debug!(error = %error, "a chat list did not load before the chat search");
+            }
+        }
         let chat_ids = self
             .client
             .search_chats(query, td_limit)

@@ -25,8 +25,9 @@ use crate::{
 const VASYA: i64 = 987654321;
 const IVAN: i64 = 123456789;
 const FORUM: i64 = -1001234567890;
-/// TDLib gives at most this many messages newer than a message per call.
-const NEWER_MESSAGES_PER_CALL: usize = 99;
+/// TDLib looks at no more than this many messages per call for the messages
+/// newer than a message, and that message is one of them.
+const NEWER_MESSAGES_WINDOW: usize = 99;
 
 struct StubTelegram {
     chats: Vec<FoundChat>,
@@ -86,7 +87,7 @@ impl MessagesSource for StubTelegram {
                 .messages
                 .iter()
                 .filter(|message| message.id > message_id)
-                .take(limit.min(NEWER_MESSAGES_PER_CALL))
+                .take(limit.min(NEWER_MESSAGES_WINDOW) - 1)
                 .cloned()
                 .collect(),
             HistoryPart::Around(_) => unreachable!("agent history reads no page around a message"),
@@ -478,8 +479,8 @@ fn after_fills_a_page_larger_than_one_call_gives() {
     assert_eq!(
         *telegram.list_calls.borrow(),
         vec![
-            (150, HistoryPart::NewerThan(1)),
-            (51, HistoryPart::NewerThan(100))
+            (151, HistoryPart::NewerThan(1)),
+            (53, HistoryPart::NewerThan(99))
         ]
     );
 }

@@ -113,9 +113,10 @@ fn older_page(
     Ok((messages, has_older))
 }
 
-/// The messages right after a message, oldest first. The source gives fewer
-/// newer messages per call than a page may hold, so it is asked until the
-/// page is full or the chat ends.
+/// The messages right after a message, oldest first, at least `limit` of them
+/// unless the chat ends. The source gives fewer newer messages per call than
+/// a page may hold, and one fewer than asked for, so it is asked for one more
+/// than is missing until the page is full or the chat ends.
 fn newer_page(
     source: &impl MessagesSource,
     chat_id: i64,
@@ -125,7 +126,7 @@ fn newer_page(
     let mut page = Vec::new();
     while page.len() < limit {
         let part = HistoryPart::NewerThan(after);
-        let chunk = list(source, chat_id, limit - page.len(), part)?;
+        let chunk = list(source, chat_id, limit - page.len() + 1, part)?;
         let Some(newest) = chunk.last() else { break };
         after = newest.id;
         page.extend(chunk);
