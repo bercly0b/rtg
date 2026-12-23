@@ -13,7 +13,7 @@ $ rtg agent unread
 ## Setup
 
 1. Sign in to Telegram by running `rtg`, if you have not yet, and close it.
-2. Run `rtg agent setup`. It writes the RTG skill where agents look for
+2. Run `rtg agent setup`. It writes the agent skill where agents look for
    skills.
 3. Ask your agent something like "what is unread in my Telegram?".
 
@@ -40,6 +40,8 @@ access = "read"
 
 An agent that is refused asks you to change the setting.
 
+## Commands
+
 | Command | What it does |
 | --- | --- |
 | `rtg agent whoami` | The account and the current agent access |
@@ -50,7 +52,7 @@ An agent that is refused asks you to change the setting.
 | `rtg agent search` | Messages that match a text, in every chat or in one |
 | `rtg agent send` | Sends a plain text message, also as a reply; needs `"all"` |
 | `rtg agent mark-read` | Marks a chat as read; needs `"all"` |
-| `rtg agent setup` | Writes the skill |
+| `rtg agent setup` | Writes the agent skill |
 | `rtg agent guide` | Prints the guide for the agent |
 
 Every send and every marking as read leaves a line in the RTG log with the

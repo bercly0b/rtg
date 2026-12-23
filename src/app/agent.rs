@@ -40,8 +40,8 @@ pub(super) fn run(config_path: Option<&Path>, command: AgentCommand) -> ExitCode
 }
 
 fn execute(config_path: Option<&Path>, command: AgentCommand) -> Result<String, AgentError> {
-    // The two commands that only describe the others need neither the
-    // config nor Telegram.
+    // The two commands that work without Telegram work whatever the config
+    // says, even a broken one.
     let command = match command {
         AgentCommand::Guide => return Ok(agent::GUIDE.trim_end().to_owned()),
         AgentCommand::Setup => {

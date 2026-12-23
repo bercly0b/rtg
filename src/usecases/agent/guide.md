@@ -16,7 +16,7 @@ object with the error `code`, and the exit code is not 0.
 - **Agent access belongs to the user.** The `[agent] access` setting of the
   RTG config says what you may do: `"off"`, `"read"` (the default) or `"all"`.
   `rtg agent whoami` shows it. When a command is refused, ask the user to
-  change the setting; the config is theirs to edit.
+  change the setting. Never edit the RTG config yourself.
 - **Address a chat by its ID or `@username`.** A title is accepted nowhere.
   Given a title or a person's name, find the chat with
   `rtg agent chats --query` and use its `id`. When several chats fit, ask the
@@ -24,7 +24,8 @@ object with the error `code`, and the exit code is not 0.
 - **A `pending` send is sent.** `"status":"pending"` means Telegram has not
   confirmed the message yet; RTG keeps it and delivers it on its next start.
   Tell the user it is on its way. Sending it again would deliver it twice.
-- **Report missed messages.** `send` marks the chat as read. Its answer lists
+- **Report missed messages.** `send` marks the chat as read (in a forum, the
+  topic the message went to). Its answer lists
   under `missed` the messages that were unread at that moment: show them to
   the user, because nothing else will.
 - **Reach a forum topic by replying.** In a forum (`"is_forum":true`) a
@@ -90,8 +91,8 @@ most.
 
 - `--unread` keeps the chats that have something unread.
 - `--query TEXT` finds chats by title, contact name or username among every
-  chat and contact of the account; with `--archive` or `--folder`, only in
-  that list.
+  chat and contact of the account; with `--archive` or `--folder`, by title
+  or username in that list.
 - `--query @name` looks up exactly that username on Telegram and finds a chat
   the account has never opened.
 
@@ -100,7 +101,8 @@ most.
 ```
 
 `"more":true` means more chats fit than `--limit`: ask again with a larger
-limit or a narrower query.
+limit. With `--unread` or `--query` only the first 500 chats are looked
+through, so past the maximum a narrower query is the way.
 
 ### `rtg agent unread [--archive | --folder F] [--chats N] [--per-chat N]`
 
@@ -110,7 +112,7 @@ unread messages, oldest first. Start here when the user asks what is new.
 most.
 
 ```json
-{"chats":[{"chat":{"id":-1009876543210,"title":"News","type":"channel","unread_count":42},"messages":[{"id":98765432,"date":"2026-12-22T09:14:03Z","sender":{"id":-1009876543210,"name":"News"},"text":"..."}],"more_unread":32,"next":"rtg agent history -1009876543210 --before 98765423"}],"more_chats":5}
+{"chats":[{"chat":{"id":-1009876543210,"title":"News","type":"channel","unread_count":42},"messages":[{"id":98765432,"date":"2026-12-22T09:14:03Z","sender":{"id":-1009876543210,"name":"News"},"text":"..."}],"more_unread":32,"next":"rtg agent history -1009876543210 --before 98765432"}],"more_chats":5}
 ```
 
 - `more_unread` is the number of unread messages of the chat that were left
@@ -165,10 +167,12 @@ EOF
 ```
 
 - `status` is `sent` or `pending`; a `pending` message has no `id` yet.
+- `marked_read` is absent when the message went out and the marking failed.
 - `missed.count` is the number of messages that were unread; `messages` holds
   the newest of them. The field is absent when nothing was unread, and always
   for a forum.
-- When Telegram refuses the message, the command fails and nothing is sent.
+- When Telegram refuses the message, the command fails, nothing is sent and
+  nothing is marked as read.
 
 ### `rtg agent mark-read CHAT`
 
@@ -190,7 +194,7 @@ Tell the cases apart by `code`; `hint` says what to do next.
 | `code` | Exit code | What to do |
 |---|---|---|
 | `tui_running` | 6 | Ask the user to close RTG, then retry. |
-| `agent_access_off` | 5 | Ask the user to set `access = "read"` in the `[agent]` section of the RTG config. |
+| `agent_access_off` | 5 | Ask the user to set `access = "read"` in the `[agent]` section of the RTG config, or `"all"` for a write command. |
 | `write_not_allowed` | 5 | Ask the user to set `access = "all"` in the `[agent]` section of the RTG config. |
 | `not_logged_in` | 3 | Ask the user to sign in by running `rtg`. |
 | `chat_not_found` | 4 | Find the chat with `rtg agent chats --query`. |
@@ -201,10 +205,21 @@ Tell the cases apart by `code`; `hint` says what to do next.
 | `busy` | 7 | Another agent command is running: wait and retry. |
 | `network`, `sync_timeout` | 8 | Telegram could not be reached in time: retry once, then tell the user. |
 | `rate_limited` | 9 | Telegram's flood limit: wait `retry_after_seconds` before the next write, and tell the user. |
-| `internal` | 1 | Pass `message` to the user; retrying a failed `send` is safe, because it was not sent. |
+| `internal` | 1 | Pass `message` to the user. After a failed `send`, look at `rtg agent history CHAT --limit 3` before sending again. |
 
-## Other commands
+## Local commands
 
-`rtg agent guide` prints this guide. `rtg agent setup` writes the RTG skill
-into `~/.claude/skills/rtg/` and `~/.agents/skills/rtg/`; the user runs it
-once.
+They work at every agent access and while the TUI is open.
+
+### `rtg agent guide`
+
+Prints this guide, as Markdown.
+
+### `rtg agent setup`
+
+Writes the agent skill that points agents at this guide. The user runs it
+once; run it yourself only when asked.
+
+```json
+{"skills":["/home/ivan/.claude/skills/rtg/SKILL.md","/home/ivan/.agents/skills/rtg/SKILL.md"]}
+```

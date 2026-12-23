@@ -336,16 +336,16 @@ fn agent_search_takes_a_text_that_looks_like_one_of_its_flags_after_two_dashes()
 }
 
 #[test]
-fn the_agent_guide_describes_every_agent_command() {
+fn the_agent_guide_has_a_section_for_every_agent_command() {
     use clap::Subcommand;
 
     let group = AgentCommand::augment_subcommands(clap::Command::new("agent"));
 
     for command in group.get_subcommands() {
-        let heading = format!("`rtg agent {}", command.get_name());
+        let heading = format!("### `rtg agent {}", command.get_name());
         assert!(
             crate::usecases::agent::GUIDE.contains(&heading),
-            "the agent guide does not describe {heading}`"
+            "the agent guide has no section {heading}`"
         );
     }
 }
