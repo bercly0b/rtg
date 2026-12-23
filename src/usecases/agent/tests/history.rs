@@ -170,6 +170,10 @@ impl ChatDirectory for StubTelegram {
             .cloned()
     }
 
+    fn chat_summary(&self, _: i64) -> Option<ChatSummary> {
+        unreachable!("agent history does not summarize a chat")
+    }
+
     fn sender_username(&self, sender: MessageSender) -> Option<String> {
         let (MessageSender::User(id) | MessageSender::Chat(id)) = sender;
         self.usernames.get(&id).map(|name| (*name).to_owned())

@@ -177,12 +177,10 @@ impl TdLibClient {
                             );
                         }
                         Update::MessageSendSucceeded(u) => {
-                            forward_update(
-                                &update_tx,
-                                TdLibUpdate::MessageSendSucceeded {
-                                    chat_id: u.message.chat_id,
-                                },
-                            );
+                            forward_update(&update_tx, TdLibUpdate::send_succeeded(&u));
+                        }
+                        Update::MessageSendFailed(u) => {
+                            forward_update(&update_tx, TdLibUpdate::send_failed(u));
                         }
 
                         // Chat list updates — also write through to cache

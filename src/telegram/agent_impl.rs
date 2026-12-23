@@ -12,7 +12,9 @@ use crate::{
     },
     usecases::agent::{
         Account, AccountSource, AccountUnavailable, AgentSession, AuthorizationUnknown,
-        ChatDirectory, ChatLists, ChatListsSource, ChatSearchUnavailable, SyncError,
+        ChatDirectory, ChatLists, ChatListsSource, ChatSearchUnavailable, Delivery, DeliveryError,
+        MessageDelivery, MessageHits, MessageSearch, MessageSearchUnavailable, OutgoingText,
+        SyncError,
     },
 };
 
@@ -97,8 +99,48 @@ impl ChatDirectory for TelegramAdapter {
         self.tdlib_backend.as_ref()?.found_chat(chat_id)
     }
 
+    fn chat_summary(&self, chat_id: i64) -> Option<ChatSummary> {
+        self.tdlib_backend.as_ref()?.chat_summary(chat_id)
+    }
+
     fn sender_username(&self, sender: MessageSender) -> Option<String> {
         self.tdlib_backend.as_ref()?.sender_username(sender)
+    }
+}
+
+impl MessageSearch for TelegramAdapter {
+    fn find_messages(
+        &self,
+        chat_id: Option<i64>,
+        text: &str,
+        cursor: &str,
+        limit: usize,
+    ) -> Result<MessageHits, MessageSearchUnavailable> {
+        self.tdlib_backend
+            .as_ref()
+            .ok_or(MessageSearchUnavailable)?
+            .find_message_hits(chat_id, text, cursor, limit)
+    }
+}
+
+impl MessageDelivery for TelegramAdapter {
+    /// Takes the updates TDLib has queued since it started: nothing else
+    /// reads them in a write command, and they can be taken only once.
+    fn deliver(
+        &self,
+        message: OutgoingText<'_>,
+        wait: Duration,
+    ) -> Result<Delivery, DeliveryError> {
+        let backend = self
+            .tdlib_backend
+            .as_ref()
+            .ok_or(DeliveryError::Unavailable)?;
+        let updates = backend.take_update_receiver().ok_or_else(|| {
+            tracing::warn!("agent command: TDLib updates are not available");
+            DeliveryError::Unavailable
+        })?;
+
+        backend.deliver_text(message, &updates, wait)
     }
 }
 
@@ -235,5 +277,14 @@ mod tests {
         assert_eq!(adapter.chat_lists(), ChatLists::default());
         assert_eq!(adapter.chat(1), None);
         assert_eq!(adapter.find_chats("vasya", 10), Err(ChatSearchUnavailable));
+        assert_eq!(adapter.chat_summary(1), None);
+        assert!(adapter.find_messages(None, "contract", "", 20).is_err());
+        let text = OutgoingText {
+            chat_id: 1,
+            topic_id: None,
+            text: "hi",
+            reply_to_message_id: None,
+        };
+        assert_eq!(adapter.deliver(text, WAIT), Err(DeliveryError::Unavailable));
     }
 }

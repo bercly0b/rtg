@@ -8,6 +8,7 @@
 //! - WaitPassword → check_authentication_password
 //! - Ready → authorization complete
 
+mod agent;
 mod chat_details;
 mod chat_list;
 mod error_mapping;

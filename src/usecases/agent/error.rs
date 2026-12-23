@@ -1,5 +1,7 @@
 use serde::Serialize;
 
+use crate::usecases::send_message::MAX_MESSAGE_LENGTH;
+
 use super::ChatAddress;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -12,6 +14,9 @@ pub enum AgentErrorCode {
     MessageNotFound,
     FolderNotFound,
     AgentAccessOff,
+    WriteNotAllowed,
+    MessageTooLong,
+    RateLimited,
     TuiRunning,
     Busy,
     Network,
@@ -24,13 +29,14 @@ impl AgentErrorCode {
     pub fn exit_code(self) -> u8 {
         match self {
             Self::Internal => 1,
-            Self::Usage => 2,
+            Self::Usage | Self::MessageTooLong => 2,
             Self::NotLoggedIn => 3,
             Self::ChatNotFound | Self::MessageNotFound | Self::FolderNotFound => 4,
-            Self::AgentAccessOff => 5,
+            Self::AgentAccessOff | Self::WriteNotAllowed => 5,
             Self::TuiRunning => 6,
             Self::Busy => 7,
             Self::Network | Self::SyncTimeout => 8,
+            Self::RateLimited => 9,
         }
     }
 }
@@ -42,6 +48,9 @@ pub struct AgentError {
     pub message: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub hint: Option<String>,
+    /// How long Telegram's flood limit lasts.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub retry_after_seconds: Option<u64>,
 }
 
 #[derive(Serialize)]
@@ -55,6 +64,7 @@ impl AgentError {
             code,
             message: message.to_owned(),
             hint: Some(hint.to_owned()),
+            retry_after_seconds: None,
         }
     }
 
@@ -63,6 +73,7 @@ impl AgentError {
             code: AgentErrorCode::Internal,
             message: message.to_string(),
             hint: None,
+            retry_after_seconds: None,
         }
     }
 
@@ -112,6 +123,35 @@ impl AgentError {
             "Agent commands are turned off in the RTG config.",
             "Ask the user to set `access = \"read\"` in the `[agent]` section of the RTG config; do not edit the config yourself.",
         )
+    }
+
+    pub fn write_not_allowed() -> Self {
+        Self::new(
+            AgentErrorCode::WriteNotAllowed,
+            "Agent commands may only read: write commands are not allowed in the RTG config.",
+            "Ask the user to set `access = \"all\"` in the `[agent]` section of the RTG config; do not edit the config yourself.",
+        )
+    }
+
+    pub fn message_too_long(characters: usize) -> Self {
+        Self::new(
+            AgentErrorCode::MessageTooLong,
+            &format!(
+                "The text is {characters} characters long; Telegram takes at most {MAX_MESSAGE_LENGTH} in one message."
+            ),
+            "Shorten the text or send it as several messages.",
+        )
+    }
+
+    pub fn rate_limited(retry_after_seconds: u64) -> Self {
+        Self {
+            retry_after_seconds: Some(retry_after_seconds),
+            ..Self::new(
+                AgentErrorCode::RateLimited,
+                "Telegram's flood limit refused the request.",
+                "Wait `retry_after_seconds` seconds, then retry.",
+            )
+        }
     }
 
     pub fn tui_running() -> Self {
@@ -194,6 +234,21 @@ mod tests {
                 AgentError::agent_access_off(),
                 r#"{"error":{"code":"agent_access_off","message":"Agent commands are turned off in the RTG config.","hint":"Ask the user to set `access = \"read\"` in the `[agent]` section of the RTG config; do not edit the config yourself."}}"#,
                 5,
+            ),
+            (
+                AgentError::write_not_allowed(),
+                r#"{"error":{"code":"write_not_allowed","message":"Agent commands may only read: write commands are not allowed in the RTG config.","hint":"Ask the user to set `access = \"all\"` in the `[agent]` section of the RTG config; do not edit the config yourself."}}"#,
+                5,
+            ),
+            (
+                AgentError::message_too_long(5000),
+                r#"{"error":{"code":"message_too_long","message":"The text is 5000 characters long; Telegram takes at most 4096 in one message.","hint":"Shorten the text or send it as several messages."}}"#,
+                2,
+            ),
+            (
+                AgentError::rate_limited(35),
+                r#"{"error":{"code":"rate_limited","message":"Telegram's flood limit refused the request.","hint":"Wait `retry_after_seconds` seconds, then retry.","retry_after_seconds":35}}"#,
+                9,
             ),
             (
                 AgentError::tui_running(),

@@ -1,7 +1,10 @@
 use serde::Serialize;
 
 use crate::{
-    domain::message::{Message, MessageLocation},
+    domain::{
+        global_search_state::FoundMessage,
+        message::{Message, MessageLocation},
+    },
     usecases::{
         global_search::GlobalSearchSource,
         load_messages::{HistoryPart, MessagesSource, MessagesSourceError},
@@ -55,11 +58,11 @@ where
     let (mut messages, has_older) = match query.from {
         HistoryFrom::Newest => older_page(source, chat_id, limit, HistoryPart::Latest)?,
         HistoryFrom::Before(message_id) => {
-            ensure_message_exists(source, chat_id, message_id)?;
+            locate(source, chat_id, message_id)?;
             older_page(source, chat_id, limit, HistoryPart::OlderThan(message_id))?
         }
         HistoryFrom::After(message_id) => {
-            ensure_message_exists(source, chat_id, message_id)?;
+            locate(source, chat_id, message_id)?;
             // The message the page starts after is itself older than the page.
             (newer_page(source, chat_id, limit, message_id)?, true)
         }
@@ -134,7 +137,7 @@ fn newer_page(
     Ok(page)
 }
 
-fn list(
+pub(super) fn list(
     source: &impl MessagesSource,
     chat_id: i64,
     limit: usize,
@@ -153,22 +156,23 @@ fn list(
         })
 }
 
-fn ensure_message_exists(
+pub(super) fn locate(
     source: &impl MessageLocator,
     chat_id: i64,
     message_id: i64,
-) -> Result<(), AgentError> {
+) -> Result<FoundMessage, AgentError> {
     let location = MessageLocation {
         chat_id,
         message_id,
     };
-    match source.locate_message(location) {
-        Ok(_) => Ok(()),
-        Err(LocateMessageError::NotFound) => Err(AgentError::message_not_found(message_id)),
-        Err(LocateMessageError::Unavailable) => {
-            Err(AgentError::internal("Telegram did not return the message."))
-        }
-    }
+    source
+        .locate_message(location)
+        .map_err(|error| match error {
+            LocateMessageError::NotFound => AgentError::message_not_found(message_id),
+            LocateMessageError::Unavailable => {
+                AgentError::internal("Telegram did not return the message.")
+            }
+        })
 }
 
 fn topic_of(source: &impl MessageLocator, chat_id: i64, message_id: i64) -> Option<i32> {

@@ -6,13 +6,12 @@ binary, on behalf of the account RTG is already signed in to. They live in the
 (agent, agent command, write command, agent access, agent skill, agent guide,
 unread digest, missed message) are defined in the [glossary](../../GLOSSARY.md).
 
-This is the specification of the first iteration. Implemented so far:
-`whoami`, `folders`, `chats` and `history`. The other commands are specified
-here and not built yet.
+This is the specification of the first iteration. Implemented so far: every
+command but `setup` and `guide`, which are specified here and not built yet.
 
 ```
 $ rtg agent unread
-{"chats":[{"chat":{"id":987654321,"title":"Vasya","type":"private","unread_count":2},"messages":[...]}]}
+{"chats":[{"chat":{"id":987654321,"title":"Vasya","type":"private","username":"vasya","unread_count":2},"messages":[...]}]}
 ```
 
 ## Scope
@@ -220,14 +219,20 @@ with its newest unread messages, oldest first.
  "more_chats":5}
 ```
 
-`more_unread` is the number of unread messages of a chat left out, `next` the
-command that reads them. `more_chats` is the number of unread chats left out;
-the agent asks again with a larger `--chats`.
+`chat` is a chat in its full form, `last_message` included. `more_unread` is
+the number of unread messages of a chat left out, `next` the command that reads
+them. `more_chats` is the number of unread chats left out; the agent asks again
+with a larger `--chats`. Like `chats --unread`, the digest looks through the
+first 500 chats of the list.
 
 A forum is listed without `messages`: TDLib's unread count of a forum counts
 messages across all topics and is not reliable (see `ChatSummary::unread_topic_count`).
-Its entry carries `is_forum`, `unread_topic_count` when known, and a `next`
-command that reads its history.
+The digest asks for the topics of each forum instead (`getForumTopics`, the
+first 100): a forum whose topics are all read is left out, and its entry
+carries `is_forum`, `unread_topic_count`, and a `next` command that reads its
+history. When the topics cannot be read, the forum stays in the digest without
+`unread_topic_count`. A forum left out for the `--chats` limit is still counted
+in `more_chats` by its own unread count.
 
 ### `history CHAT [--limit N] [--before MSG_ID | --after MSG_ID] [--full-text]`
 
@@ -256,20 +261,26 @@ message with that ID.
 ### `search TEXT [--chat CHAT] [--limit N] [--cursor C] [--full-text]`
 
 Messages that match `TEXT`, newest first: in every chat, or in one with
-`--chat`. Both searches already exist in RTG as global search and in-chat
-search.
+`--chat`. These are TDLib's `searchMessages` and `searchChatMessages`, the
+searches behind global search and in-chat search of the TUI.
 
 ```json
 {"messages":[
-  {"id":55512350,"chat":{"id":987654321,"title":"Vasya","type":"private"},
-   "date":"2026-12-22T08:10:00Z","sender":{"id":987654321,"name":"Vasya"},
+  {"chat":{"id":987654321,"title":"Vasya","type":"private"},
+   "id":55512350,"date":"2026-12-22T08:10:00Z","sender":{"id":987654321,"name":"Vasya"},
    "text":"here is the contract","attachment":{"kind":"document","file_name":"contract.pdf"}}
  ],
  "next":"rtg agent search \"contract\" --limit 1 --cursor \"1766390400_987654321_55512350\""}
 ```
 
-The cursor is the `next_offset` string TDLib returns. It is opaque: the agent
-passes it back unchanged and does not build one itself.
+The cursor is the `next_offset` string TDLib returns, or its
+`next_from_message_id` for a search in one chat. It is opaque: the agent passes
+it back unchanged and does not build one itself. `next` is absent on the last
+page. It keeps `--chat`, `--limit` and `--full-text`, and quotes the text and
+the cursor for a POSIX shell.
+
+TDLib chooses how many messages a page holds, so a page may be shorter than
+`--limit` while `next` is still there.
 
 ### `send CHAT [TEXT] [--reply-to MSG_ID]`
 
@@ -288,24 +299,32 @@ it.
 ```
 
 - **Delivery.** The command waits for Telegram to confirm the message. If the
-  confirmation does not come in time, `status` is `"pending"` and the exit code
-  is still 0: TDLib keeps the message in its queue and sends it on the next
-  start. The agent guide forbids sending it again. If Telegram refuses the
-  message, the command fails with the reason.
-- **Reading.** Sending always marks the whole chat as read, as of the moment of
-  sending. There is no flag to turn this off.
-- **Missed messages.** `missed` holds the incoming messages that were unread at
-  the moment of sending: the send marked them as read, and the agent may never
-  have seen them. Up to 20 are returned; `count` is their full number. Without
-  such messages the field is absent. For a forum it is absent always, for the
-  reason given under `unread`.
+  confirmation does not come in time, `status` is `"pending"`, the message has
+  no `id` yet, and the exit code is still 0: TDLib keeps the message in its
+  queue and sends it on the next start. The agent guide forbids sending it
+  again. If Telegram refuses the message, the command fails as `internal` with
+  Telegram's reason in `message`, or as `rate_limited`.
+- **Reading.** Sending always marks the whole chat as read, a forum in every
+  topic: up to the newest message the chat had right before the message went
+  out, so a message that arrives during the send stays unread. There is no flag
+  to turn this off. `marked_read` is absent when the message went out and the
+  marking failed. A refused message marks nothing.
+- **Missed messages.** `missed` holds the incoming messages that were unread
+  right before the message went out: the send marked them as read, and the
+  agent may never have seen them. The newest 20 are looked at and the incoming
+  ones among them returned; `count` is the full number of unread messages.
+  Without unread messages the field is absent. For a forum it is absent
+  always, for the reason given under `unread`.
+- **An empty text** is a `usage` error.
 - **Forums.** A message sent to a forum without `--reply-to` goes to its
   General topic. A reply lands in the topic of the message it answers. The
   agent guide says so.
 
 ### `mark-read CHAT`
 
-A write command. Marks the whole chat as read, a forum in every topic.
+A write command. Marks the whole chat as read, a forum in every topic that has
+something unread (of its first 100 topics). `was_unread` is the number of
+messages that were unread, for a forum the sum over its topics.
 
 ```json
 {"chat":{"id":987654321,"title":"Vasya","type":"private"},"marked_read":true,"was_unread":2}
@@ -392,6 +411,11 @@ Every write command leaves a line in RTG's ordinary log, under the existing
 `[logging]` settings: the time, the command, the chat ID and the ID of the
 message it produced. The text of the message is never logged.
 
+```
+agent write command: send chat_id=987654321 message_id=55512360
+agent write command: mark-read chat_id=987654321
+```
+
 ## Agent skill and agent guide
 
 ### `rtg agent guide`
@@ -457,11 +481,10 @@ their own kind where a port exists.
 | Need | Existing port |
 |---|---|
 | chats of a chat list | `ListChatsSource` (takes `ChatListKind`, folders included) |
-| finding chats, both message searches | `GlobalSearchSource` |
+| a chat by its username | `GlobalSearchSource` |
 | messages of a chat | `MessagesSource` |
 | whether a message exists, the forum topic of a message | `MessageLocator` |
-| sending | `MessageSender` |
-| marking as read | `ChatReadMarker` (takes a forum topic) |
+| marking as read | `ChatLifecycle` and `ChatReadMarker` (takes a forum topic), `ForumTopicsSource` for the topics of a forum |
 | folders and unread chat counts | `ChatFolders`, pushed by TDLib |
 
 | Part | Where |
@@ -469,7 +492,7 @@ their own kind where a port exists.
 | parsing, the usage error | `src/cli/agent.rs`, under `src/cli.rs` with the existing commands |
 | the one-shot process: agent access, the lock, starting and closing TDLib | `src/app/agent.rs` |
 | command logic, the answer and error types, the lock | `src/usecases/agent/` |
-| what no port of the TUI gives: the account, waiting for TDLib to catch up, the folders with their unread chat counts, a chat by its ID, a sender's username | ports in `src/usecases/agent/ports.rs`, implemented in `src/telegram/agent_impl.rs` |
+| what no port of the TUI gives: the account, waiting for TDLib to catch up, the folders with their unread chat counts, a chat by its ID, a sender's username, a message search with a page size and whole messages (`MessageSearch`), a send that waits for Telegram's answer (`MessageDelivery`) | ports in `src/usecases/agent/ports.rs`, implemented in `src/telegram/agent_impl.rs` |
 | `[agent] access` | `src/infra/config/` |
 
 The answer types are not domain types: they are the JSON an agent reads, so

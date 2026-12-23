@@ -109,6 +109,10 @@ impl ChatDirectory for StubTelegram {
         })
     }
 
+    fn chat_summary(&self, _: i64) -> Option<ChatSummary> {
+        unreachable!("agent chats does not summarize a chat")
+    }
+
     fn sender_username(&self, _: MessageSender) -> Option<String> {
         unreachable!("agent chats does not describe messages")
     }

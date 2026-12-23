@@ -59,8 +59,23 @@ pub enum TdLibUpdate {
         is_cancel: bool,
     },
 
-    /// Message send succeeded.
-    MessageSendSucceeded { chat_id: i64 },
+    /// Message send succeeded: the message queued as `old_message_id` got
+    /// its final ID and date.
+    MessageSendSucceeded {
+        chat_id: i64,
+        old_message_id: i64,
+        message_id: i64,
+        date: i32,
+    },
+
+    /// Telegram refused the message queued as `old_message_id`.
+    /// `retry_after` is the wait in seconds a flood limit asks for.
+    MessageSendFailed {
+        old_message_id: i64,
+        code: i32,
+        message: String,
+        retry_after: f64,
+    },
 
     /// Unread reaction count changed for a chat (affects chat list badge).
     ChatUnreadReactionCount { chat_id: i64 },
@@ -112,6 +127,28 @@ pub enum TdLibUpdate {
 }
 
 impl TdLibUpdate {
+    pub fn send_succeeded(update: &tdlib_rs::types::UpdateMessageSendSucceeded) -> Self {
+        Self::MessageSendSucceeded {
+            chat_id: update.message.chat_id,
+            old_message_id: update.old_message_id,
+            message_id: update.message.id,
+            date: update.message.date,
+        }
+    }
+
+    pub fn send_failed(update: tdlib_rs::types::UpdateMessageSendFailed) -> Self {
+        let retry_after = match update.message.sending_state {
+            Some(tdlib_rs::enums::MessageSendingState::Failed(failed)) => failed.retry_after,
+            _ => 0.0,
+        };
+        Self::MessageSendFailed {
+            old_message_id: update.old_message_id,
+            code: update.error.code,
+            message: update.error.message,
+            retry_after,
+        }
+    }
+
     /// Returns the chat_id affected by this update, if any.
     #[allow(dead_code, reason = "used only by tests")]
     pub fn chat_id(&self) -> Option<i64> {
@@ -125,7 +162,7 @@ impl TdLibUpdate {
             | TdLibUpdate::ChatPosition { chat_id }
             | TdLibUpdate::ChatReadInbox { chat_id }
             | TdLibUpdate::ChatReadOutbox { chat_id }
-            | TdLibUpdate::MessageSendSucceeded { chat_id }
+            | TdLibUpdate::MessageSendSucceeded { chat_id, .. }
             | TdLibUpdate::ChatUnreadReactionCount { chat_id }
             | TdLibUpdate::MessageInteractionInfoChanged { chat_id, .. } => Some(*chat_id),
             TdLibUpdate::ChatAction { chat_id, .. } => Some(*chat_id),
@@ -133,6 +170,7 @@ impl TdLibUpdate {
             | TdLibUpdate::ForumTopicChanged { chat_id, .. }
             | TdLibUpdate::SupergroupMetadataChanged { chat_id } => Some(*chat_id),
             TdLibUpdate::UserStatus { .. }
+            | TdLibUpdate::MessageSendFailed { .. }
             | TdLibUpdate::FileUpdated { .. }
             | TdLibUpdate::WarningMarkChanged
             | TdLibUpdate::ChatFolders { .. }
@@ -154,6 +192,7 @@ impl TdLibUpdate {
             TdLibUpdate::ChatReadOutbox { .. } => "chat_read_outbox",
             TdLibUpdate::UserStatus { .. } => "user_status",
             TdLibUpdate::MessageSendSucceeded { .. } => "message_send_succeeded",
+            TdLibUpdate::MessageSendFailed { .. } => "message_send_failed",
             TdLibUpdate::ChatUnreadReactionCount { .. } => "chat_unread_reaction_count",
             TdLibUpdate::MessageInteractionInfoChanged { .. } => "message_interaction_info_changed",
             TdLibUpdate::ChatAction { .. } => "chat_action",
@@ -243,7 +282,12 @@ mod tests {
 
     #[test]
     fn message_send_succeeded_has_chat_id() {
-        let update = TdLibUpdate::MessageSendSucceeded { chat_id: 789 };
+        let update = TdLibUpdate::MessageSendSucceeded {
+            chat_id: 789,
+            old_message_id: 1,
+            message_id: 2,
+            date: 0,
+        };
         assert_eq!(update.chat_id(), Some(789));
         assert_eq!(update.kind(), "message_send_succeeded");
     }
