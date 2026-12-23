@@ -14,10 +14,10 @@ pub const GUIDE: &str = include_str!("guide.md");
 
 const SKILL: &str = include_str!("skill.md");
 
-/// Where agents look for user-level skills, relative to the home directory:
-/// Claude Code, then the directory shared by Codex, Gemini CLI, Cursor,
+/// The directories of the home directory where agents keep user-level
+/// skills: Claude Code, then the one shared by Codex, Gemini CLI, Cursor,
 /// OpenCode and Copilot.
-const SKILL_DIRS: [&str; 2] = [".claude/skills/rtg", ".agents/skills/rtg"];
+const AGENT_DIRS: [&str; 2] = [".claude", ".agents"];
 
 #[derive(Debug, Serialize)]
 pub struct SetupAnswer {
@@ -27,10 +27,10 @@ pub struct SetupAnswer {
 /// Writes the agent skill for every agent, installed or not, over a skill
 /// written before.
 pub fn install_skill(home: &Path) -> Result<SetupAnswer, AgentError> {
-    let skills = SKILL_DIRS
+    let skills = AGENT_DIRS
         .iter()
-        .map(|dir| {
-            let dir = home.join(dir);
+        .map(|agent_dir| {
+            let dir = home.join(agent_dir).join("skills").join("rtg");
             let file = dir.join("SKILL.md");
             fs::create_dir_all(&dir)
                 .and_then(|()| fs::write(&file, SKILL))

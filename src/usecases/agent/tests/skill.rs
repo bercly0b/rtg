@@ -1,14 +1,23 @@
-use std::fs;
+use std::{
+    fs,
+    path::{Path, PathBuf},
+};
 
 use strum::IntoEnumIterator;
 
 use super::super::{error::AgentErrorCode, install_skill, GUIDE};
 
+fn skill_file(home: &Path, agent_dir: &str) -> PathBuf {
+    [agent_dir, "skills", "rtg", "SKILL.md"]
+        .iter()
+        .fold(home.to_path_buf(), |path, part| path.join(part))
+}
+
 #[test]
 fn setup_writes_the_skill_for_claude_code_and_for_the_shared_skills_directory() {
     let home = tempfile::tempdir().expect("temp dir should be creatable");
-    let claude = home.path().join(".claude/skills/rtg/SKILL.md");
-    let shared = home.path().join(".agents/skills/rtg/SKILL.md");
+    let claude = skill_file(home.path(), ".claude");
+    let shared = skill_file(home.path(), ".agents");
 
     let answer = install_skill(home.path()).expect("skill is written");
 
@@ -25,7 +34,7 @@ fn setup_writes_the_skill_for_claude_code_and_for_the_shared_skills_directory() 
 #[test]
 fn setup_overwrites_a_skill_written_before() {
     let home = tempfile::tempdir().expect("temp dir should be creatable");
-    let claude = home.path().join(".claude/skills/rtg/SKILL.md");
+    let claude = skill_file(home.path(), ".claude");
     fs::create_dir_all(claude.parent().expect("parent")).expect("skill dir");
     fs::write(&claude, "an old skill").expect("old skill");
 
