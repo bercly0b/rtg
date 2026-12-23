@@ -63,14 +63,10 @@ chat and the message ID, without the text.
 `rtg agent setup` writes the same skill into two places and does not look for
 installed agents. Running it again overwrites both files.
 
-| Agent | Skill | Checked |
-| --- | --- | --- |
-| Claude Code | `~/.claude/skills/rtg/SKILL.md` | yes |
-| Codex | `~/.agents/skills/rtg/SKILL.md` | no |
-| Gemini CLI | `~/.agents/skills/rtg/SKILL.md` | no |
-| Cursor | `~/.agents/skills/rtg/SKILL.md` | no |
-| OpenCode | `~/.agents/skills/rtg/SKILL.md` | no |
-| GitHub Copilot | `~/.agents/skills/rtg/SKILL.md` | no |
+| Agent | Skill |
+| --- | --- |
+| Claude Code | `~/.claude/skills/rtg/SKILL.md` |
+| Codex, Gemini CLI, Cursor, OpenCode, GitHub Copilot | `~/.agents/skills/rtg/SKILL.md` |
 
 Any other agent with a shell can use the commands too: tell it to run
 `rtg agent guide`.

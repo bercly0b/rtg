@@ -473,11 +473,11 @@ If its text ever changes, the user runs `rtg agent setup` again.
 
 ### Supported agents
 
-Claude Code and Codex are checked by hand before a release. The other agents
-that read the same format are listed in the user documentation with their
-paths and marked as not checked. Codex needs a note of its own: its shell runs
-commands without network access by default, so `rtg agent` needs an approval
-there or `network_access = true`.
+The user documentation lists the agents that read these directories with
+their paths. It does not say which of them were checked: a problem with one
+comes in as an issue. Codex needs a note of its own: its shell runs commands
+without network access by default, so `rtg agent` needs an approval there or
+`network_access = true`.
 
 ## User documentation
 
