@@ -1,7 +1,7 @@
 use serde::Serialize;
 
 use crate::{
-    domain::chat::ChatSummary,
+    domain::{chat::ChatSummary, chat_folder::ChatListKind},
     usecases::{
         global_search::GlobalSearchSource,
         list_chats::{ListChatsSource, ListChatsSourceError},
@@ -65,13 +65,7 @@ where
         }
         text => {
             let list = query.list.resolve(&source.chat_lists())?;
-            let (listed, _) =
-                source
-                    .list_chats(list, read + 1, false)
-                    .map_err(|error| match error {
-                        ListChatsSourceError::Unauthorized => AgentError::not_logged_in(),
-                        _ => AgentError::internal("Telegram did not return the chat list."),
-                    })?;
+            let listed = list_chats(source, list, read + 1)?;
             (listed, text.as_deref().map(str::to_lowercase))
         }
     };
@@ -91,4 +85,19 @@ where
     chats.truncate(limit);
 
     Ok(ChatsAnswer { chats, more })
+}
+
+/// The first `limit` chats of a chat list, in its own order.
+pub(super) fn list_chats(
+    source: &impl ListChatsSource,
+    list: ChatListKind,
+    limit: usize,
+) -> Result<Vec<ChatSummary>, AgentError> {
+    source
+        .list_chats(list, limit, false)
+        .map(|(chats, _)| chats)
+        .map_err(|error| match error {
+            ListChatsSourceError::Unauthorized => AgentError::not_logged_in(),
+            _ => AgentError::internal("Telegram did not return the chat list."),
+        })
 }

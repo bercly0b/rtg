@@ -8,8 +8,12 @@ mod error;
 mod folders;
 mod history;
 mod lock;
+mod mark_read;
 mod message;
 mod ports;
+mod search;
+mod send;
+mod unread;
 mod whoami;
 
 use std::time::Duration;
@@ -26,9 +30,17 @@ pub use history::{history, HistoryFrom, HistoryQuery, DEFAULT_HISTORY_LIMIT, MAX
 pub use lock::{
     acquire_agent_command_lock, acquire_instance_lock_after_agent_commands, AgentLockError,
 };
+pub use mark_read::mark_read;
 pub use ports::{
     Account, AccountSource, AccountUnavailable, AgentSession, AuthorizationUnknown, ChatDirectory,
-    ChatLists, ChatListsSource, ChatSearchUnavailable, SyncError,
+    ChatLists, ChatListsSource, ChatSearchUnavailable, Delivery, DeliveryError, MessageDelivery,
+    MessageHit, MessageHits, MessageSearch, MessageSearchUnavailable, OutgoingText, SyncError,
+};
+pub use search::{search, SearchQuery, DEFAULT_SEARCH_LIMIT, MAX_SEARCH_LIMIT};
+pub use send::{send, SendQuery};
+pub use unread::{
+    unread, UnreadQuery, DEFAULT_UNREAD_CHATS, DEFAULT_UNREAD_PER_CHAT, MAX_UNREAD_CHATS,
+    MAX_UNREAD_PER_CHAT,
 };
 pub use whoami::whoami;
 
@@ -46,6 +58,22 @@ pub fn ensure_reading_allowed(access: AgentAccess) -> Result<(), AgentError> {
         AgentAccess::Off => Err(AgentError::agent_access_off()),
         AgentAccess::Read | AgentAccess::All => Ok(()),
     }
+}
+
+/// Refuses a write command unless agent access allows everything.
+pub fn ensure_writing_allowed(access: AgentAccess) -> Result<(), AgentError> {
+    match access {
+        AgentAccess::Off => Err(AgentError::agent_access_off()),
+        AgentAccess::Read => Err(AgentError::write_not_allowed()),
+        AgentAccess::All => Ok(()),
+    }
+}
+
+/// What a write command leaves in the log. The text of a message is no part
+/// of it.
+fn write_log_line(command: &str, chat_id: i64, message_id: Option<i64>) -> String {
+    let message = message_id.map_or_else(String::new, |id| format!(" message_id={id}"));
+    format!("agent write command: {command} chat_id={chat_id}{message}")
 }
 
 /// Runs `command` on a session that is signed in and has caught up with the

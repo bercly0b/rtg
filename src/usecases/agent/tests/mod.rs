@@ -1,5 +1,9 @@
 mod chats;
 mod history;
+mod search;
+mod stub;
+mod unread;
+mod write;
 
 use std::cell::Cell;
 
@@ -140,4 +144,29 @@ fn lock_failures_map_to_their_error_codes() {
         AgentError::tui_running()
     );
     assert_eq!(AgentError::from(AgentLockError::Busy), AgentError::busy());
+}
+
+#[test]
+fn writing_is_allowed_only_when_agent_access_is_all() {
+    assert_eq!(
+        ensure_writing_allowed(AgentAccess::Off),
+        Err(AgentError::agent_access_off())
+    );
+    assert_eq!(
+        ensure_writing_allowed(AgentAccess::Read),
+        Err(AgentError::write_not_allowed())
+    );
+    assert_eq!(ensure_writing_allowed(AgentAccess::All), Ok(()));
+}
+
+#[test]
+fn the_write_log_names_the_command_the_chat_and_the_message() {
+    assert_eq!(
+        write_log_line("send", -1001234567890, Some(55512360)),
+        "agent write command: send chat_id=-1001234567890 message_id=55512360"
+    );
+    assert_eq!(
+        write_log_line("mark-read", 987654321, None),
+        "agent write command: mark-read chat_id=987654321"
+    );
 }

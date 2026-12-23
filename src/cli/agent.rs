@@ -6,7 +6,8 @@ use clap::{error::ErrorKind, Args, Subcommand};
 
 use crate::usecases::agent::{
     AgentError, ChatAddress, ChatListChoice, DEFAULT_CHATS_LIMIT, DEFAULT_HISTORY_LIMIT,
-    MAX_CHATS_LIMIT, MAX_HISTORY_LIMIT,
+    DEFAULT_SEARCH_LIMIT, DEFAULT_UNREAD_CHATS, DEFAULT_UNREAD_PER_CHAT, MAX_CHATS_LIMIT,
+    MAX_HISTORY_LIMIT, MAX_SEARCH_LIMIT, MAX_UNREAD_CHATS, MAX_UNREAD_PER_CHAT,
 };
 
 #[derive(Debug, Clone, Subcommand)]
@@ -32,6 +33,20 @@ pub enum AgentCommand {
             value_parser = clap::value_parser!(u32).range(1..=i64::from(MAX_CHATS_LIMIT)))]
         limit: u32,
     },
+    /// The unread digest: the chats of a chat list that have something
+    /// unread, each with its newest unread messages
+    Unread {
+        #[command(flatten)]
+        list: ChatListArgs,
+        /// The most chats to return
+        #[arg(long, value_name = "N", default_value_t = DEFAULT_UNREAD_CHATS,
+            value_parser = clap::value_parser!(u32).range(1..=i64::from(MAX_UNREAD_CHATS)))]
+        chats: u32,
+        /// The most messages to return of one chat
+        #[arg(long, value_name = "N", default_value_t = DEFAULT_UNREAD_PER_CHAT,
+            value_parser = clap::value_parser!(u32).range(1..=i64::from(MAX_UNREAD_PER_CHAT)))]
+        per_chat: u32,
+    },
     /// The messages of one chat, oldest first; the newest ones unless told
     /// otherwise
     History {
@@ -51,6 +66,47 @@ pub enum AgentCommand {
         /// Do not cut a long message text
         #[arg(long)]
         full_text: bool,
+    },
+    /// The messages that match a text, newest first: in every chat, or in
+    /// one
+    Search {
+        /// The text to look for
+        #[arg(value_name = "TEXT", allow_hyphen_values = true,
+            value_parser = clap::builder::NonEmptyStringValueParser::new())]
+        text: String,
+        /// Search this chat only: its ID, `@username`, or `me`
+        #[arg(long, value_name = "CHAT", allow_hyphen_values = true)]
+        chat: Option<ChatAddress>,
+        /// The most messages to return
+        #[arg(long, value_name = "N", default_value_t = DEFAULT_SEARCH_LIMIT,
+            value_parser = clap::value_parser!(u32).range(1..=i64::from(MAX_SEARCH_LIMIT)))]
+        limit: u32,
+        /// Continue a search: the cursor of the `next` command of the page
+        /// before
+        #[arg(long, value_name = "C", allow_hyphen_values = true)]
+        cursor: Option<String>,
+        /// Do not cut a long message text
+        #[arg(long)]
+        full_text: bool,
+    },
+    /// Send a plain text message; also marks the chat as read. Needs agent
+    /// access "all"
+    Send {
+        /// The chat: its ID, `@username`, or `me` for Saved Messages
+        #[arg(value_name = "CHAT", allow_negative_numbers = true)]
+        chat: ChatAddress,
+        /// The text, at most 4096 characters; read from stdin when left out
+        #[arg(value_name = "TEXT", allow_hyphen_values = true)]
+        text: Option<String>,
+        /// Send as a reply to this message
+        #[arg(long, value_name = "MSG_ID")]
+        reply_to: Option<i64>,
+    },
+    /// Mark a chat as read, a forum in every topic. Needs agent access "all"
+    MarkRead {
+        /// The chat: its ID, `@username`, or `me` for Saved Messages
+        #[arg(value_name = "CHAT", allow_negative_numbers = true)]
+        chat: ChatAddress,
     },
 }
 
@@ -109,197 +165,4 @@ fn is_agent_invocation(args: &[OsString]) -> bool {
 }
 
 #[cfg(test)]
-mod tests {
-    use std::ffi::OsString;
-
-    use clap::Parser;
-
-    use super::{usage_error, AgentCommand, ChatAddress, ChatListChoice};
-    use crate::cli::{Cli, Command};
-
-    fn usage_json(args: &[&str]) -> Option<String> {
-        let args: Vec<OsString> = args.iter().map(OsString::from).collect();
-        let error = Cli::try_parse_from(&args).expect_err("arguments should be rejected");
-        usage_error(&args, &error).map(|usage| usage.to_json())
-    }
-
-    #[test]
-    fn parses_agent_whoami() {
-        let cli = Cli::parse_from(["rtg", "agent", "whoami"]);
-
-        assert!(matches!(
-            cli.command_or_default(),
-            Command::Agent {
-                command: AgentCommand::Whoami
-            }
-        ));
-    }
-
-    fn chats_args(args: &[&str]) -> (ChatListChoice, bool, Option<String>, u32) {
-        let args = ["rtg", "agent", "chats"].iter().chain(args);
-        match Cli::parse_from(args).command_or_default() {
-            Command::Agent {
-                command:
-                    AgentCommand::Chats {
-                        list,
-                        unread,
-                        query,
-                        limit,
-                    },
-            } => (list.into(), unread, query, limit),
-            other => panic!("expected agent chats, got {other:?}"),
-        }
-    }
-
-    #[test]
-    fn parses_agent_folders() {
-        let cli = Cli::parse_from(["rtg", "agent", "folders"]);
-
-        assert!(matches!(
-            cli.command_or_default(),
-            Command::Agent {
-                command: AgentCommand::Folders
-            }
-        ));
-    }
-
-    #[test]
-    fn agent_chats_defaults_to_the_main_list_and_fifty_chats() {
-        assert_eq!(chats_args(&[]), (ChatListChoice::Main, false, None, 50));
-    }
-
-    #[test]
-    fn agent_chats_takes_a_chat_list_and_filters() {
-        assert_eq!(
-            chats_args(&["--archive", "--unread", "--limit", "500"]),
-            (ChatListChoice::Archive, true, None, 500)
-        );
-        assert_eq!(
-            chats_args(&["--folder", "Work", "--query", "rust"]),
-            (
-                ChatListChoice::Folder("Work".to_owned()),
-                false,
-                Some("rust".to_owned()),
-                50
-            )
-        );
-    }
-
-    #[test]
-    fn agent_chats_refuses_two_chat_lists_and_a_limit_above_the_maximum() {
-        for args in [
-            &["rtg", "agent", "chats", "--archive", "--folder", "Work"][..],
-            &["rtg", "agent", "chats", "--limit", "501"],
-            &["rtg", "agent", "chats", "--limit", "0"],
-        ] {
-            let usage = usage_json(args).expect("a usage error");
-
-            assert!(usage.starts_with(r#"{"error":{"code":"usage","#), "{usage}");
-        }
-    }
-
-    #[test]
-    fn agent_history_takes_a_chat_by_id_username_or_me() {
-        let history = |args: &[&str]| {
-            let args = ["rtg", "agent", "history"].iter().chain(args);
-            match Cli::parse_from(args).command_or_default() {
-                Command::Agent {
-                    command:
-                        AgentCommand::History {
-                            chat,
-                            limit,
-                            before,
-                            after,
-                            full_text,
-                        },
-                } => (chat, limit, before, after, full_text),
-                other => panic!("expected agent history, got {other:?}"),
-            }
-        };
-
-        assert_eq!(
-            history(&["-1001234567890"]),
-            (ChatAddress::Id(-1001234567890), 20, None, None, false)
-        );
-        assert_eq!(
-            history(&[
-                "@vasya",
-                "--limit",
-                "200",
-                "--before",
-                "55512340",
-                "--full-text"
-            ]),
-            (
-                ChatAddress::Username("vasya".to_owned()),
-                200,
-                Some(55512340),
-                None,
-                true
-            )
-        );
-        assert_eq!(
-            history(&["me", "--after", "7"]),
-            (ChatAddress::Me, 20, None, Some(7), false)
-        );
-    }
-
-    #[test]
-    fn agent_history_refuses_a_title_both_directions_and_a_limit_above_the_maximum() {
-        for args in [
-            &["rtg", "agent", "history"][..],
-            &["rtg", "agent", "history", "Vasya"],
-            &["rtg", "agent", "history", "@"],
-            &[
-                "rtg", "agent", "history", "1", "--before", "5", "--after", "2",
-            ],
-            &["rtg", "agent", "history", "1", "--limit", "201"],
-        ] {
-            let usage = usage_json(args).expect("a usage error");
-
-            assert!(usage.starts_with(r#"{"error":{"code":"usage","#), "{usage}");
-        }
-    }
-
-    #[test]
-    fn a_title_in_place_of_a_chat_is_answered_with_how_to_name_a_chat() {
-        assert_eq!(
-            usage_json(&["rtg", "agent", "history", "Vasya"]).as_deref(),
-            Some(
-                r#"{"error":{"code":"usage","message":"invalid value 'Vasya' for '<CHAT>': a chat is named by its ID, `@username` or `me`; find the ID of a chat by its title with `rtg agent chats --query`","hint":"Run `rtg agent --help` for the commands and their arguments."}}"#
-            )
-        );
-    }
-
-    #[test]
-    fn a_mistake_in_an_agent_command_is_a_usage_error_in_json() {
-        assert_eq!(
-            usage_json(&["rtg", "agent", "bogus"]).as_deref(),
-            Some(
-                r#"{"error":{"code":"usage","message":"unrecognized subcommand 'bogus'","hint":"Run `rtg agent --help` for the commands and their arguments."}}"#
-            )
-        );
-        assert_eq!(
-            usage_json(&["rtg", "agent"]).as_deref(),
-            Some(
-                r#"{"error":{"code":"usage","message":"`rtg agent` needs a command","hint":"Run `rtg agent --help` for the commands and their arguments."}}"#
-            )
-        );
-        assert!(usage_json(&[
-            "rtg",
-            "--config",
-            "custom.toml",
-            "agent",
-            "whoami",
-            "--bogus"
-        ])
-        .is_some());
-    }
-
-    #[test]
-    fn agent_help_and_mistakes_outside_agent_commands_are_left_to_clap() {
-        assert_eq!(usage_json(&["rtg", "agent", "--help"]), None);
-        assert_eq!(usage_json(&["rtg", "bogus"]), None);
-        assert_eq!(usage_json(&["rtg", "--config", "agent", "bogus"]), None);
-    }
-}
+mod tests;

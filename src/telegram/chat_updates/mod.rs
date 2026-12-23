@@ -141,7 +141,7 @@ fn map_update(update: TdLibUpdate, mapper: &dyn MessageMapper) -> Option<ChatUpd
         | TdLibUpdate::ChatPosition { chat_id }
         | TdLibUpdate::ChatReadInbox { chat_id }
         | TdLibUpdate::ChatReadOutbox { chat_id }
-        | TdLibUpdate::MessageSendSucceeded { chat_id }
+        | TdLibUpdate::MessageSendSucceeded { chat_id, .. }
         | TdLibUpdate::ChatUnreadReactionCount { chat_id }
         | TdLibUpdate::SupergroupMetadataChanged { chat_id } => {
             Some(ChatUpdate::ChatMetadataChanged { chat_id })
@@ -168,6 +168,8 @@ fn map_update(update: TdLibUpdate, mapper: &dyn MessageMapper) -> Option<ChatUpd
             })
         }
         TdLibUpdate::UserStatus { user_id } => Some(ChatUpdate::UserStatusChanged { user_id }),
+        // Only an agent command waits for the outcome of a send.
+        TdLibUpdate::MessageSendFailed { .. } => None,
         TdLibUpdate::WarningMarkChanged => Some(ChatUpdate::WarningMarkChanged),
         TdLibUpdate::ChatAction {
             chat_id,
