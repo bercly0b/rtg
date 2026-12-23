@@ -108,6 +108,12 @@ pub enum AgentCommand {
         #[arg(value_name = "CHAT", allow_negative_numbers = true)]
         chat: ChatAddress,
     },
+    /// Write the agent skill where agents look for skills:
+    /// `~/.claude/skills/rtg/` and `~/.agents/skills/rtg/`
+    Setup,
+    /// Print the agent guide: every command, its answer and the rules for
+    /// using them, in Markdown
+    Guide,
 }
 
 /// The chat list a command works on: the main list unless told otherwise.

@@ -40,6 +40,18 @@ pub(super) fn run(config_path: Option<&Path>, command: AgentCommand) -> ExitCode
 }
 
 fn execute(config_path: Option<&Path>, command: AgentCommand) -> Result<String, AgentError> {
+    // The two commands that only describe the others need neither the
+    // config nor Telegram.
+    let command = match command {
+        AgentCommand::Guide => return Ok(agent::GUIDE.trim_end().to_owned()),
+        AgentCommand::Setup => {
+            let home = dirs::home_dir()
+                .ok_or_else(|| AgentError::internal("the home directory is not known"))?;
+            let answer = agent::install_skill(&home)?;
+            return serde_json::to_string(&answer).map_err(AgentError::internal);
+        }
+        command => command,
+    };
     let access = FileConfigAdapter::new(config_path)
         .load()
         .map_err(AgentError::internal)?
@@ -190,9 +202,9 @@ fn run_on(
         AgentCommand::MarkRead { chat } => {
             agent::answer(telegram, |telegram| agent::mark_read(telegram, &chat))
         }
-        AgentCommand::Send { .. } => Err(AgentError::internal(
-            "`rtg agent send` ran without its text",
-        )),
+        AgentCommand::Send { .. } | AgentCommand::Setup | AgentCommand::Guide => Err(
+            AgentError::internal("the command was not prepared before Telegram started"),
+        ),
     }
 }
 
@@ -237,6 +249,20 @@ mod tests {
             let layout = StorageLayout::resolve().expect("layout");
             assert!(!layout.agent_lock_file().exists());
             assert!(!layout.tdlib_database_dir().exists());
+        });
+    }
+
+    #[test]
+    fn the_guide_is_printed_with_access_off_and_without_the_lock() {
+        with_temp_config_home(|root| {
+            let config_path = root.join("config.toml");
+            fs::write(&config_path, "[agent]\naccess = \"off\"\n").expect("config fixture");
+
+            let guide = execute(Some(&config_path), AgentCommand::Guide).expect("guide");
+
+            assert!(guide.starts_with("# RTG agent guide"));
+            let layout = StorageLayout::resolve().expect("layout");
+            assert!(!layout.agent_lock_file().exists());
         });
     }
 

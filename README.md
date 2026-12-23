@@ -48,6 +48,7 @@ ads. No notifications. Enjoy the silence.
 - Single-column layout for narrow windows: only the chat list or the open chat, switched on automatically or with a key
 - Vim-like keys, every one remappable
 - Built-in updater: `rtg update`
+- [Agent commands](docs/AGENT-COMMANDS.md): let an agent such as Claude Code or Codex read and send your messages through `rtg agent`
 
 ## Installation
 

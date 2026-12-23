@@ -1,6 +1,7 @@
 mod chats;
 mod history;
 mod search;
+mod skill;
 mod stub;
 mod unread;
 mod write;

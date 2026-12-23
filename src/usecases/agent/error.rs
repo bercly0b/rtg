@@ -5,6 +5,7 @@ use crate::usecases::send_message::MAX_MESSAGE_LENGTH;
 use super::ChatAddress;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[cfg_attr(test, derive(strum::EnumIter))]
 #[serde(rename_all = "snake_case")]
 pub enum AgentErrorCode {
     Internal,
