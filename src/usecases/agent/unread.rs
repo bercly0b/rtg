@@ -1,7 +1,7 @@
 use serde::Serialize;
 
 use crate::{
-    domain::chat::ChatSummary,
+    domain::{chat::ChatSummary, message::Message},
     usecases::{
         list_chats::ListChatsSource,
         list_forum_topics::{ForumTopicsSource, DEFAULT_FORUM_TOPIC_PAGE_SIZE},
@@ -101,28 +101,16 @@ where
         }));
     }
 
-    let unread_count = chat.unread_count as usize;
-    let messages = history::list(
-        source,
-        chat_id,
-        unread_count.min(per_chat),
-        HistoryPart::Latest,
-    )?;
-    let more_unread = Some(unread_count.saturating_sub(messages.len())).filter(|&n| n > 0);
+    let messages = newest_unread(source, chat_id, chat.unread_count, per_chat)?;
+    let more_unread =
+        Some((chat.unread_count as usize).saturating_sub(messages.len())).filter(|&n| n > 0);
     let next = messages
         .first()
         .filter(|_| more_unread.is_some())
         .map(|oldest| format!("rtg agent history {chat_id} --before {}", oldest.id));
     let messages = messages
         .into_iter()
-        .map(|message| {
-            let context = MessageContext {
-                chat_id,
-                topic_id: None,
-                full_text: false,
-            };
-            MessageJson::new(source, message, context)
-        })
+        .map(|message| unread_message_json(source, chat_id, message))
         .collect();
 
     Ok(Some(UnreadChatJson {
@@ -131,4 +119,33 @@ where
         more_unread,
         next,
     }))
+}
+
+/// The incoming ones among the newest `unread_count` messages of a chat, at
+/// most `limit` of them looked at, oldest first. Telegram counts only
+/// incoming messages as unread, and they are the newest of the chat unless
+/// the user has answered from elsewhere without reading.
+pub(super) fn newest_unread(
+    source: &impl MessagesSource,
+    chat_id: i64,
+    unread_count: u32,
+    limit: usize,
+) -> Result<Vec<Message>, AgentError> {
+    let looked_at = (unread_count as usize).min(limit);
+    let mut messages = history::list(source, chat_id, looked_at, HistoryPart::Latest)?;
+    messages.retain(|message| !message.is_outgoing);
+    Ok(messages)
+}
+
+pub(super) fn unread_message_json(
+    directory: &impl ChatDirectory,
+    chat_id: i64,
+    message: Message,
+) -> MessageJson {
+    let context = MessageContext {
+        chat_id,
+        topic_id: None,
+        full_text: false,
+    };
+    MessageJson::new(directory, message, context)
 }

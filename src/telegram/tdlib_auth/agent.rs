@@ -113,9 +113,41 @@ impl TdLibAuthBackend {
                 timestamp_ms,
             });
         }
-        await_delivery(updates, queued.id, wait)
-            .unwrap_or(Ok(Delivery::Unconfirmed { timestamp_ms }))
+        match await_delivery(updates, queued.id, wait) {
+            Some(Outcome::Sent {
+                message_id,
+                timestamp_ms,
+            }) => Ok(Delivery::Confirmed {
+                message_id,
+                timestamp_ms,
+            }),
+            Some(Outcome::Failed { message_id, error }) => {
+                // A failed message stays in the chat until it is deleted,
+                // and an agent that retries would pile them up.
+                if let Err(error) =
+                    self.client
+                        .delete_messages(message.chat_id, vec![message_id], false)
+                {
+                    tracing::warn!(error = %error, "agent command: a failed message was not deleted");
+                }
+                Err(error)
+            }
+            None => Ok(Delivery::Unconfirmed { timestamp_ms }),
+        }
     }
+}
+
+#[derive(Debug, PartialEq, Eq)]
+enum Outcome {
+    Sent {
+        message_id: i64,
+        timestamp_ms: i64,
+    },
+    /// `message_id` is the ID of the failed message.
+    Failed {
+        message_id: i64,
+        error: DeliveryError,
+    },
 }
 
 /// How the sending of the message TDLib queued under `queued_id` ended;
@@ -124,7 +156,7 @@ fn await_delivery(
     updates: &Receiver<TdLibUpdate>,
     queued_id: i64,
     wait: Duration,
-) -> Option<Result<Delivery, DeliveryError>> {
+) -> Option<Outcome> {
     let deadline = Instant::now() + wait;
     loop {
         let left = deadline.saturating_duration_since(Instant::now());
@@ -135,18 +167,22 @@ fn await_delivery(
                 date,
                 ..
             } if old_message_id == queued_id => {
-                return Some(Ok(Delivery::Confirmed {
+                return Some(Outcome::Sent {
                     message_id,
                     timestamp_ms: i64::from(date) * 1000,
-                }))
+                })
             }
             TdLibUpdate::MessageSendFailed {
                 old_message_id,
+                message_id,
                 code,
                 message,
                 retry_after,
             } if old_message_id == queued_id => {
-                return Some(Err(refusal(code, message, retry_after)))
+                return Some(Outcome::Failed {
+                    message_id,
+                    error: refusal(code, message, retry_after),
+                })
             }
             _ => {}
         }
@@ -195,13 +231,14 @@ mod tests {
     fn failed(old_message_id: i64, code: i32, message: &str, retry_after: f64) -> TdLibUpdate {
         TdLibUpdate::MessageSendFailed {
             old_message_id,
+            message_id: old_message_id + 1000,
             code,
             message: message.to_owned(),
             retry_after,
         }
     }
 
-    fn outcome(updates: Vec<TdLibUpdate>) -> Option<Result<Delivery, DeliveryError>> {
+    fn outcome(updates: Vec<TdLibUpdate>) -> Option<Outcome> {
         let (tx, rx) = mpsc::channel();
         for update in updates {
             tx.send(update).unwrap();
@@ -219,10 +256,10 @@ mod tests {
 
         assert_eq!(
             outcome(updates),
-            Some(Ok(Delivery::Confirmed {
+            Some(Outcome::Sent {
                 message_id: 700,
                 timestamp_ms: 1_797_926_400_000,
-            }))
+            })
         );
     }
 
@@ -239,9 +276,10 @@ mod tests {
     fn a_refused_message_fails_with_the_reason_telegram_gives() {
         assert_eq!(
             outcome(vec![failed(7, 400, "CHAT_WRITE_FORBIDDEN", 0.0)]),
-            Some(Err(DeliveryError::Refused(
-                "CHAT_WRITE_FORBIDDEN".to_owned()
-            )))
+            Some(Outcome::Failed {
+                message_id: 1007,
+                error: DeliveryError::Refused("CHAT_WRITE_FORBIDDEN".to_owned()),
+            })
         );
     }
 
@@ -258,7 +296,10 @@ mod tests {
                 "Too Many Requests: retry after 35",
                 34.2
             )]),
-            Some(Err(limited(35)))
+            Some(Outcome::Failed {
+                message_id: 1007,
+                error: limited(35),
+            })
         );
         assert_eq!(
             refusal(429, "Too Many Requests: retry after 12".to_owned(), 0.0),

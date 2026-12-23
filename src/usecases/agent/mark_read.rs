@@ -43,6 +43,13 @@ where
     })
 }
 
+/// A chat, or a forum topic of it, to mark as read up to its newest message.
+struct ReadTarget {
+    topic_id: Option<i32>,
+    newest_message_id: i64,
+    unread_count: u32,
+}
+
 /// Marks the chat as read up to the newest message `chat` knows of, a forum
 /// in every topic that has something unread. Returns how many messages were
 /// unread: for a forum the sum over its topics, because its own count is not
@@ -52,24 +59,27 @@ where
     S: ChatLifecycle + ChatReadMarker + ForumTopicsSource,
 {
     let chat_id = chat.chat_id;
-    // (topic, its newest message, how many of its messages are unread)
-    let targets: Vec<(Option<i32>, i64, u32)> = if chat.is_forum {
+    let targets: Vec<ReadTarget> = if chat.is_forum {
         source
             .list_forum_topics(chat_id, DEFAULT_FORUM_TOPIC_PAGE_SIZE)
             .map_err(|_| AgentError::internal("Telegram did not return the forum topics."))?
             .into_iter()
             .filter(|topic| topic.unread_count > 0)
             .filter_map(|topic| {
-                Some((
-                    Some(topic.topic_id),
-                    topic.last_message_id?,
-                    topic.unread_count,
-                ))
+                Some(ReadTarget {
+                    topic_id: Some(topic.topic_id),
+                    newest_message_id: topic.last_message_id?,
+                    unread_count: topic.unread_count,
+                })
             })
             .collect()
     } else {
         chat.last_message_id
-            .map(|newest| (None, newest, chat.unread_count))
+            .map(|newest_message_id| ReadTarget {
+                topic_id: None,
+                newest_message_id,
+                unread_count: chat.unread_count,
+            })
             .into_iter()
             .collect()
     };
@@ -80,13 +90,13 @@ where
     let not_marked = |_| AgentError::internal("Telegram did not mark the chat as read.");
     // TDLib marks messages as read only in a chat that is open.
     source.open_chat(chat_id).map_err(not_marked)?;
-    let marked = targets.iter().try_for_each(|&(topic_id, newest, _)| {
-        source.mark_messages_read(chat_id, topic_id, vec![newest])
+    let marked = targets.iter().try_for_each(|target| {
+        source.mark_messages_read(chat_id, target.topic_id, vec![target.newest_message_id])
     });
     if source.close_chat(chat_id).is_err() {
         tracing::warn!(chat_id, "agent command: the chat did not close");
     }
     marked.map_err(not_marked)?;
 
-    Ok(targets.iter().map(|&(_, _, unread)| unread).sum())
+    Ok(targets.iter().map(|target| target.unread_count).sum())
 }

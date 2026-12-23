@@ -72,6 +72,8 @@ pub enum TdLibUpdate {
     /// `retry_after` is the wait in seconds a flood limit asks for.
     MessageSendFailed {
         old_message_id: i64,
+        /// The ID the failed message now has.
+        message_id: i64,
         code: i32,
         message: String,
         retry_after: f64,
@@ -143,6 +145,7 @@ impl TdLibUpdate {
         };
         Self::MessageSendFailed {
             old_message_id: update.old_message_id,
+            message_id: update.message.id,
             code: update.error.code,
             message: update.error.message,
             retry_after,

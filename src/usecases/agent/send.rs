@@ -8,7 +8,7 @@ use crate::{
         chat_lifecycle::{ChatLifecycle, ChatReadMarker},
         global_search::GlobalSearchSource,
         list_forum_topics::ForumTopicsSource,
-        load_messages::{HistoryPart, MessagesSource},
+        load_messages::MessagesSource,
         locate_message::MessageLocator,
         send_message::MAX_MESSAGE_LENGTH,
     },
@@ -17,7 +17,8 @@ use crate::{
 use super::{
     history,
     mark_read::mark_chat_read,
-    message::{MessageContext, MessageJson},
+    message::MessageJson,
+    unread::{newest_unread, unread_message_json},
     write_log_line, AccountSource, AgentError, ChatAddress, ChatDirectory, Delivery, DeliveryError,
     MessageDelivery, OutgoingText,
 };
@@ -141,7 +142,13 @@ where
     };
     tracing::info!("{}", write_log_line("send", chat_id, id));
 
-    let marked_read = before.is_some_and(|summary| mark_chat_read(source, &summary).is_ok());
+    let marked_read = before.is_some_and(|summary| {
+        mark_chat_read(source, &summary)
+            .inspect_err(|error| {
+                tracing::warn!(chat_id, error = %error.message, "agent command: sent, but the chat was not marked as read");
+            })
+            .is_ok()
+    });
 
     Ok(SendAnswer {
         message: SentJson {
@@ -154,23 +161,13 @@ where
     })
 }
 
-/// The newest of the `unread_count` unread messages of a chat, oldest first.
 fn missed<S>(source: &S, chat_id: i64, unread_count: u32) -> Result<MissedJson, AgentError>
 where
     S: MessagesSource + ChatDirectory,
 {
-    let limit = (unread_count as usize).min(MISSED_LIMIT);
-    let messages = history::list(source, chat_id, limit, HistoryPart::Latest)?
+    let messages = newest_unread(source, chat_id, unread_count, MISSED_LIMIT)?
         .into_iter()
-        .filter(|message| !message.is_outgoing)
-        .map(|message| {
-            let context = MessageContext {
-                chat_id,
-                topic_id: None,
-                full_text: false,
-            };
-            MessageJson::new(source, message, context)
-        })
+        .map(|message| unread_message_json(source, chat_id, message))
         .collect();
 
     Ok(MissedJson {

@@ -44,6 +44,12 @@ where
         None => None,
     };
     let cursor = query.cursor.as_deref().unwrap_or_default();
+    // The cursor of a search in one chat is the ID of a message.
+    if chat_id.is_some() && !cursor.is_empty() && cursor.parse::<i64>().is_err() {
+        return Err(AgentError::usage(
+            "the cursor is not one a search in this chat returned",
+        ));
+    }
     let found = source
         .find_messages(chat_id, &query.text, cursor, query.limit as usize)
         .map_err(|_| AgentError::internal("Telegram did not answer the message search."))?;
@@ -51,11 +57,12 @@ where
     let next = found.next_cursor.map(|cursor| {
         let chat = chat_id.map_or_else(String::new, |id| format!(" --chat {id}"));
         let full_text = if query.full_text { " --full-text" } else { "" };
+        // The text comes last, after `--`: it may look like a flag.
         format!(
-            "rtg agent search {}{chat} --limit {} --cursor {}{full_text}",
-            shell_quoted(&query.text),
+            "rtg agent search{chat} --limit {} --cursor {}{full_text} -- {}",
             query.limit,
-            shell_quoted(&cursor)
+            shell_quoted(&cursor),
+            shell_quoted(&query.text)
         )
     });
     let messages = found

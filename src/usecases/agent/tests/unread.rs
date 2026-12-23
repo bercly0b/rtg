@@ -182,3 +182,27 @@ fn the_digest_reads_the_chosen_chat_list_and_marks_nothing_as_read() {
         ]
     );
 }
+
+#[test]
+fn an_answer_the_user_sent_from_elsewhere_is_not_shown_as_unread() {
+    let mut telegram = StubTelegram::with_chats(vec![vasya(2)]);
+    telegram.messages = HashMap::from([(
+        VASYA,
+        vec![
+            message(130, "or 8?"),
+            crate::domain::message::Message {
+                is_outgoing: true,
+                ..message(131, "sent from the phone")
+            },
+        ],
+    )]);
+
+    let answer =
+        serde_json::to_value(unread(&telegram, &query()).expect("an answer")).expect("JSON");
+
+    let entry = &answer["chats"][0];
+    assert_eq!(entry["messages"].as_array().map(Vec::len), Some(1));
+    assert_eq!(entry["messages"][0]["id"], 130);
+    assert_eq!(entry["more_unread"], 1);
+    assert_eq!(entry["next"], "rtg agent history 987654321 --before 130");
+}

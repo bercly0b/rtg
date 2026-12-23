@@ -114,7 +114,8 @@ fn message_text(
     stdin
         .read_to_string(&mut text)
         .map_err(|_| AgentError::usage("the text on stdin is not UTF-8 text"))?;
-    Ok(text)
+    // `echo` and a here-document end the text with a line break of their own.
+    Ok(text.trim_end_matches(['\n', '\r']).to_owned())
 }
 
 fn run_on(
@@ -328,7 +329,7 @@ mod tests {
         );
         assert_eq!(
             message_text(None, false, stdin()),
-            Ok("line one\nline two\n".to_owned())
+            Ok("line one\nline two".to_owned())
         );
         assert_eq!(
             message_text(None, true, stdin()).expect_err("no text"),

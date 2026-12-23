@@ -84,7 +84,7 @@ fn search_in_every_chat_gives_each_message_with_its_chat_and_the_command_of_the_
                 r#""text":"here is the contract","attachment":{{"kind":"document","file_name":"contract.pdf"}}}},"#,
                 r#"{{"chat":{{"id":-1009876543210,"title":"News","type":"channel"}},"id":7,"#,
                 r#""date":"2026-12-22T08:00:07Z",{sender},"text":"a contract was signed"}}],"#,
-                r#""next":"rtg agent search \"contract\" --limit 2 --cursor \"1766390400_987654321_55512350\""}}"#
+                r#""next":"rtg agent search --limit 2 --cursor \"1766390400_987654321_55512350\" -- \"contract\""}}"#
             ),
             chat = VASYA_CHAT,
             sender = VASYA_SENDER
@@ -122,7 +122,7 @@ fn search_in_one_chat_continues_from_a_cursor_and_keeps_the_chat_and_the_full_te
     );
     assert!(
         answer.ends_with(
-            r#""next":"rtg agent search \"x\" --chat 987654321 --limit 20 --cursor \"4\" --full-text"}"#
+            r#""next":"rtg agent search --chat 987654321 --limit 20 --cursor \"4\" --full-text -- \"x\""}"#
         ),
         "{answer}"
     );
@@ -145,7 +145,7 @@ fn the_next_command_quotes_the_text_and_the_cursor_for_a_shell() {
 
     assert_eq!(
         serde_json::to_value(&answer).expect("JSON")["next"],
-        r#"rtg agent search "say \"hi\" for \$5 \`now\`" --limit 20 --cursor "a\\b""#
+        r#"rtg agent search --limit 20 --cursor "a\\b" -- "say \"hi\" for \$5 \`now\`""#
     );
 }
 
@@ -201,4 +201,22 @@ fn an_unknown_chat_and_a_search_telegram_does_not_answer_are_errors() {
     telegram.hits = None;
     let error = search(&telegram, &query("hi")).expect_err("no answer");
     assert_eq!(error.code, AgentErrorCode::Internal);
+}
+
+#[test]
+fn a_cursor_no_search_in_the_chat_returned_is_a_usage_error() {
+    let telegram = telegram_finding(Vec::new(), None);
+
+    let error = search(
+        &telegram,
+        &SearchQuery {
+            chat: Some(ChatAddress::Id(VASYA)),
+            cursor: Some("1766390400_987654321_55512350".to_owned()),
+            ..query("hi")
+        },
+    )
+    .expect_err("not a cursor of this search");
+
+    assert_eq!(error.code, AgentErrorCode::Usage);
+    assert_eq!(telegram.calls(), Vec::new());
 }

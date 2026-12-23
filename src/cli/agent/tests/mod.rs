@@ -326,3 +326,11 @@ fn the_new_commands_refuse_limits_above_the_maximum_titles_and_missing_arguments
         assert!(usage.starts_with(r#"{"error":{"code":"usage","#), "{usage}");
     }
 }
+
+#[test]
+fn agent_search_takes_a_text_that_looks_like_one_of_its_flags_after_two_dashes() {
+    assert!(matches!(
+        agent_command(&["search", "--limit", "5", "--", "--limit"]),
+        AgentCommand::Search { text, limit: 5, .. } if text == "--limit"
+    ));
+}

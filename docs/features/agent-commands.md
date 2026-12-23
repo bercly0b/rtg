@@ -219,7 +219,10 @@ with its newest unread messages, oldest first.
  "more_chats":5}
 ```
 
-`chat` is a chat in its full form, `last_message` included. `more_unread` is
+`chat` is a chat in its full form, `last_message` included. The messages are
+the incoming ones among the newest `unread_count` messages of the chat, at most
+`--per-chat` of them looked at: an answer the user sent from elsewhere without
+reading is not shown as unread. `more_unread` is
 the number of unread messages of a chat left out, `next` the command that reads
 them. `more_chats` is the number of unread chats left out; the agent asks again
 with a larger `--chats`. Like `chats --unread`, the digest looks through the
@@ -270,14 +273,16 @@ searches behind global search and in-chat search of the TUI.
    "id":55512350,"date":"2026-12-22T08:10:00Z","sender":{"id":987654321,"name":"Vasya"},
    "text":"here is the contract","attachment":{"kind":"document","file_name":"contract.pdf"}}
  ],
- "next":"rtg agent search \"contract\" --limit 1 --cursor \"1766390400_987654321_55512350\""}
+ "next":"rtg agent search --limit 1 --cursor \"1766390400_987654321_55512350\" -- \"contract\""}
 ```
 
 The cursor is the `next_offset` string TDLib returns, or its
 `next_from_message_id` for a search in one chat. It is opaque: the agent passes
 it back unchanged and does not build one itself. `next` is absent on the last
-page. It keeps `--chat`, `--limit` and `--full-text`, and quotes the text and
-the cursor for a POSIX shell.
+page. It keeps `--chat`, `--limit` and `--full-text`, quotes the text and the
+cursor for a POSIX shell, and puts the text last, after `--`, because a text
+may look like a flag. A cursor that a search in one chat cannot have returned
+is a `usage` error.
 
 TDLib chooses how many messages a page holds, so a page may be shorter than
 `--limit` while `next` is still there.
@@ -286,7 +291,8 @@ TDLib chooses how many messages a page holds, so a page may be shorter than
 
 A write command. Sends `TEXT` as plain text, without Markdown or other markup;
 without `TEXT` it reads the text from stdin, which spares the agent from
-quoting a long message for the shell. A text longer than Telegram's limit of
+quoting a long message for the shell; the line breaks at the end of stdin are
+dropped. A text longer than Telegram's limit of
 4096 characters is refused with `message_too_long`; the command does not split
 it.
 
@@ -303,7 +309,8 @@ it.
   no `id` yet, and the exit code is still 0: TDLib keeps the message in its
   queue and sends it on the next start. The agent guide forbids sending it
   again. If Telegram refuses the message, the command fails as `internal` with
-  Telegram's reason in `message`, or as `rate_limited`.
+  Telegram's reason in `message`, or as `rate_limited`; the failed message is
+  deleted from the chat.
 - **Reading.** Sending always marks the whole chat as read, a forum in every
   topic: up to the newest message the chat had right before the message went
   out, so a message that arrives during the send stays unread. There is no flag
