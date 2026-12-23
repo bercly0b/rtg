@@ -143,7 +143,7 @@ fn a_reply_names_the_message_it_answers() {
 }
 
 #[test]
-fn a_reply_in_a_forum_goes_to_the_topic_of_the_message_and_reports_nothing_missed() {
+fn a_reply_in_a_forum_goes_to_the_topic_of_the_message_and_marks_only_that_topic_as_read() {
     let mut telegram = StubTelegram::with_chats(vec![forum(120)]);
     telegram.messages = HashMap::from([(FORUM, vec![message(50, "did anyone try?")])]);
     telegram.message_topics = HashMap::from([(50, 7)]);
@@ -167,7 +167,31 @@ fn a_reply_in_a_forum_goes_to_the_topic_of_the_message_and_reports_nothing_misse
             delivered(FORUM, Some(7), "I did", Some(50)),
             Call::Open(FORUM),
             Call::MarkRead(FORUM, Some(7), vec![50]),
-            Call::MarkRead(FORUM, Some(9), vec![60]),
+            Call::Close(FORUM),
+        ]
+    );
+}
+
+#[test]
+fn a_message_to_a_forum_without_a_reply_marks_only_its_general_topic_as_read() {
+    let mut telegram = StubTelegram::with_chats(vec![forum(120)]);
+    let general = crate::domain::forum_topic::ForumTopicSummary {
+        is_general: true,
+        ..topic(1, 2, Some(40))
+    };
+    telegram.topics = HashMap::from([(FORUM, vec![topic(7, 3, Some(50)), general])]);
+    let query = SendQuery::new(ChatAddress::Id(FORUM), "hello".to_owned(), None).expect("text");
+
+    assert_eq!(
+        json(send(&telegram, &query)),
+        r#"{"message":{"id":700,"date":"2026-12-22T08:00:00Z","status":"sent"},"marked_read":true}"#
+    );
+    assert_eq!(
+        telegram.calls(),
+        vec![
+            delivered(FORUM, None, "hello", None),
+            Call::Open(FORUM),
+            Call::MarkRead(FORUM, Some(1), vec![40]),
             Call::Close(FORUM),
         ]
     );

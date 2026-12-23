@@ -33,7 +33,7 @@ where
     let summary = source
         .chat_summary(found.chat_id)
         .ok_or_else(|| AgentError::chat_not_found(chat))?;
-    let was_unread = mark_chat_read(source, &summary)?;
+    let was_unread = mark_chat_read(source, &summary, ForumScope::EveryTopic)?;
     tracing::info!("{}", write_log_line("mark-read", found.chat_id, None));
 
     Ok(MarkReadAnswer {
@@ -50,11 +50,23 @@ struct ReadTarget {
     unread_count: u32,
 }
 
+/// The topics of a forum to mark as read.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum ForumScope {
+    EveryTopic,
+    /// The topic a message went to; General when it named none.
+    TopicOf(Option<i32>),
+}
+
 /// Marks the chat as read up to the newest message `chat` knows of, a forum
-/// in every topic that has something unread. Returns how many messages were
-/// unread: for a forum the sum over its topics, because its own count is not
-/// to be trusted.
-pub(super) fn mark_chat_read<S>(source: &S, chat: &ChatSummary) -> Result<u32, AgentError>
+/// in the topics of `scope` that have something unread. Returns how many
+/// messages were unread: for a forum the sum over those topics, because its
+/// own count is not to be trusted.
+pub(super) fn mark_chat_read<S>(
+    source: &S,
+    chat: &ChatSummary,
+    scope: ForumScope,
+) -> Result<u32, AgentError>
 where
     S: ChatLifecycle + ChatReadMarker + ForumTopicsSource,
 {
@@ -65,6 +77,11 @@ where
             .map_err(|_| AgentError::internal("Telegram did not return the forum topics."))?
             .into_iter()
             .filter(|topic| topic.unread_count > 0)
+            .filter(|topic| match scope {
+                ForumScope::EveryTopic => true,
+                ForumScope::TopicOf(Some(topic_id)) => topic.topic_id == topic_id,
+                ForumScope::TopicOf(None) => topic.is_general,
+            })
             .filter_map(|topic| {
                 Some(ReadTarget {
                     topic_id: Some(topic.topic_id),

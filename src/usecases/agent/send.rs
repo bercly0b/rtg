@@ -16,7 +16,7 @@ use crate::{
 
 use super::{
     history,
-    mark_read::mark_chat_read,
+    mark_read::{mark_chat_read, ForumScope},
     message::MessageJson,
     unread::{newest_unread, unread_message_json},
     write_log_line, AccountSource, AgentError, ChatAddress, ChatDirectory, Delivery, DeliveryError,
@@ -143,7 +143,7 @@ where
     tracing::info!("{}", write_log_line("send", chat_id, id));
 
     let marked_read = before.is_some_and(|summary| {
-        mark_chat_read(source, &summary)
+        mark_chat_read(source, &summary, ForumScope::TopicOf(topic_id))
             .inspect_err(|error| {
                 tracing::warn!(chat_id, error = %error.message, "agent command: sent, but the chat was not marked as read");
             })

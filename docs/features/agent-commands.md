@@ -311,8 +311,9 @@ it.
   again. If Telegram refuses the message, the command fails as `internal` with
   Telegram's reason in `message`, or as `rate_limited`; the failed message is
   deleted from the chat.
-- **Reading.** Sending always marks the whole chat as read, a forum in every
-  topic: up to the newest message the chat had right before the message went
+- **Reading.** Sending always marks the whole chat as read; in a forum, only
+  the topic the message went to, so that unread messages of other topics are
+  not lost. It marks up to the newest message the chat had right before the message went
   out, so a message that arrives during the send stays unread. There is no flag
   to turn this off. `marked_read` is absent when the message went out and the
   marking failed. A refused message marks nothing.
