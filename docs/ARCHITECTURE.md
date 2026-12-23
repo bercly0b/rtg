@@ -98,8 +98,8 @@ Examples: `config/`, `StorageLayout`, `logging.rs`, `secrets.rs`, `stubs.rs`.
 | File | Role |
 |------|------|
 | `main.rs` | Binary entry point. Declares top-level modules, parses CLI args, installs panic hooks, delegates to `app::run()`. |
-| `app.rs` | Application dispatch. Routes between `Run` (TUI startup), `Logout` and `Update` flows. Composition root. |
-| `cli.rs` | CLI argument definitions (clap). Subcommands: `Run` (default — launch TUI), `Logout` (disconnect and clear session), `Update` (self-update, see [`features/self-update.md`](features/self-update.md)). |
+| `app.rs` | Application dispatch. Routes between `Run` (TUI startup), `Logout`, `Update` and `Agent` flows. Composition root. `app/agent.rs` runs one agent command as a one-shot process. |
+| `cli.rs` | CLI argument definitions (clap). Subcommands: `Run` (default — launch TUI), `Logout` (disconnect and clear session), `Update` (self-update, see [`features/self-update.md`](features/self-update.md)), `Agent` (agent commands, see [`features/agent-commands.md`](features/agent-commands.md)). |
 
 When adding a new top-level command or changing the startup sequence, start from `cli.rs` → `app.rs`.
 

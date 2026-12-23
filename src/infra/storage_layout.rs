@@ -47,6 +47,12 @@ impl StorageLayout {
         self.config_dir.join("rtg.lock")
     }
 
+    /// Returns the path of the lock an agent command holds next to the
+    /// instance lock, which tells its run apart from the TUI's.
+    pub fn agent_lock_file(&self) -> PathBuf {
+        self.config_dir.join("rtg.agent.lock")
+    }
+
     /// Returns the directory for TDLib's SQLite database.
     pub fn tdlib_database_dir(&self) -> PathBuf {
         self.cache_dir.join("tdlib")

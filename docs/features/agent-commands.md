@@ -6,8 +6,9 @@ binary, on behalf of the account RTG is already signed in to. They live in the
 (agent, agent command, write command, agent access, agent skill, agent guide,
 unread digest, missed message) are defined in the [glossary](../../GLOSSARY.md).
 
-This is the specification of the first iteration. Nothing here is implemented
-yet.
+This is the specification of the first iteration. Implemented so far:
+`whoami`, `folders`, `chats` and `history`. The other commands are specified
+here and not built yet.
 
 ```
 $ rtg agent unread
@@ -50,13 +51,17 @@ Every agent command is a one-shot process (ADR 0004):
 
 ### The lock
 
-`rtg.lock` records who holds it: the TUI or an agent command.
+Whoever starts TDLib holds `rtg.lock`: the TUI, `rtg logout` or an agent
+command. An agent command also holds `rtg.agent.lock` for its whole run, and
+that is how the holder of `rtg.lock` is told: taken while `rtg.agent.lock` is
+free, it belongs to the TUI. The holder is not written into `rtg.lock` itself,
+because another process cannot read a locked file on Windows.
 
 | Who asks | Holder | What happens |
 |---|---|---|
 | agent command | TUI | fails at once with `tui_running` |
 | agent command | another agent command | waits, then fails with `busy` |
-| `rtg run` | agent command | waits, then fails with a message that an agent command is running |
+| `rtg run`, `rtg logout` | agent command | waits, then fails with a message that an agent command is running |
 | `rtg run`, `rtg logout` | TUI | fails at once, as today |
 
 Agents often start several calls at once, so a command waiting for another
@@ -153,12 +158,14 @@ picks the archive, `--folder F` a folder. The two flags exclude each other.
  "folders":[{"id":2,"title":"Work","unread_chat_count":3},{"id":5,"title":"Family","unread_chat_count":0}]}
 ```
 
+`unread_chat_count` is absent for a chat list whose count Telegram has not
+reported in this run.
+
 ### `chats [--archive | --folder F] [--unread] [--query TEXT] [--limit N]`
 
 Lists the chats of a chat list in its own order. `--unread` keeps the chats
-that have something unread. `--query` keeps the chats whose title or username
-matches, and with a leading `@` does a username lookup that also finds a chat
-the account has never opened.
+that have something unread. `--query` finds a chat by its title, the name of a
+contact or a username.
 
 ```json
 {"chats":[
@@ -172,6 +179,26 @@ the account has never opened.
 
 A chat list has no cursor: RTG loads its first N chats. `"more": true` means
 the list is longer than `--limit`; the agent asks again with a larger limit.
+
+`--query TEXT` without `--archive` and `--folder` searches every chat the
+account knows, in any chat list or in none, and its contacts: TDLib's
+`searchChats` and `searchContacts`, which need no server and match the
+beginnings of words. The chats come in the order of the search, not of a chat
+list. A contact the account has never written to comes as a chat with
+`"unread_count": 0` and no `last_message`. With `--archive` or `--folder`,
+`--query` keeps the chats of that list whose title or username contains the
+text.
+
+`--unread` and `--query` look through the first 500 chats of the list or of
+the search, the maximum of `--limit`, and `--limit` then counts the chats that
+are kept: a filter finds a chat that is not near the top. With a filter
+`"more": true` means that more chats match, or that there are more than 500
+chats to look through.
+
+`--query @name` looks up exactly that username on the server and also finds a
+chat the account has never opened. Such a chat may be in no chat list, so it
+carries only `id`, `title`, `type`, `username` and `is_forum`. The chat list
+flags and `--unread` do not apply to this lookup.
 
 ### `unread [--archive | --folder F] [--chats N] [--per-chat N]`
 
@@ -219,6 +246,12 @@ the newest messages.
 ```
 
 `next` reads the older page and is absent when the chat has no older messages.
+After `--after` it reads the page before the oldest message returned, and is
+absent when nothing is newer than `MSG_ID`. It keeps `--limit` and
+`--full-text`.
+
+`--before` and `--after` fail with `message_not_found` when the chat has no
+message with that ID.
 
 ### `search TEXT [--chat CHAT] [--limit N] [--cursor C] [--full-text]`
 
@@ -426,14 +459,21 @@ their own kind where a port exists.
 | chats of a chat list | `ListChatsSource` (takes `ChatListKind`, folders included) |
 | finding chats, both message searches | `GlobalSearchSource` |
 | messages of a chat | `MessagesSource` |
+| whether a message exists, the forum topic of a message | `MessageLocator` |
 | sending | `MessageSender` |
 | marking as read | `ChatReadMarker` (takes a forum topic) |
 | folders and unread chat counts | `ChatFolders`, pushed by TDLib |
 
-Parsing lives in `src/cli.rs` next to the existing commands. Where the command
-logic and the JSON shapes go is settled against
-[ARCHITECTURE.md](../ARCHITECTURE.md) in the first implementation ticket; the
-answer types are not domain types and do not belong in `domain`.
+| Part | Where |
+|---|---|
+| parsing, the usage error | `src/cli/agent.rs`, under `src/cli.rs` with the existing commands |
+| the one-shot process: agent access, the lock, starting and closing TDLib | `src/app/agent.rs` |
+| command logic, the answer and error types, the lock | `src/usecases/agent/` |
+| what no port of the TUI gives: the account, waiting for TDLib to catch up, the folders with their unread chat counts, a chat by its ID, a sender's username | ports in `src/usecases/agent/ports.rs`, implemented in `src/telegram/agent_impl.rs` |
+| `[agent] access` | `src/infra/config/` |
+
+The answer types are not domain types: they are the JSON an agent reads, so
+they live next to the command logic in `usecases`, not in `domain`.
 
 ## Testing
 

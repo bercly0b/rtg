@@ -68,6 +68,11 @@ impl LocalTime {
         self.timestamp.as_millisecond()
     }
 
+    /// The moment in UTC as RFC 3339, to the second: `2026-12-22T09:14:03Z`.
+    pub fn rfc3339_utc(self) -> String {
+        self.timestamp.strftime("%Y-%m-%dT%H:%M:%SZ").to_string()
+    }
+
     /// Formats with a `strftime` string, e.g. `%H:%M`.
     pub fn format(self, strftime: &str) -> String {
         self.civil.strftime(strftime).to_string()
@@ -110,6 +115,13 @@ mod tests {
         assert_eq!(time.format("%-d %b"), "6 Nov");
         assert_eq!(time.format("%Y%m%d_%H%M%S"), "20261106_090500");
         assert_eq!(time.year(), 2026);
+    }
+
+    #[test]
+    fn rfc3339_is_in_utc_whatever_the_system_time_zone() {
+        let time = LocalTime::from_unix_millis(1_797_930_843_999).expect("in range");
+
+        assert_eq!(time.rfc3339_utc(), "2026-12-22T09:14:03Z");
     }
 
     #[test]

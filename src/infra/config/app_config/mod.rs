@@ -19,6 +19,7 @@ pub struct AppConfig {
     pub keys: KeysConfig,
     pub updates: UpdatesConfig,
     pub layout: LayoutConfig,
+    pub agent: AgentConfig,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -288,6 +289,21 @@ impl From<ColumnsConfig> for LayoutColumns {
             ColumnsConfig::Two => Self::Two,
         }
     }
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Default)]
+pub struct AgentConfig {
+    pub access: AgentAccess,
+}
+
+/// How much agent commands may do.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum AgentAccess {
+    Off,
+    #[default]
+    Read,
+    All,
 }
 
 #[cfg(test)]

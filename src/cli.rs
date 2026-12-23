@@ -1,6 +1,10 @@
-use std::path::PathBuf;
+use std::{ffi::OsString, path::PathBuf, process::ExitCode};
 
 use clap::{Parser, Subcommand};
+
+mod agent;
+
+pub use agent::AgentCommand;
 
 #[derive(Debug, Parser)]
 #[command(name = "rtg", version, about = "RTG — Telegram TUI client")]
@@ -21,9 +25,28 @@ pub enum Command {
     Logout,
     /// Update rtg to the latest release (installs made by the release installer)
     Update,
+    /// Commands for an agent: they answer in JSON and never open the TUI
+    Agent {
+        #[command(subcommand)]
+        command: AgentCommand,
+    },
 }
 
 impl Cli {
+    /// Parses the process arguments. A mistake in an agent command is
+    /// reported the way agent commands report errors; any other mistake, and
+    /// `--help`, the way clap does.
+    pub fn parse_or_exit() -> Result<Self, ExitCode> {
+        let args: Vec<OsString> = std::env::args_os().collect();
+        Self::try_parse_from(&args).map_err(|error| match agent::usage_error(&args, &error) {
+            Some(usage) => {
+                eprintln!("{}", usage.to_json());
+                ExitCode::from(usage.code.exit_code())
+            }
+            None => error.exit(),
+        })
+    }
+
     pub fn command_or_default(&self) -> Command {
         self.command.clone().unwrap_or(Command::Run)
     }

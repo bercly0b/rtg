@@ -327,6 +327,11 @@ impl TdLibAuthBackend {
         self.client.close()
     }
 
+    /// The signed-in user, as TDLib's `getMe` gives it.
+    pub fn me(&self) -> Result<tdlib_rs::types::User, TdLibError> {
+        self.client.get_me()
+    }
+
     /// Takes the typed update receiver from the underlying TDLib client.
     pub fn take_update_receiver(
         &self,

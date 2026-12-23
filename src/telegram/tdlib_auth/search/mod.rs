@@ -1,8 +1,10 @@
 use tdlib_rs::enums::{
-    ChatType as TdChatType, InternalLinkType, MessageSender, MessageTopic, SearchMessagesFilter,
+    ChatList, ChatType as TdChatType, InternalLinkType, MessageSender, MessageTopic,
+    SearchMessagesFilter,
 };
 use tdlib_rs::types::{Chat, FoundChatMessages, Message, Usernames};
 
+use crate::domain::chat::ChatSummary;
 use crate::domain::global_search_state::{
     ChatScope, FoundChat, FoundMessage, FoundMessagesPage, SearchedChat, CHATS_LIMIT,
     MESSAGES_PAGE_SIZE,
@@ -14,7 +16,7 @@ use crate::usecases::global_search::GlobalSearchError;
 use crate::usecases::locate_message::LocateMessageError;
 use crate::usecases::pinned_messages::PinnedMessagesError;
 
-use super::chat_list::{resolve_user, ChatDataResolver};
+use super::chat_list::{build_summaries_from_ids, resolve_user, ChatDataResolver};
 use super::error_mapping::is_unknown_username;
 use super::TdLibAuthBackend;
 
@@ -42,6 +44,58 @@ impl TdLibAuthBackend {
             .into_iter()
             .filter_map(|chat_id| found_chat(&*self.client, chat_id))
             .collect())
+    }
+
+    /// Finds known chats by title and username via `searchChats` and
+    /// contacts by name via `searchContacts`, both offline, and summarizes
+    /// them as the main chat list would.
+    pub fn find_chat_summaries(
+        &self,
+        query: &str,
+        limit: usize,
+    ) -> Result<Vec<ChatSummary>, GlobalSearchError> {
+        let td_limit = i32::try_from(limit).unwrap_or(i32::MAX);
+        // `searchChats` knows only the chats TDLib has loaded in this run,
+        // and a fresh process has loaded none.
+        for list in [ChatList::Main, ChatList::Archive] {
+            if let Err(error) = self.client.get_chats(list, td_limit) {
+                tracing::debug!(error = %error, "a chat list did not load before the chat search");
+            }
+        }
+        let chat_ids = self
+            .client
+            .search_chats(query, td_limit)
+            .map_err(|error| unavailable(&error))?;
+        let contact_chat_ids = self
+            .client
+            .search_contacts(query, td_limit)
+            .map(|user_ids| self.private_chat_ids(user_ids))
+            .map_err(|error| unavailable(&error))?;
+
+        Ok(build_summaries_from_ids(
+            &*self.client,
+            &ChatList::Main,
+            merged_chat_ids(chat_ids, contact_chat_ids, limit),
+            false,
+        ))
+    }
+
+    /// Describes the chat with this ID; `None` when TDLib does not know it.
+    pub fn found_chat(&self, chat_id: i64) -> Option<FoundChat> {
+        found_chat(&*self.client, chat_id)
+    }
+
+    /// The username of a message sender; `None` when there is none or TDLib
+    /// does not know the sender.
+    pub fn sender_username(&self, sender: crate::domain::message::MessageSender) -> Option<String> {
+        use crate::domain::message::MessageSender as Sender;
+
+        match sender {
+            Sender::User(user_id) => resolve_user(&*self.client, self.client.cache(), user_id)?
+                .usernames
+                .and_then(first_active_username),
+            Sender::Chat(chat_id) => self.found_chat(chat_id)?.username,
+        }
     }
 
     /// Reads the username out of a link to a public chat via
@@ -170,6 +224,19 @@ impl TdLibAuthBackend {
             })
             .collect()
     }
+}
+
+/// The found chats, then the chats of the found contacts that are not among
+/// them.
+fn merged_chat_ids(chat_ids: Vec<i64>, contact_chat_ids: Vec<i64>, limit: usize) -> Vec<i64> {
+    let mut merged = chat_ids;
+    for chat_id in contact_chat_ids {
+        if !merged.contains(&chat_id) {
+            merged.push(chat_id);
+        }
+    }
+    merged.truncate(limit);
+    merged
 }
 
 /// `next_from_message_id` is 0 on the last page.
