@@ -3,6 +3,18 @@
 User-visible changes in each RTG release. Releases up to v0.1.14 are listed on
 [GitHub Releases](https://github.com/bercly0b/rtg/releases).
 
+## 0.3.0 - 2026-12-23
+
+- Show the RTG paper plane logo on the start screen instead of the RTG lettering.
+- Show chat info with `I` in an open chat that has no messages, or whose messages are loading or failed to load.
+- Add agent commands, which an agent such as Claude Code or Codex runs while the TUI is closed and which answer in JSON: `rtg agent whoami` (the signed-in account), `rtg agent folders` (the folders with their unread chat counts), `rtg agent chats` (the chats of the main list, the archive or a folder; finds a chat by title or username) and `rtg agent history` (the messages of a chat, page by page).
+- Add the `[agent] access` option, which sets what agent commands may do: `"off"`, `"read"` (the default) or `"all"`.
+- Add the agent command `rtg agent unread`: the unread digest of the main list, the archive or a folder, with the newest unread messages of each chat.
+- Add the agent command `rtg agent search`: finds messages by text in every chat or in one, page by page.
+- Add the write commands `rtg agent send` (sends a plain text message, also as a reply, and reports the messages that were unread) and `rtg agent mark-read`. They work only with `access = "all"` in the `[agent]` section.
+- Add `rtg agent setup`, which writes the agent skill for Claude Code (`~/.claude/skills/rtg/`) and for agents that read `~/.agents/skills/` (Codex, Gemini CLI, Cursor, OpenCode, Copilot), and `rtg agent guide`, which prints the description of the agent commands for the installed version. How to set an agent up: `docs/AGENT-COMMANDS.md`.
+- Mark scam and fake chats and chats with strangers in the chat list.
+
 ## 0.2.0 - 2026-12-20
 
 - Open a chat by its username from global search: type `@username` or paste a `t.me/username` link, even for someone outside your chats and contacts.
