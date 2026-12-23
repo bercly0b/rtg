@@ -6,8 +6,8 @@ binary, on behalf of the account RTG is already signed in to. They live in the
 (agent, agent command, write command, agent access, agent skill, agent guide,
 unread digest, missed message) are defined in the [glossary](../../GLOSSARY.md).
 
-This is the specification of the first iteration. Implemented so far: every
-command but `setup` and `guide`, which are specified here and not built yet.
+This is the specification of the first iteration; all of it is implemented.
+The page for users is [docs/AGENT-COMMANDS.md](../AGENT-COMMANDS.md).
 
 ```
 $ rtg agent unread
@@ -39,8 +39,8 @@ Deliberately left out:
 
 Every agent command is a one-shot process (ADR 0004):
 
-1. Read the config and check agent access. `setup` and `guide` stop here: they
-   need neither the lock nor Telegram.
+1. Read the config and check agent access. `setup` and `guide` never get
+   here: they need neither the config, nor the lock, nor Telegram.
 2. Take `rtg.lock`.
 3. Start TDLib on the database the TUI uses. Without an authorised session the
    command fails with `not_logged_in`; it never starts a sign-in.
@@ -75,9 +75,11 @@ command is the normal case, not an error.
 | catching up with the server | 10 s |
 | delivery confirmation of a sent message | 15 s |
 
-These are starting values. The cold start of TDLib and the time `close` takes
-have not been measured on a real account; the first implementation ticket
-measures them and corrects the table.
+Measured on a real account on macOS (release build, about 40 unread chats):
+`whoami` answers in 0.5 s, the first run after a pause in 2 s, `unread` in
+1 s, a send in under 1 s; closing TDLib takes 35 to 40 ms of that. Six
+commands started at once all finish within 3.2 s. The waits leave a wide
+margin, so the starting values stay.
 
 ### Freshness
 
@@ -453,7 +455,13 @@ directories:
   Copilot.
 
 It does not look for installed agents. Running it again overwrites the files.
-It prints the paths it wrote, as JSON.
+It prints the paths it wrote, as JSON:
+
+```json
+{"skills":["/home/ivan/.claude/skills/rtg/SKILL.md","/home/ivan/.agents/skills/rtg/SKILL.md"]}
+```
+
+A file that cannot be written fails the command as `internal`.
 
 The agent skill is thin: a name, a description of when to turn to RTG, and one
 instruction to run `rtg agent guide` and follow it. It uses only the fields of
@@ -465,11 +473,11 @@ If its text ever changes, the user runs `rtg agent setup` again.
 
 ### Supported agents
 
-Claude Code and Codex are checked by hand before a release. The other agents
-that read the same format are listed in the user documentation with their
-paths and marked as not checked. Codex needs a note of its own: its shell runs
-commands without network access by default, so `rtg agent` needs an approval
-there or `network_access = true`.
+The user documentation lists the agents that read these directories with
+their paths. It does not say which of them were checked: a problem with one
+comes in as an issue. Codex needs a note of its own: its shell runs commands
+without network access by default, so `rtg agent` needs an approval there or
+`network_access = true`.
 
 ## User documentation
 
@@ -500,6 +508,7 @@ their own kind where a port exists.
 | parsing, the usage error | `src/cli/agent.rs`, under `src/cli.rs` with the existing commands |
 | the one-shot process: agent access, the lock, starting and closing TDLib | `src/app/agent.rs` |
 | command logic, the answer and error types, the lock | `src/usecases/agent/` |
+| the agent guide and the agent skill, as Markdown built into the binary | `src/usecases/agent/guide.md`, `skill.md` |
 | what no port of the TUI gives: the account, waiting for TDLib to catch up, the folders with their unread chat counts, a chat by its ID, a sender's username, a message search with a page size and whole messages (`MessageSearch`), a send that waits for Telegram's answer (`MessageDelivery`) | ports in `src/usecases/agent/ports.rs`, implemented in `src/telegram/agent_impl.rs` |
 | `[agent] access` | `src/infra/config/` |
 
@@ -520,13 +529,13 @@ No test talks to Telegram.
   at once, and what each reports.
 - **Agent access** is tested for every command at every value.
 - **`setup`** is tested against a temporary home directory.
+- **The agent guide** is tested to describe every command of the group and
+  every error code, so a new one without a description fails a test.
 
 What only a real account shows is checked by hand and listed below.
 
 ## To verify during implementation
 
-- The cold start of TDLib to an answer and the time `close` takes, on a real
-  account; correct the waiting times.
 - What a second process meets on a held database on macOS, Linux and Windows.
 - That `mark-read` on a forum clears every topic through `ChatReadMarker`.
 - Whether sending shows the user online for a moment.

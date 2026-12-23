@@ -1,0 +1,4 @@
+# Built into the binary with `include_str!`: a checkout on Windows must not
+# turn their line ends into CRLF.
+src/usecases/agent/guide.md text eol=lf
+src/usecases/agent/skill.md text eol=lf

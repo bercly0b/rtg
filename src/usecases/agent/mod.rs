@@ -13,6 +13,7 @@ mod message;
 mod ports;
 mod search;
 mod send;
+mod skill;
 mod unread;
 mod whoami;
 
@@ -38,6 +39,7 @@ pub use ports::{
 };
 pub use search::{search, SearchQuery, DEFAULT_SEARCH_LIMIT, MAX_SEARCH_LIMIT};
 pub use send::{send, SendQuery};
+pub use skill::{install_skill, GUIDE};
 pub use unread::{
     unread, UnreadQuery, DEFAULT_UNREAD_CHATS, DEFAULT_UNREAD_PER_CHAT, MAX_UNREAD_CHATS,
     MAX_UNREAD_PER_CHAT,
