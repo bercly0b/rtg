@@ -2,7 +2,7 @@
 name = "rtg-tui"
 version = "0.3.0"
 edition = "2021"
-description = "RTG — a fast Telegram TUI client for the terminal, written in Rust"
+description = "RTG — a fast, cross-platform Telegram TUI client in Rust, with a CLI for AI agents"
 license = "MIT"
 repository = "https://github.com/bercly0b/rtg"
 homepage = "https://rozov1.xyz/projects/rtg/"
