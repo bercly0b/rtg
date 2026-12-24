@@ -9,7 +9,7 @@
 <h1 align="center">RTG — Telegram TUI client in Rust</h1>
 
 <h3 align="center">
-  Fast, vim-like terminal Telegram client (CLI/TUI), built on TDLib and ratatui.
+  Fast, vim-like terminal Telegram client (TUI/CLI), built on TDLib and ratatui.
 </h3>
 
 <div align="center">
@@ -22,10 +22,13 @@
 
 </div>
 
-RTG is a fast, keyboard-driven Telegram client for the terminal on Linux,
-macOS and Windows, written in Rust on top of
-[TDLib](https://core.telegram.org/tdlib). It strips Telegram down to its core — chats and messages. That's it. No stories. No
+RTG is a fast, keyboard-driven, cross-platform Telegram client for the
+terminal, written in Rust on top of
+[TDLib](https://core.telegram.org/tdlib). It runs on Linux, macOS and Windows. It strips Telegram down to its core — chats and messages. That's it. No stories. No
 ads. No notifications. Enjoy the silence.
+
+RTG also comes with a CLI for AI agents: Claude Code, Codex and others can read
+and send your messages through `rtg agent`.
 
 <p align="center">
   <img src="docs/assets/readme-demo.gif" alt="RTG demo: browsing the Telegram chat list with vim-like keys, searching chats, reading and sending messages, reacting to a message and viewing chat info in the terminal" width="800">
@@ -52,7 +55,7 @@ ads. No notifications. Enjoy the silence.
 
 ## Installation
 
-RTG runs on macOS, Linux and Windows.
+RTG runs on Linux, macOS and Windows.
 
 ### Install script
 
