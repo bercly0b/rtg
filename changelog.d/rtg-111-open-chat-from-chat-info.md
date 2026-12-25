@@ -1,0 +1,1 @@
+- Open the chat from its chat info popup with `Enter`.

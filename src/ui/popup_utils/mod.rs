@@ -64,11 +64,44 @@ pub fn content_sized_rect(
     centered(area, width, height)
 }
 
+/// The keys a scrollable popup names in its footer.
+#[derive(Debug, Clone, Copy)]
+pub struct PopupFooter<'a> {
+    /// A key with what it does, e.g. `Enter open chat`.
+    pub action: Option<&'a str>,
+    /// The keys that close the popup, e.g. `q, ? or Esc`.
+    pub close_keys: &'a str,
+}
+
+impl<'a> PopupFooter<'a> {
+    pub fn close(close_keys: &'a str) -> Self {
+        Self {
+            action: None,
+            close_keys,
+        }
+    }
+
+    fn fitting(self) -> String {
+        let keys = self.close_keys;
+        match self.action {
+            Some(action) => format!("{action}, {keys} close"),
+            None => format!("Press {keys} to close"),
+        }
+    }
+
+    fn scrolling(self) -> String {
+        let keys = self.close_keys;
+        match self.action {
+            Some(action) => format!("j/k scroll, {action}, {keys} close"),
+            None => format!("j/k scroll, {keys} close"),
+        }
+    }
+}
+
 /// Draws a content-sized popup whose `lines` scroll when they do not fit.
 ///
-/// `close_keys` names the keys that close the popup, e.g. `q, ? or Esc`;
-/// they go into the footer, which stays in place under the scrolled lines.
-/// `None` leaves the popup without a footer.
+/// `footer` stays in place under the scrolled lines. `None` leaves the popup
+/// without a footer.
 ///
 /// `scroll` is clamped to what is left below the visible lines and written
 /// back, so key presses past the end are dropped here.
@@ -78,17 +111,17 @@ pub fn render_scrollable_popup(
     title: &str,
     block: Block<'_>,
     lines: Vec<Line<'_>>,
-    close_keys: Option<&str>,
+    footer: Option<PopupFooter<'_>>,
     scroll: &mut PopupScroll,
 ) {
-    let footer = |text: String| {
+    let footer_lines = |text: String| {
         vec![
             Line::from(""),
             Line::from(Span::styled(text, styles::help_popup_footer_style())),
         ]
     };
-    let close_footer = close_keys.map(|keys| footer(format!("Press {keys} to close")));
-    let scroll_footer = close_keys.map(|keys| footer(format!("j/k scroll, {keys} close")));
+    let close_footer = footer.map(|footer| footer_lines(footer.fitting()));
+    let scroll_footer = footer.map(|footer| footer_lines(footer.scrolling()));
     let with_footer = |footer: &Option<Vec<Line<'static>>>| {
         let mut all = lines.clone();
         all.extend(footer.iter().flatten().cloned());

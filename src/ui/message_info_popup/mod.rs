@@ -28,9 +28,10 @@ pub fn render_message_info_popup(
         .padding(Padding::new(2, 2, 1, 1));
 
     let lines = build_info_lines(state);
-    let close_keys = matches!(state, MessageInfoPopupState::Loaded(_)).then_some("q, Esc or m");
+    let footer = matches!(state, MessageInfoPopupState::Loaded(_))
+        .then_some(popup_utils::PopupFooter::close("q, Esc or m"));
 
-    popup_utils::render_scrollable_popup(frame, area, title, block, lines, close_keys, scroll);
+    popup_utils::render_scrollable_popup(frame, area, title, block, lines, footer, scroll);
 }
 
 fn build_info_lines(state: &MessageInfoPopupState) -> Vec<Line<'static>> {

@@ -205,7 +205,7 @@ fn scrollable_popup_on(
                 " Title ",
                 popup_block().title(" Title "),
                 lines,
-                close_keys,
+                close_keys.map(PopupFooter::close),
                 scroll,
             );
         })
@@ -249,6 +249,48 @@ fn scrollable_popup_that_fits_ends_with_the_close_keys() {
         vec!["line 00", "line 01", "", "Press q or Esc to close"]
     );
     assert_eq!((rect.width, rect.height), (30, 4 + 4));
+}
+
+fn popup_with_an_action(height: u16, line_count: usize) -> Vec<String> {
+    use ratatui::{backend::TestBackend, Terminal};
+
+    let footer = PopupFooter {
+        action: Some("Enter open"),
+        close_keys: "q or Esc",
+    };
+    let mut terminal = Terminal::new(TestBackend::new(60, height)).unwrap();
+    terminal
+        .draw(|frame| {
+            render_scrollable_popup(
+                frame,
+                frame.area(),
+                " Title ",
+                popup_block().title(" Title "),
+                numbered_lines(line_count),
+                Some(footer),
+                &mut PopupScroll::default(),
+            );
+        })
+        .unwrap();
+    let buffer = terminal.backend().buffer();
+    let rect = rendered_border_rect(buffer).unwrap();
+    inner_rows(&rendered_rows(buffer), rect)
+}
+
+#[test]
+fn scrollable_popup_that_fits_names_its_action_before_the_close_keys() {
+    assert_eq!(
+        popup_with_an_action(40, 1),
+        vec!["line 00", "", "Enter open, q or Esc close"]
+    );
+}
+
+#[test]
+fn scrollable_popup_that_does_not_fit_names_its_action_after_the_scroll_keys() {
+    assert_eq!(
+        popup_with_an_action(12, 20).last().unwrap(),
+        "j/k scroll, Enter open, q or Esc close"
+    );
 }
 
 #[test]

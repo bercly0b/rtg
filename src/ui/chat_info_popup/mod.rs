@@ -48,9 +48,13 @@ pub fn render_chat_info_popup(
         .saturating_sub(ROW_INDENT + LABEL_WIDTH)
         .max(MIN_VALUE_WIDTH);
     let lines = build_info_lines(state, value_width);
-    let close_keys = matches!(state, ChatInfoPopupState::Loaded(_)).then_some("q, Esc or I");
+    let footer =
+        matches!(state, ChatInfoPopupState::Loaded(_)).then_some(popup_utils::PopupFooter {
+            action: Some("Enter open chat"),
+            close_keys: "q, Esc or I",
+        });
 
-    popup_utils::render_scrollable_popup(frame, area, title, block, lines, close_keys, scroll);
+    popup_utils::render_scrollable_popup(frame, area, title, block, lines, footer, scroll);
 }
 
 /// `value_width` is where row values wrap, keeping their lines in the

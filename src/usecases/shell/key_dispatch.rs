@@ -39,7 +39,7 @@ pub(super) fn dispatch_modal_key<D: TaskDispatcher>(
     } else if state.command_popup().is_some() {
         command_popup::handle_command_popup_key(&mut ctx.shell, ctx.media, key);
     } else if state.chat_info_popup().is_some() {
-        popups::handle_chat_info_popup_key(&mut ctx.shell, key);
+        popups::handle_chat_info_popup_key(&mut ctx.shell, ctx.open_chat_sync, key);
     } else if state.message_info_popup().is_some() {
         popups::handle_message_info_popup_key(&mut ctx.shell, key);
     } else if state.reaction_picker().is_some() {

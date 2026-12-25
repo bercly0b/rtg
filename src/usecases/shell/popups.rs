@@ -1,6 +1,7 @@
 use crate::{
     domain::{
-        chat_info_state::{ChatInfo, ChatInfoPopupState, ChatInfoSubject},
+        chat::ChatType,
+        chat_info_state::{ChatInfo, ChatInfoKind, ChatInfoPopupState, ChatInfoSubject, GroupKind},
         message_info_state::{MessageInfo, MessageInfoPopupState},
         popup_scroll::PopupScroll,
         reaction_picker_state::{AvailableReaction, ReactionPickerData, ReactionPickerState},
@@ -13,7 +14,10 @@ use crate::{
     },
 };
 
-use super::ShellCtx;
+use super::{
+    chat_open::{self, OpenChatSync},
+    ShellCtx,
+};
 
 pub(super) fn show_chat_info_popup<D: TaskDispatcher>(ctx: &mut ShellCtx<'_, D>) {
     let Some(chat) = ctx.state.chat_list().selected_chat() else {
@@ -94,13 +98,46 @@ fn handle_popup_scroll_key(scroll: &mut PopupScroll, key: &str) -> bool {
     true
 }
 
-pub(super) fn handle_chat_info_popup_key<D: TaskDispatcher>(ctx: &mut ShellCtx<'_, D>, key: &str) {
+pub(super) fn handle_chat_info_popup_key<D: TaskDispatcher>(
+    ctx: &mut ShellCtx<'_, D>,
+    sync: &mut OpenChatSync,
+    key: &str,
+) {
     if handle_popup_scroll_key(ctx.state.chat_info_scroll_mut(), key) {
         return;
     }
-    if matches!(key, "q" | "esc" | "I") {
-        ctx.state.close_chat_info_popup();
+    match key {
+        "q" | "esc" | "I" => ctx.state.close_chat_info_popup(),
+        "enter" => open_chat_of_info_popup(ctx, sync),
+        _ => {}
     }
+}
+
+/// Opens the chat of the loaded popup's Chat block the way a mention is
+/// opened: the chat may be in no chat list, and when the active list holds
+/// it the selection moves to it.
+fn open_chat_of_info_popup<D: TaskDispatcher>(ctx: &mut ShellCtx<'_, D>, sync: &mut OpenChatSync) {
+    let Some(ChatInfoPopupState::Loaded(info)) = ctx.state.chat_info_popup() else {
+        return;
+    };
+    let chat_id = info.chat.chat_id;
+    let title = info.title.clone();
+    let (chat_type, is_forum) = match &info.kind {
+        ChatInfoKind::User(user) if user.secret_chat.is_some() => (ChatType::Secret, false),
+        ChatInfoKind::User(_) | ChatInfoKind::Bot(_) => (ChatType::Private, false),
+        ChatInfoKind::Group(group) => (ChatType::Group, group.kind == Some(GroupKind::Forum)),
+        ChatInfoKind::Channel(_) => (ChatType::Channel, false),
+    };
+    ctx.state.close_chat_info_popup();
+
+    if let Some(forum) = ctx.state.forum_topic_list() {
+        if forum.parent_chat_id() == chat_id {
+            return;
+        }
+        super::forum::leave_forum(ctx, sync);
+    }
+    ctx.state.chat_list_mut().select_chat(chat_id);
+    chat_open::open_chat(ctx, sync, chat_id, title, chat_type, is_forum);
 }
 
 pub(super) fn handle_message_info_popup_key<D: TaskDispatcher>(
