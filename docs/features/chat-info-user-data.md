@@ -144,7 +144,9 @@ popup shows `Loading...` or an error, `Enter` does nothing.
   a forum topic the forum is left first.
 - **The chat is already open.** The popup closes and the focus goes to the
   messages panel. The chat is not reloaded and the selected message stays,
-  as with `Enter` in the chat list on the open chat.
+  as with `Enter` in the chat list on the open chat. A popup opened from the
+  messages of that chat only closes, so a history left away from the latest
+  messages by a message jump stays where it is.
 - **The forum of the open topic.** `Enter` only closes the popup; the user
   stays in the topic.
 

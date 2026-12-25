@@ -191,7 +191,7 @@ fn scrollable_popup_on(
     width: u16,
     height: u16,
     lines: Vec<Line<'static>>,
-    close_keys: Option<&str>,
+    footer: Option<PopupFooter<'_>>,
     scroll: &mut PopupScroll,
 ) -> (Vec<String>, Rect) {
     use ratatui::{backend::TestBackend, Terminal};
@@ -205,7 +205,7 @@ fn scrollable_popup_on(
                 " Title ",
                 popup_block().title(" Title "),
                 lines,
-                close_keys.map(PopupFooter::close),
+                footer,
                 scroll,
             );
         })
@@ -220,7 +220,13 @@ fn scrollable_popup(
     close_keys: Option<&str>,
     scroll: &mut PopupScroll,
 ) -> (Vec<String>, Rect) {
-    scrollable_popup_on(60, height, lines, close_keys, scroll)
+    scrollable_popup_on(
+        60,
+        height,
+        lines,
+        close_keys.map(PopupFooter::close),
+        scroll,
+    )
 }
 
 /// The popup's rows between its top and bottom padding, without the frame.
@@ -252,29 +258,18 @@ fn scrollable_popup_that_fits_ends_with_the_close_keys() {
 }
 
 fn popup_with_an_action(height: u16, line_count: usize) -> Vec<String> {
-    use ratatui::{backend::TestBackend, Terminal};
-
     let footer = PopupFooter {
         action: Some("Enter open"),
         close_keys: "q or Esc",
     };
-    let mut terminal = Terminal::new(TestBackend::new(60, height)).unwrap();
-    terminal
-        .draw(|frame| {
-            render_scrollable_popup(
-                frame,
-                frame.area(),
-                " Title ",
-                popup_block().title(" Title "),
-                numbered_lines(line_count),
-                Some(footer),
-                &mut PopupScroll::default(),
-            );
-        })
-        .unwrap();
-    let buffer = terminal.backend().buffer();
-    let rect = rendered_border_rect(buffer).unwrap();
-    inner_rows(&rendered_rows(buffer), rect)
+    let (rows, rect) = scrollable_popup_on(
+        60,
+        height,
+        numbered_lines(line_count),
+        Some(footer),
+        &mut PopupScroll::default(),
+    );
+    inner_rows(&rows, rect)
 }
 
 #[test]
@@ -400,8 +395,13 @@ fn scrollable_popup_is_wide_enough_for_the_scroll_hint() {
 fn scrollable_popup_wraps_the_scroll_hint_on_a_narrow_terminal() {
     let mut scroll = PopupScroll::default();
 
-    let (rows, rect) =
-        scrollable_popup_on(30, 12, numbered_lines(20), Some("q or Esc"), &mut scroll);
+    let (rows, rect) = scrollable_popup_on(
+        30,
+        12,
+        numbered_lines(20),
+        Some(PopupFooter::close("q or Esc")),
+        &mut scroll,
+    );
 
     assert_eq!(
         inner_rows(&rows, rect),

@@ -5,6 +5,7 @@ use crate::{
         message_info_state::{MessageInfo, MessageInfoPopupState},
         popup_scroll::PopupScroll,
         reaction_picker_state::{AvailableReaction, ReactionPickerData, ReactionPickerState},
+        shell_state::ActivePane,
     },
     usecases::{
         background::{BackgroundError, TaskDispatcher, CHAT_INFO_NOT_FOUND},
@@ -130,10 +131,14 @@ fn open_chat_of_info_popup<D: TaskDispatcher>(ctx: &mut ShellCtx<'_, D>, sync: &
     };
     ctx.state.close_chat_info_popup();
 
-    if let Some(forum) = ctx.state.forum_topic_list() {
-        if forum.parent_chat_id() == chat_id {
-            return;
-        }
+    // The user is already in the chat, or in a topic of the forum: opening
+    // it again would reload its history or drop the topic.
+    if ctx.state.active_pane() == ActivePane::Messages
+        && ctx.state.open_chat().chat_id() == Some(chat_id)
+    {
+        return;
+    }
+    if ctx.state.forum_topic_list().is_some() {
         super::forum::leave_forum(ctx, sync);
     }
     ctx.state.chat_list_mut().select_chat(chat_id);

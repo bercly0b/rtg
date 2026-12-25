@@ -1,6 +1,10 @@
 //! `Enter` in the chat info popup opens the chat of its Chat block.
 
-use super::*;
+use super::{
+    global_search::found_chat,
+    message_jump::{around_loaded, jump_started},
+    *,
+};
 use crate::domain::{
     chat::ChatType,
     chat_info_state::{
@@ -217,6 +221,32 @@ fn enter_on_the_open_chat_focuses_its_messages_without_reloading() {
         o.state().open_chat().selected_message().map(|m| m.id),
         selected
     );
+}
+
+#[test]
+fn enter_in_the_open_chat_keeps_a_history_that_is_away_from_the_latest_messages() {
+    let mut o = jump_started(found_chat(2, "Bob"), 500, None);
+    let mut window: Vec<Message> = (476..=524).map(|id| message(id, "msg")).collect();
+    for msg in &mut window {
+        msg.sender = Some(MessageSender::User(7));
+    }
+    around_loaded(&mut o, 2, 500, Ok(window));
+    assert!(!o.state().open_chat().at_latest());
+    let selected = o.state().open_chat().selected_message().map(|m| m.id);
+    press(&mut o, "I");
+    load(&mut o, info(2, "Bob", user(None)));
+    let opens = o.dispatcher.open_chat_dispatch_count();
+
+    press(&mut o, "enter");
+
+    assert!(o.state().chat_info_popup().is_none());
+    assert_eq!(o.state().active_pane(), ActivePane::Messages);
+    assert_eq!(o.state().open_chat().ui_state(), OpenChatUiState::Ready);
+    assert_eq!(
+        o.state().open_chat().selected_message().map(|m| m.id),
+        selected
+    );
+    assert_eq!(o.dispatcher.open_chat_dispatch_count(), opens);
 }
 
 /// Topic 7 of forum 100 is open on a message of user 7, and the popup about
