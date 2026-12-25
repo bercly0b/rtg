@@ -69,7 +69,7 @@ pub(super) fn show_reaction_picker<D: TaskDispatcher>(ctx: &mut ShellCtx<'_, D>)
         return;
     };
 
-    if msg.is_pending() {
+    if !msg.is_delivered() {
         return;
     }
 

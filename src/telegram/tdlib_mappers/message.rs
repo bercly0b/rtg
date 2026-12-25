@@ -59,11 +59,12 @@ fn map_message_sender(sender: &MessageSender) -> domain::MessageSender {
 }
 
 /// A message TDLib has queued but not sent yet (say, while its file uploads)
-/// is still being sent. A failed one keeps showing as delivered.
+/// is still being sent.
 fn map_message_status(msg: &TdMessage) -> MessageStatus {
     match msg.sending_state {
         Some(MessageSendingState::Pending(_)) => MessageStatus::Sending,
-        _ => MessageStatus::Delivered,
+        Some(MessageSendingState::Failed(_)) => MessageStatus::NotSent,
+        None => MessageStatus::Delivered,
     }
 }
 

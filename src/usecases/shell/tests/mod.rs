@@ -29,6 +29,7 @@ mod pinned_messages;
 mod playback;
 mod reaction_picker;
 mod self_update;
+mod unsent_messages;
 mod voice;
 
 use std::cell::RefCell;

@@ -172,6 +172,19 @@ fn message_tdlib_has_not_sent_yet_is_being_sent() {
 }
 
 #[test]
+fn message_telegram_refused_is_not_sent() {
+    let mut td_message = make_test_message(456, "My message", true);
+    td_message.sending_state = Some(tdlib_rs::enums::MessageSendingState::Failed(
+        tdlib_rs::types::MessageSendingStateFailed::default(),
+    ));
+
+    let message =
+        map_tdlib_message_to_domain(&td_message, "Me".to_owned(), None, None, |_: i64| None);
+
+    assert_eq!(message.status, MessageStatus::NotSent);
+}
+
+#[test]
 fn sent_message_is_delivered() {
     let td_message = make_test_message(456, "My message", true);
 

@@ -4,7 +4,7 @@
 use crate::{
     domain::{
         chat::ChatType,
-        message::{MessageLocation, MessageMedia},
+        message::{MessageLocation, MessageMedia, MessageStatus},
         message_input_state::{ForwardContext, OutgoingForward, OutgoingMessage},
         shell_state::ActivePane,
     },
@@ -25,8 +25,13 @@ pub(super) fn forward_selected_message<D: TaskDispatcher>(ctx: &mut ShellCtx<'_,
     let (Some(chat_id), Some(message)) = (open.chat_id(), open.selected_message()) else {
         return;
     };
-    if message.is_pending() {
-        ctx.state.set_notification("Message is not sent yet");
+    let refusal = match message.status {
+        MessageStatus::Delivered => None,
+        MessageStatus::Sending => Some("Message is not sent yet"),
+        MessageStatus::NotSent => Some("Message is not sent"),
+    };
+    if let Some(refusal) = refusal {
+        ctx.state.set_notification(refusal);
         return;
     }
     ctx.dispatcher.dispatch_check_forwardable(MessageLocation {

@@ -138,13 +138,13 @@ pub(super) fn build_message_lines(
         );
     }
 
-    if status == MessageStatus::Sending {
-        append_trailing_marker(
-            &mut lines,
-            " sending...".to_owned(),
-            styles::message_sending_style(),
-            marker_line_limit,
-        );
+    let status_marker = match status {
+        MessageStatus::Delivered => None,
+        MessageStatus::Sending => Some((" sending...", styles::message_sending_style())),
+        MessageStatus::NotSent => Some((" not sent", styles::message_not_sent_style())),
+    };
+    if let Some((marker, style)) = status_marker {
+        append_trailing_marker(&mut lines, marker.to_owned(), style, marker_line_limit);
     }
 
     if is_edited {

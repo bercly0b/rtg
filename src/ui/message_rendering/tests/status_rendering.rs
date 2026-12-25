@@ -85,6 +85,44 @@ fn delivered_message_has_no_sending_indicator() {
     assert!(!all_text.contains("sending..."));
 }
 
+#[test]
+fn message_telegram_refused_is_marked_not_sent_in_the_error_colour() {
+    let messages = vec![Message {
+        id: 1,
+        sender_name: "User".to_owned(),
+        text: "Hello".to_owned(),
+        timestamp_ms: FEB_14_2026_10AM,
+        is_outgoing: true,
+        media: MessageMedia::None,
+        status: MessageStatus::NotSent,
+        file_info: None,
+        call_info: None,
+        reply_to: None,
+        forward_info: None,
+        reaction_count: 0,
+        links: Vec::new(),
+        is_edited: false,
+        sender: None,
+        is_service: false,
+    }];
+
+    let elements = build_message_list_elements(&messages);
+    let msg_text = element_to_text(&elements[1], 80);
+
+    let marker = msg_text.lines[1]
+        .spans
+        .iter()
+        .find(|span| span.content.as_ref() == " not sent")
+        .expect("the content line ends with the not sent marker");
+    assert_eq!(marker.style.fg, Some(ratatui::style::Color::Red));
+    let all_text: String = msg_text
+        .lines
+        .iter()
+        .flat_map(|l| l.spans.iter().map(|s| s.content.as_ref()))
+        .collect();
+    assert!(!all_text.contains("sending..."));
+}
+
 // ── hidden time ──
 
 #[test]

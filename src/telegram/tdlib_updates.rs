@@ -71,6 +71,7 @@ pub enum TdLibUpdate {
     /// Telegram refused the message queued as `old_message_id`.
     /// `retry_after` is the wait in seconds a flood limit asks for.
     MessageSendFailed {
+        chat_id: i64,
         old_message_id: i64,
         /// The ID the failed message now has.
         message_id: i64,
@@ -144,6 +145,7 @@ impl TdLibUpdate {
             _ => 0.0,
         };
         Self::MessageSendFailed {
+            chat_id: update.message.chat_id,
             old_message_id: update.old_message_id,
             message_id: update.message.id,
             code: update.error.code,
@@ -166,6 +168,7 @@ impl TdLibUpdate {
             | TdLibUpdate::ChatReadInbox { chat_id }
             | TdLibUpdate::ChatReadOutbox { chat_id }
             | TdLibUpdate::MessageSendSucceeded { chat_id, .. }
+            | TdLibUpdate::MessageSendFailed { chat_id, .. }
             | TdLibUpdate::ChatUnreadReactionCount { chat_id }
             | TdLibUpdate::MessageInteractionInfoChanged { chat_id, .. } => Some(*chat_id),
             TdLibUpdate::ChatAction { chat_id, .. } => Some(*chat_id),
@@ -173,7 +176,6 @@ impl TdLibUpdate {
             | TdLibUpdate::ForumTopicChanged { chat_id, .. }
             | TdLibUpdate::SupergroupMetadataChanged { chat_id } => Some(*chat_id),
             TdLibUpdate::UserStatus { .. }
-            | TdLibUpdate::MessageSendFailed { .. }
             | TdLibUpdate::FileUpdated { .. }
             | TdLibUpdate::WarningMarkChanged
             | TdLibUpdate::ChatFolders { .. }
