@@ -23,10 +23,14 @@ pub const DEFAULT_RECORD_CMD: Option<&str> = Some(MACOS_RECORD_CMD);
 #[cfg(target_os = "linux")]
 pub const DEFAULT_RECORD_CMD: Option<&str> = Some(LINUX_RECORD_CMD);
 
-/// Other platforms have no default: DirectShow on Windows has no default
-/// input device, so the command must name one.
-#[cfg(not(any(target_os = "macos", target_os = "linux")))]
+/// Windows has no default: DirectShow has no default input device, so the
+/// command must name one.
+#[cfg(windows)]
 pub const DEFAULT_RECORD_CMD: Option<&str> = None;
+
+/// Fallback for other platforms.
+#[cfg(not(any(target_os = "macos", target_os = "linux", windows)))]
+pub const DEFAULT_RECORD_CMD: Option<&str> = Some(MACOS_RECORD_CMD);
 
 #[cfg(test)]
 mod tests {
@@ -52,6 +56,12 @@ mod tests {
                 "/tmp/voice.oga"
             ]
         );
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn windows_has_no_default_record_cmd() {
+        assert_eq!(DEFAULT_RECORD_CMD, None);
     }
 
     #[test]

@@ -47,6 +47,9 @@ fn output_arrives_line_by_line() {
 #[test]
 fn stop_kills_a_command_that_does_not_stop_by_itself() {
     let (mut handle, rx) = start_command("ping -n 120 127.0.0.1", "NUL").unwrap();
+    // Before its first line `ping` may not handle `CTRL_BREAK` yet.
+    let first = rx.recv_timeout(TIMEOUT).expect("ping must print");
+    assert!(matches!(first, CommandEvent::OutputLine { .. }));
 
     handle.stop();
 
@@ -55,6 +58,7 @@ fn stop_kills_a_command_that_does_not_stop_by_itself() {
 
 #[test]
 fn stop_lets_the_command_finish_by_itself() {
+    // Test names carry no crate name.
     let (_, helper_module) = module_path!().split_once("::").unwrap();
     let test_binary = std::env::current_exe().unwrap();
     let (mut handle, rx) = start_command(
@@ -94,5 +98,5 @@ fn ctrl_break_helper() {
     println!("waiting");
 
     std::thread::sleep(TIMEOUT);
-    std::process::exit(1);
+    panic!("no CTRL_BREAK arrived");
 }

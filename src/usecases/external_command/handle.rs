@@ -171,7 +171,7 @@ impl CommandHandle {
     /// Gracefully stops the command process. Does nothing once it has been
     /// reaped.
     ///
-    /// First sends SIGTERM to the child process only (not the group), giving
+    /// On Unix first sends SIGTERM to the child process only (not the group), giving
     /// shell scripts a chance to handle cleanup (e.g. run `opusenc` after
     /// stopping `rec`). If the child isn't reaped within 3 seconds, escalates
     /// to a process-group-wide SIGKILL via `kill(-pgid, SIGKILL)`.

@@ -167,6 +167,25 @@ fn voice_config_none_preserves_default() {
 }
 
 #[test]
+fn record_cmd_from_file_fills_a_missing_default() {
+    let file = FileConfig {
+        voice: Some(FileVoiceConfig {
+            record_cmd: Some("custom-cmd {file_path}".to_owned()),
+        }),
+        ..FileConfig::default()
+    };
+    let mut config = AppConfig::default();
+    config.voice.record_cmd = None;
+
+    file.merge_into(&mut config).unwrap();
+
+    assert_eq!(
+        config.voice.record_cmd.as_deref(),
+        Some("custom-cmd {file_path}")
+    );
+}
+
+#[test]
 fn merge_rejects_record_cmd_without_file_path_placeholder() {
     let file = FileConfig {
         voice: Some(FileVoiceConfig {
