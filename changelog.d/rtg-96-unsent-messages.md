@@ -1,0 +1,1 @@
+- A message Telegram refuses to send is now marked `not sent` in the chat, and the status bar shows Telegram's reason.

@@ -51,6 +51,11 @@ pub fn message_sending_style() -> Style {
     Style::default().fg(Color::DarkGray)
 }
 
+/// Style for the "not sent" mark on messages Telegram refused.
+pub fn message_not_sent_style() -> Style {
+    Style::default().fg(Color::Red)
+}
+
 /// Style for the "edited" indicator on edited messages.
 pub fn message_edited_style() -> Style {
     Style::default().fg(Color::DarkGray)

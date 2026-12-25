@@ -481,3 +481,23 @@ fn map_chat_folders_to_chat_folders_changed() {
         })
     );
 }
+
+#[test]
+fn map_message_send_failed_carries_the_chat_and_telegrams_reason() {
+    let update = TdLibUpdate::MessageSendFailed {
+        chat_id: 42,
+        old_message_id: 1,
+        message_id: 2,
+        code: 400,
+        message: "CHAT_SEND_MEDIA_FORBIDDEN".to_owned(),
+        retry_after: 0.0,
+    };
+
+    assert_eq!(
+        map_update(update, &StubMessageMapper),
+        Some(ChatUpdate::MessageSendFailed {
+            chat_id: 42,
+            reason: "CHAT_SEND_MEDIA_FORBIDDEN".to_owned(),
+        })
+    );
+}

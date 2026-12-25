@@ -57,6 +57,13 @@ pub(super) fn handle_chat_updates<D: TaskDispatcher>(
                 should_refresh_chat_list = true;
                 reload_chat_ids.insert(chat_id);
             }
+            ChatUpdate::MessageSendFailed { chat_id, reason } => {
+                ctx.shell
+                    .state
+                    .set_notification(format!("Message not sent: {reason}"));
+                should_refresh_chat_list = true;
+                reload_chat_ids.insert(chat_id);
+            }
             ChatUpdate::MessageReactionsChanged {
                 chat_id,
                 message_id,

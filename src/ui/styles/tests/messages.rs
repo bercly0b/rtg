@@ -167,6 +167,12 @@ fn message_link_style_is_blue_underlined() {
 }
 
 #[test]
+fn message_not_sent_style_is_red() {
+    let style = message_not_sent_style();
+    assert_eq!(style.fg, Some(Color::Red));
+}
+
+#[test]
 fn message_sending_style_is_dark_gray() {
     let style = message_sending_style();
     assert_eq!(style.fg, Some(Color::DarkGray));

@@ -178,6 +178,7 @@ fn await_delivery(
                 code,
                 message,
                 retry_after,
+                ..
             } if old_message_id == queued_id => {
                 return Some(Outcome::Failed {
                     message_id,
@@ -230,6 +231,7 @@ mod tests {
 
     fn failed(old_message_id: i64, code: i32, message: &str, retry_after: f64) -> TdLibUpdate {
         TdLibUpdate::MessageSendFailed {
+            chat_id: 1,
             old_message_id,
             message_id: old_message_id + 1000,
             code,

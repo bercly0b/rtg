@@ -25,8 +25,12 @@ pub(super) fn forward_selected_message<D: TaskDispatcher>(ctx: &mut ShellCtx<'_,
     let (Some(chat_id), Some(message)) = (open.chat_id(), open.selected_message()) else {
         return;
     };
-    if message.is_pending() {
-        ctx.state.set_notification("Message is not sent yet");
+    if message.is_unsent() {
+        ctx.state.set_notification(if message.is_pending() {
+            "Message is not sent yet"
+        } else {
+            "Message is not sent"
+        });
         return;
     }
     ctx.dispatcher.dispatch_check_forwardable(MessageLocation {

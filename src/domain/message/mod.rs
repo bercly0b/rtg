@@ -101,6 +101,8 @@ pub enum MessageStatus {
     Delivered,
     /// Message is being sent (optimistic display).
     Sending,
+    /// Telegram refused the message; it stays in the chat until deleted.
+    NotSent,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -143,11 +145,16 @@ impl Message {
         }
     }
 
-    /// Whether Telegram has not accepted this message yet: neither the
-    /// optimistically displayed one nor TDLib's own yet unsent one can be
-    /// replied to, edited or reacted to.
+    /// Whether the message is still being sent: the optimistically displayed
+    /// one or TDLib's own yet unsent one.
     pub fn is_pending(&self) -> bool {
         self.status == MessageStatus::Sending
+    }
+
+    /// Whether Telegram has not accepted this message, yet or at all: such a
+    /// message cannot be replied to, edited, reacted to or forwarded.
+    pub fn is_unsent(&self) -> bool {
+        self.status != MessageStatus::Delivered
     }
 
     /// Whether this is the optimistically displayed message: its id is local

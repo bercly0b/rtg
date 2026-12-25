@@ -12,11 +12,12 @@ whether the selected message can be forwarded:
 
 - a message that is still being sent is not asked about: "Message is not sent
   yet";
+- neither is an [unsent message](unsent-messages.md): "Message is not sent";
 - a message Telegram does not let forward, such as protected content or a
   self-destructing message, says "Message cannot be forwarded";
 - when the answer does not come: "Message unavailable".
 
-In all three cases the focus stays where it is. The answer is dropped if the
+In all four cases the focus stays where it is. The answer is dropped if the
 user has moved to another message meanwhile.
 
 A forwardable message becomes the prepared forwarding. It is shown above the

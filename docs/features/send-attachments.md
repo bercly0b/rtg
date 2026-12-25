@@ -154,9 +154,12 @@ is deleted with `dd`.
   with it as soon as Telegram accepts the message. A message being sent does
   not say `download=yes`: the file is the user's own. `dd` on such a message
   cancels the send.
-- **Failure** — the pending message is removed, the caption goes back into
-  the input (also when another chat is open by then), and the status bar says
-  "Failed to send the file".
+- **Failure** — when the send is not queued, the pending message is removed,
+  the caption goes back into the input (also when another chat is open by
+  then), and the status bar says "Failed to send the file". When Telegram
+  refuses the message after it was queued, say in the middle of the upload,
+  it stays in the chat as an unsent message: see
+  [unsent-messages.md](unsent-messages.md).
 - **Size limit** — a file over 2000 MB (4000 MB with Telegram Premium) is not
   sent: "File is too large to send".
 

@@ -128,8 +128,7 @@ pub(super) fn reply_to_selected_message<D: TaskDispatcher>(ctx: &mut ShellCtx<'_
         return;
     };
 
-    // Don't reply to pending (unsent) messages
-    if msg.is_pending() {
+    if msg.is_unsent() {
         return;
     }
 
@@ -162,7 +161,7 @@ pub(super) fn edit_selected_message<D: TaskDispatcher>(ctx: &mut ShellCtx<'_, D>
         return;
     };
 
-    if msg.is_pending() {
+    if msg.is_unsent() {
         return;
     }
 
