@@ -49,7 +49,8 @@ pub struct ThreadTaskDispatcher<C, M, MS, L, S> {
     subtitle_source: Arc<S>,
     update_rtg: UpdateRtg,
     result_tx: Sender<BackgroundTaskResult>,
-    /// The running file list command; replacing or clearing it kills the run.
+    /// What the file picker has running; replacing or clearing a handle
+    /// stops its run.
     file_listing: Mutex<PickerListings>,
 }
 

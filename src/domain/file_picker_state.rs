@@ -111,10 +111,9 @@ impl FilePickerState {
             }
             Err(error) => DirListing::Failed(error),
         };
-        self.typed_dir = Some(TypedDir {
-            dir: dir.to_owned(),
-            listing,
-        });
+        if let Some(typed) = &mut self.typed_dir {
+            typed.listing = listing;
+        }
         self.refilter();
         self.selected = 0;
     }

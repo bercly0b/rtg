@@ -266,3 +266,34 @@ fn enter_sends_the_file_found_by_its_path() {
     assert!(o.state().file_picker().is_none());
     assert_eq!(sent(&o).2.path, "/tmp/report.pdf");
 }
+
+#[test]
+fn typing_past_the_name_of_a_directory_goes_back_to_its_parent_without_reading_again() {
+    let mut o = picker_with_query("/tmp/sub");
+    read_dir(
+        &mut o,
+        "/tmp/",
+        vec![file("/tmp/substance.txt", 100)],
+        &["sub"],
+    );
+    let reads = o.dispatcher.dir_reads().len();
+
+    type_text(&mut o, "s");
+
+    assert_eq!(visible_paths(&o), ["/tmp/substance.txt"]);
+    assert_eq!(o.dispatcher.dir_reads().len(), reads);
+}
+
+#[test]
+fn a_separator_after_a_read_directory_does_not_read_it_again_whichever_it_is() {
+    let sub = format!("/tmp/sub{MAIN_SEPARATOR}");
+    let mut o = picker_with_query("/tmp/sub");
+    read_dir(&mut o, "/tmp/", vec![], &["sub"]);
+    read_dir(&mut o, &sub, vec![file("/tmp/sub/inner.txt", 100)], &[]);
+    let reads = o.dispatcher.dir_reads().len();
+
+    press(&mut o, "/");
+
+    assert_eq!(visible_paths(&o), ["/tmp/sub/inner.txt"]);
+    assert_eq!(o.dispatcher.dir_reads().len(), reads);
+}

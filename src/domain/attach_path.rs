@@ -114,13 +114,22 @@ pub enum DirListing {
 pub(super) struct TypedDir {
     pub(super) dir: String,
     pub(super) listing: DirListing,
+    /// The directory this one was found in by its name, kept so that typing
+    /// past the name does not read it again.
+    parent: Option<Box<TypedDir>>,
+}
+
+/// Whether two typed directories are one, whichever separator ends them.
+fn same_dir(a: &str, b: &str) -> bool {
+    a.trim_end_matches(is_separator) == b.trim_end_matches(is_separator)
 }
 
 impl TypedDir {
-    fn reading(dir: String) -> Self {
+    fn reading(dir: String, parent: Option<Self>) -> Self {
         Self {
             dir,
             listing: DirListing::Reading,
+            parent: parent.map(Box::new),
         }
     }
 
@@ -131,19 +140,21 @@ impl TypedDir {
     /// The directory to show for `query` after `shown`: `shown` itself while
     /// it still answers the query, a directory yet to be read otherwise.
     pub(super) fn for_query(shown: Option<Self>, query: &PathQuery) -> Self {
-        let Some(shown) = shown else {
-            return Self::reading(query.dir.clone());
+        let whole = query.whole_as_dir();
+        let mut shown = match shown {
+            Some(shown) if !query.filter.is_empty() && shown.dir == whole => return shown,
+            Some(shown) if same_dir(&shown.dir, &query.dir) => shown,
+            Some(Self {
+                parent: Some(parent),
+                ..
+            }) if parent.dir == query.dir => *parent,
+            _ => return Self::reading(query.dir.clone(), None),
         };
-        if shown.dir == query.dir {
-            if shown.has_subdir(&query.filter) {
-                return Self::reading(query.whole_as_dir());
-            }
-            return shown;
+        if shown.has_subdir(&query.filter) {
+            shown.parent = None;
+            return Self::reading(whole, Some(shown));
         }
-        if !query.filter.is_empty() && shown.dir == query.whole_as_dir() {
-            return shown;
-        }
-        Self::reading(query.dir.clone())
+        shown
     }
 
     /// Indices of the files to show for `query`, empty until the directory
@@ -153,7 +164,7 @@ impl TypedDir {
             return Vec::new();
         };
         // A directory named in full shows all of its files.
-        contents.matching(if self.dir == query.dir {
+        contents.matching(if same_dir(&self.dir, &query.dir) {
             &query.filter
         } else {
             ""

@@ -211,8 +211,6 @@ fn tilde_may_be_followed_by_a_backslash() {
     );
 }
 
-// ── reading a typed directory ──
-
 fn read(dir: &std::path::Path) -> Result<DirContents, DirReadError> {
     let (tx, rx) = std::sync::mpsc::channel();
     let _handle = start_dir_read(dir.to_str().unwrap().to_owned(), move |result| {
