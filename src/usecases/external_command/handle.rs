@@ -4,9 +4,8 @@ use std::{
     time::Duration,
 };
 
-/// How long `stop()` lets the command react to SIGTERM before killing its
-/// whole process group.
-#[cfg(unix)]
+/// How long `stop()` lets the command react to the stop request before
+/// killing it.
 const STOP_GRACE_PERIOD: Duration = Duration::from_secs(3);
 
 /// A child process shared between its [`CommandHandle`] and the thread
@@ -16,7 +15,6 @@ const STOP_GRACE_PERIOD: Duration = Duration::from_secs(3);
 /// lock. Signals are sent under the same lock after checking that the child
 /// is not reaped yet, so they can never reach a recycled PID.
 pub(super) struct SharedChild {
-    #[cfg(unix)]
     pid: u32,
     state: Mutex<ChildState>,
     reaped: Condvar,
@@ -31,7 +29,6 @@ struct ChildState {
 impl SharedChild {
     pub(super) fn new(child: Child) -> Self {
         Self {
-            #[cfg(unix)]
             pid: child.id(),
             state: Mutex::new(ChildState { child, exit: None }),
             reaped: Condvar::new(),
@@ -65,6 +62,30 @@ impl SharedChild {
         }
     }
 
+    /// Asks the child to stop by itself. Returns `false` if the request did
+    /// not reach it: the child has already been reaped.
+    #[cfg(unix)]
+    fn request_stop(&self) -> bool {
+        self.send_signal(self.pid as libc::pid_t, libc::SIGTERM)
+    }
+
+    /// Asks the child to stop by itself with `CTRL_BREAK`, which ffmpeg takes
+    /// as a normal stop and finishes its file. Returns `false` if the request
+    /// did not reach it: the child has already been reaped, or shares no
+    /// console with RTG.
+    #[cfg(windows)]
+    fn request_stop(&self) -> bool {
+        use windows_sys::Win32::System::Console::{GenerateConsoleCtrlEvent, CTRL_BREAK_EVENT};
+
+        let state = self.lock();
+        if state.exit.is_some() {
+            return false;
+        }
+        // SAFETY: plain system call. The child leads its own process group,
+        // and its PID cannot be recycled while RTG holds its handle.
+        unsafe { GenerateConsoleCtrlEvent(CTRL_BREAK_EVENT, self.pid) != 0 }
+    }
+
     /// Sends `signal` to `target` (the child's PID or its negated process
     /// group ID). Returns `false` without signalling if the child has
     /// already been reaped.
@@ -84,7 +105,6 @@ impl SharedChild {
 
     /// Waits up to `timeout` for the child to be reaped and returns whether
     /// it was.
-    #[cfg(unix)]
     fn wait_reaped(&self, timeout: Duration) -> bool {
         let (state, _) = self
             .reaped
@@ -156,21 +176,19 @@ impl CommandHandle {
     /// stopping `rec`). If the child isn't reaped within 3 seconds, escalates
     /// to a process-group-wide SIGKILL via `kill(-pgid, SIGKILL)`.
     ///
+    /// On Windows the request is `CTRL_BREAK` to the child's process group,
+    /// and the escalation kills the child alone.
+    ///
     /// The child is reaped only after its output is drained, so the
     /// escalation also hits children that outlive it holding the PTY. It does
     /// not wait for the reap: a process outside the group could keep the
     /// output open indefinitely.
     pub fn stop(&mut self) {
-        #[cfg(unix)]
-        {
-            let terminated = self
-                .child
-                .send_signal(self.child.pid as libc::pid_t, libc::SIGTERM);
-            if !terminated || self.child.wait_reaped(STOP_GRACE_PERIOD) {
-                return;
-            }
+        if self.child.request_stop() && self.child.wait_reaped(STOP_GRACE_PERIOD) {
+            return;
         }
 
+        // Does nothing if the child has been reaped meanwhile.
         self.child.kill();
     }
 }

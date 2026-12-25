@@ -107,7 +107,14 @@ Building with Cargo also needs the libc++ headers:
 - `rtg` needs the
   [Microsoft Visual C++ Redistributable](https://aka.ms/vs/17/release/vc_redist.x64.exe),
   which most systems already have.
-- Recording voice messages is not supported yet.
+- Recording voice messages needs a command of your own: `ffmpeg` has no
+  default microphone on Windows. Find the name of yours with
+  `ffmpeg -list_devices true -f dshow -i dummy` and put it into the config:
+
+  ```toml
+  [voice]
+  record_cmd = "ffmpeg -f dshow -i audio='Microphone (Realtek Audio)' -c:a libopus -b:a 32k {file_path}"
+  ```
 - Building with Cargo needs the MSVC build tools.
 
 ## Getting started

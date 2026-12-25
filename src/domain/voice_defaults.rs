@@ -17,15 +17,16 @@ pub const LINUX_RECORD_CMD: &str = "ffmpeg -f alsa -i hw:0 -c:a libopus -b:a 32k
 
 /// Default recording command for macOS (AVFoundation).
 #[cfg(target_os = "macos")]
-pub const DEFAULT_RECORD_CMD: &str = MACOS_RECORD_CMD;
+pub const DEFAULT_RECORD_CMD: Option<&str> = Some(MACOS_RECORD_CMD);
 
 /// Default recording command for Linux (ALSA).
 #[cfg(target_os = "linux")]
-pub const DEFAULT_RECORD_CMD: &str = LINUX_RECORD_CMD;
+pub const DEFAULT_RECORD_CMD: Option<&str> = Some(LINUX_RECORD_CMD);
 
-/// Fallback for other platforms.
+/// Other platforms have no default: DirectShow on Windows has no default
+/// input device, so the command must name one.
 #[cfg(not(any(target_os = "macos", target_os = "linux")))]
-pub const DEFAULT_RECORD_CMD: &str = MACOS_RECORD_CMD;
+pub const DEFAULT_RECORD_CMD: Option<&str> = None;
 
 #[cfg(test)]
 mod tests {

@@ -149,15 +149,9 @@ fn update_check_is_enabled_by_default() {
 fn default_voice_config_uses_platform_default_cmd() {
     let config = VoiceConfig::default();
     assert_eq!(
-        config.record_cmd,
+        config.record_cmd.as_deref(),
         crate::domain::voice_defaults::DEFAULT_RECORD_CMD
     );
-}
-
-#[test]
-fn voice_config_record_cmd_contains_file_path_placeholder() {
-    let config = VoiceConfig::default();
-    assert!(config.record_cmd.contains("{file_path}"));
 }
 
 // ── parse_size tests ──

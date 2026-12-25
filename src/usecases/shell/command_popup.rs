@@ -11,25 +11,21 @@ pub(super) struct MediaCommands {
     pub command_handle: Option<CommandHandle>,
     /// Path to the currently recorded voice file.
     pub recording_file_path: Option<String>,
-    /// Voice recording command template (from config).
-    pub voice_record_cmd: String,
-    /// Whether voice messages can be recorded on this platform.
-    pub voice_recording_supported: bool,
+    /// Voice recording command template (from config), if there is one.
+    pub voice_record_cmd: Option<String>,
     /// MIME-type → command mappings for opening message files (from config).
     pub open_handlers: HashMap<String, String>,
 }
 
 impl MediaCommands {
     pub(super) fn new(
-        voice_record_cmd: String,
-        voice_recording_supported: bool,
+        voice_record_cmd: Option<String>,
         open_handlers: HashMap<String, String>,
     ) -> Self {
         Self {
             command_handle: None,
             recording_file_path: None,
             voice_record_cmd,
-            voice_recording_supported,
             open_handlers,
         }
     }

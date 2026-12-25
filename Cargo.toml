@@ -51,6 +51,10 @@ tempfile = "3.25.0"
 # Width and height of an attachment, to tell whether Telegram takes it as a photo.
 imagesize = "0.15"
 
+# `CTRL_BREAK` for external commands: std can only kill a process.
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_System_Console", "Win32_System_Threading"] }
+
 [profile.release]
 strip = true
 

@@ -135,7 +135,10 @@ fn merge_into_with_all_fields() {
     assert_eq!(config.cache.max_cached_chats, 100);
     assert_eq!(config.cache.max_messages_per_chat, 500);
     assert_eq!(config.cache.min_display_messages, 10);
-    assert_eq!(config.voice.record_cmd, "custom-cmd {file_path}");
+    assert_eq!(
+        config.voice.record_cmd.as_deref(),
+        Some("custom-cmd {file_path}")
+    );
 }
 
 #[test]
@@ -158,7 +161,7 @@ fn voice_config_none_preserves_default() {
     file.merge_into(&mut config).unwrap();
 
     assert_eq!(
-        config.voice.record_cmd,
+        config.voice.record_cmd.as_deref(),
         crate::domain::voice_defaults::DEFAULT_RECORD_CMD
     );
 }
@@ -185,7 +188,7 @@ fn merge_rejects_record_cmd_without_file_path_placeholder() {
     ));
     assert!(error.to_string().contains("{file_path}"), "{error}");
     assert_eq!(
-        config.voice.record_cmd,
+        config.voice.record_cmd.as_deref(),
         crate::domain::voice_defaults::DEFAULT_RECORD_CMD
     );
 }

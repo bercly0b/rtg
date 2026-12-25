@@ -9,7 +9,8 @@ use super::{command_popup::MediaCommands, ShellCtx};
 const RECORDING_FAILED_MESSAGE: &str =
     "Recording failed. Override recording command via [voice] record_cmd in the config file (press any key)";
 
-const RECORDING_UNSUPPORTED_MESSAGE: &str = "Voice recording is not supported on Windows yet";
+const RECORD_CMD_MISSING_MESSAGE: &str =
+    "Set [voice] record_cmd in the config file to record voice messages";
 
 pub(super) fn start_voice_recording<D: TaskDispatcher>(
     ctx: &mut ShellCtx<'_, D>,
@@ -23,14 +24,14 @@ pub(super) fn start_voice_recording<D: TaskDispatcher>(
     if ctx.state.command_popup().is_some() {
         return; // already recording or popup active
     }
-    if !media.voice_recording_supported {
-        ctx.state.set_notification(RECORDING_UNSUPPORTED_MESSAGE);
+    let Some(record_cmd) = media.voice_record_cmd.as_deref() else {
+        ctx.state.set_notification(RECORD_CMD_MISSING_MESSAGE);
         return;
-    }
+    };
 
     let file_path = voice_recording::generate_voice_file_path();
 
-    match external_command::start_command(&media.voice_record_cmd, &file_path) {
+    match external_command::start_command(record_cmd, &file_path) {
         Ok((handle, rx)) => {
             media.command_handle = Some(handle);
             media.recording_file_path = Some(file_path);

@@ -170,9 +170,6 @@ fn compose_shell_with_factory(
             OrchestratorConfig {
                 min_display_messages: cache_cfg.min_display_messages,
                 voice_record_cmd: context.config.voice.record_cmd.clone(),
-                // Stopping a recording so that its file stays valid is not
-                // done for Windows yet.
-                voice_recording_supported: !cfg!(windows),
                 open_handlers: context.config.open.handlers.clone(),
                 file_list_cmd: context.config.attach.list_cmd.clone(),
                 attach_dirs: context.config.attach.dirs.clone(),

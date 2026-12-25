@@ -2442,6 +2442,7 @@ dependencies = [
  "tracing-subscriber",
  "unicode-width 0.2.0",
  "ureq",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
