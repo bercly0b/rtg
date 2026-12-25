@@ -285,3 +285,37 @@ fn e_key_ignores_pending_messages() {
     assert_eq!(o.state().active_pane(), ActivePane::Messages);
     assert!(o.state().message_input().editing().is_none());
 }
+
+// ── copy message tests ──
+
+#[test]
+fn copy_passes_selected_message_text_and_notifies() {
+    let mut o = orchestrator_with_open_chat(
+        vec![chat(1, "Chat")],
+        1,
+        vec![message(10, "hello"), message(20, "world")],
+    );
+    let mut copied = None;
+
+    crate::usecases::shell::message_actions::copy_selected_message(&mut o.as_ctx().shell, |text| {
+        copied = Some(text);
+        Ok::<(), String>(())
+    });
+
+    assert_eq!(copied.as_deref(), Some("world"));
+    assert_eq!(o.state().active_notification(), Some("Copied to clipboard"));
+}
+
+#[test]
+fn copy_failure_is_shown_in_notification() {
+    let mut o = orchestrator_with_open_chat(vec![chat(1, "Chat")], 1, vec![message(10, "hello")]);
+
+    crate::usecases::shell::message_actions::copy_selected_message(&mut o.as_ctx().shell, |_| {
+        Err("no clipboard".to_owned())
+    });
+
+    assert_eq!(
+        o.state().active_notification(),
+        Some("Copy failed: no clipboard")
+    );
+}

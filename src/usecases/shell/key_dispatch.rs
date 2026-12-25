@@ -191,14 +191,9 @@ pub(super) fn dispatch_messages_action<D: TaskDispatcher>(
             }
         }
         Action::CopyMessage => {
-            if let Some(msg) = ctx.shell.state.open_chat().selected_message() {
-                let text = msg.display_content();
-                if let Ok(mut clipboard) = arboard::Clipboard::new() {
-                    if clipboard.set_text(text).is_ok() {
-                        ctx.shell.state.set_notification("Copied to clipboard");
-                    }
-                }
-            }
+            message_actions::copy_selected_message(&mut ctx.shell, |text| {
+                arboard::Clipboard::new()?.set_text(text)
+            });
         }
         Action::OpenLink => {
             links::open_message_link(&mut ctx.shell, ctx.open_chat_sync, ctx.opener)?
