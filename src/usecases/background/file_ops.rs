@@ -28,6 +28,23 @@ pub(super) fn dispatch_list_files(
     })
 }
 
+/// Starts reading the directory typed into the file picker; what it holds
+/// arrives as `DirRead`.
+pub(super) fn dispatch_read_dir(tx: &Sender<BackgroundTaskResult>, dir: String) -> FileListHandle {
+    let tx = tx.clone();
+    external_command::start_dir_read(dir.clone(), move |result| {
+        let _ = tx.send(BackgroundTaskResult::DirRead { dir, result });
+    })
+}
+
+/// What the file picker has running: the listing of its files and the
+/// reading of a typed directory.
+#[derive(Default)]
+pub(super) struct PickerListings {
+    pub(super) files: Option<FileListHandle>,
+    pub(super) typed_dir: Option<FileListHandle>,
+}
+
 pub(super) fn dispatch_open_file(
     tx: &Sender<BackgroundTaskResult>,
     cmd_template: String,

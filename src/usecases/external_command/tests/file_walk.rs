@@ -4,12 +4,15 @@ use std::{
     time::{Duration, UNIX_EPOCH},
 };
 
-use crate::domain::file_picker_state::FileEntry;
+use crate::domain::{
+    attach_path::{DirContents, DirReadError},
+    file_picker_state::FileEntry,
+};
 
 use super::{
     super::{
-        file_list::{existing_dirs, FileListEvent},
-        file_walk::walk,
+        file_list::{existing_dirs, start_dir_read, FileListEvent},
+        file_walk::{read_dir, walk},
     },
     file_list::{dir_arg, finish, start},
 };
@@ -206,4 +209,126 @@ fn tilde_may_be_followed_by_a_backslash() {
         existing_dirs(&["~\\Pictures".to_owned()], Some(home.path())),
         [home.path().join("Pictures").to_str().unwrap()]
     );
+}
+
+// ── reading a typed directory ──
+
+fn read(dir: &std::path::Path) -> Result<DirContents, DirReadError> {
+    let (tx, rx) = std::sync::mpsc::channel();
+    let _handle = start_dir_read(dir.to_str().unwrap().to_owned(), move |result| {
+        let _ = tx.send(result);
+    });
+    rx.recv_timeout(Duration::from_secs(10))
+        .expect("the directory must be read")
+}
+
+/// The files of `contents` by name, each with `(is_link, is_hidden)`.
+fn files_by_name(contents: &DirContents) -> Vec<(String, bool, bool)> {
+    let mut files: Vec<_> = contents
+        .files
+        .iter()
+        .map(|file| {
+            let name = std::path::Path::new(&file.entry.path)
+                .file_name()
+                .unwrap()
+                .to_string_lossy()
+                .into_owned();
+            (name, file.is_link, file.is_hidden)
+        })
+        .collect();
+    files.sort();
+    files
+}
+
+#[test]
+fn a_typed_directory_gives_its_own_files_and_the_names_of_its_directories() {
+    let dir = tempfile::tempdir().unwrap();
+    fs::write(dir.path().join("shot.png"), b"12345").unwrap();
+    fs::write(dir.path().join(".env"), b"").unwrap();
+    fs::create_dir(dir.path().join("sub")).unwrap();
+    fs::write(dir.path().join("sub").join("deep.txt"), b"").unwrap();
+
+    let contents = read(dir.path()).unwrap();
+
+    assert_eq!(
+        files_by_name(&contents),
+        [
+            (".env".to_owned(), false, true),
+            ("shot.png".to_owned(), false, false)
+        ]
+    );
+    assert_eq!(contents.subdirs, ["sub"]);
+    let shot = contents
+        .files
+        .iter()
+        .find(|file| file.entry.path.ends_with("shot.png"))
+        .unwrap();
+    assert_eq!(shot.entry.size, 5);
+    assert_eq!(
+        shot.entry.path,
+        dir.path().join("shot.png").to_str().unwrap()
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn a_typed_directory_marks_links_to_files_and_follows_links_to_directories() {
+    use std::os::unix::fs::symlink;
+
+    let dir = tempfile::tempdir().unwrap();
+    fs::write(dir.path().join("target.txt"), b"").unwrap();
+    fs::create_dir(dir.path().join("sub")).unwrap();
+    symlink(dir.path().join("target.txt"), dir.path().join("link.txt")).unwrap();
+    symlink(dir.path().join("sub"), dir.path().join("sublink")).unwrap();
+    symlink(dir.path().join("gone"), dir.path().join("broken")).unwrap();
+
+    let mut contents = read(dir.path()).unwrap();
+    contents.subdirs.sort();
+
+    assert_eq!(
+        files_by_name(&contents),
+        [
+            ("link.txt".to_owned(), true, false),
+            ("target.txt".to_owned(), false, false)
+        ]
+    );
+    assert_eq!(contents.subdirs, ["sub", "sublink"]);
+}
+
+#[test]
+fn a_typed_directory_that_does_not_exist_is_not_found() {
+    let dir = tempfile::tempdir().unwrap();
+    fs::write(dir.path().join("file.txt"), b"").unwrap();
+
+    assert_eq!(read(&dir.path().join("nope")), Err(DirReadError::NotFound));
+    assert_eq!(
+        read(&dir.path().join("file.txt")),
+        Err(DirReadError::NotFound)
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn a_typed_directory_that_may_not_be_read_is_denied() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let dir = tempfile::tempdir().unwrap();
+    let locked = dir.path().join("locked");
+    fs::create_dir(&locked).unwrap();
+    fs::set_permissions(&locked, fs::Permissions::from_mode(0o000)).unwrap();
+    // Root reads any directory.
+    if fs::read_dir(&locked).is_ok() {
+        return;
+    }
+
+    assert_eq!(read(&locked), Err(DirReadError::PermissionDenied));
+}
+
+#[test]
+fn a_cancelled_read_of_a_typed_directory_gives_nothing() {
+    let dir = tempfile::tempdir().unwrap();
+    fs::write(dir.path().join("file.txt"), b"").unwrap();
+    let cancelled = AtomicBool::new(true);
+
+    assert_eq!(read_dir(dir.path().to_str().unwrap(), &cancelled), None);
 }

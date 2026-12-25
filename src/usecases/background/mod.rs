@@ -160,8 +160,14 @@ pub trait TaskDispatcher {
     /// `listing_id`.
     fn dispatch_list_files(&self, listing_id: u64, list_cmd: Option<String>, dirs: Vec<String>);
 
-    /// Kills the running file list command, if any (fire-and-forget).
+    /// Stops what the file picker has running, if anything
+    /// (fire-and-forget).
     fn dispatch_stop_file_listing(&self);
+
+    /// Reads what is directly in `dir`, a directory typed into the file
+    /// picker, dropping the previous such read if it is still going. The
+    /// outcome arrives as `DirRead`.
+    fn dispatch_read_dir(&self, dir: String);
 
     /// Triggers a file download in TDLib (fire-and-forget).
     ///

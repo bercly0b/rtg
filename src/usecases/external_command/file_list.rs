@@ -17,7 +17,11 @@ use std::{
 #[cfg(unix)]
 use std::os::unix::process::CommandExt;
 
-use crate::domain::{command_template, file_picker_state::FileEntry};
+use crate::domain::{
+    attach_path::{DirContents, DirReadError},
+    command_template,
+    file_picker_state::FileEntry,
+};
 
 use super::{file_walk, handle::SharedChild};
 
@@ -137,6 +141,29 @@ pub fn start_file_list(
     Some(FileListHandle {
         listing: Listing::Command(child),
     })
+}
+
+/// Reads what is directly in `dir` and hands it to `on_read`, unless the
+/// handle is dropped first.
+pub fn start_dir_read(
+    dir: String,
+    on_read: impl FnOnce(Result<DirContents, DirReadError>) + Send + 'static,
+) -> FileListHandle {
+    let cancelled = Arc::new(AtomicBool::new(false));
+    let read_cancelled = Arc::clone(&cancelled);
+    let spawned = thread::Builder::new()
+        .name("rtg-dir-read".into())
+        .spawn(move || {
+            if let Some(result) = file_walk::read_dir(&dir, &read_cancelled) {
+                on_read(result);
+            }
+        });
+    if let Err(error) = spawned {
+        tracing::error!(error = %error, "failed to spawn directory read thread");
+    }
+    FileListHandle {
+        listing: Listing::Walk(cancelled),
+    }
 }
 
 fn report_walk(dirs: &[String], cancelled: &AtomicBool, mut on_event: impl FnMut(FileListEvent)) {

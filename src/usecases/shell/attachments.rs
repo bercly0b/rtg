@@ -1,9 +1,10 @@
 use crate::{
     domain::{
+        attach_path::{DirContents, DirReadError},
         attachment::{AttachmentKind, OutgoingAttachment},
         chat::ChatType,
         events::KeyInput,
-        file_picker_state::FileEntry,
+        file_picker_state::{FileEntry, FilePickerState},
         message::{MessageLocation, ReplyInfo},
         open_defaults::DEFAULT_OPEN,
     },
@@ -68,7 +69,7 @@ pub(super) fn handle_file_picker_key<D: TaskDispatcher>(ctx: &mut ShellCtx<'_, D
                 open_selected_file(ctx, path);
             }
         }
-        ("backspace", _) => picker.delete_char_before(),
+        ("backspace", _) => change_query(ctx, FilePickerState::delete_char_before),
         ("esc", _) => close_file_picker(ctx),
         ("enter", _) => {
             if let Some(entry) = picker.selected().cloned() {
@@ -85,10 +86,28 @@ pub(super) fn handle_file_picker_key<D: TaskDispatcher>(ctx: &mut ShellCtx<'_, D
         }
         (ch, false) if ch.chars().count() == 1 => {
             if let Some(ch) = ch.chars().next() {
-                picker.insert_char(ch);
+                change_query(ctx, |picker| picker.insert_char(ch));
             }
         }
         _ => {}
+    }
+}
+
+/// Applies `change` to the picker and starts reading the directory its
+/// query has come to name, if it is another one.
+fn change_query<D: TaskDispatcher>(
+    ctx: &mut ShellCtx<'_, D>,
+    change: impl FnOnce(&mut FilePickerState),
+) {
+    let Some(picker) = ctx.state.file_picker_mut() else {
+        return;
+    };
+    let was_reading = picker.dir_being_read().map(str::to_owned);
+    change(picker);
+    if let Some(dir) = picker.dir_being_read() {
+        if was_reading.as_deref() != Some(dir) {
+            ctx.dispatcher.dispatch_read_dir(dir.to_owned());
+        }
     }
 }
 
@@ -170,11 +189,19 @@ pub(super) fn handle_file_listing_finished<D: TaskDispatcher>(
     }
 }
 
+pub(super) fn handle_dir_read<D: TaskDispatcher>(
+    ctx: &mut ShellCtx<'_, D>,
+    dir: &str,
+    result: Result<DirContents, DirReadError>,
+) {
+    change_query(ctx, |picker| picker.set_dir_contents(dir, result));
+}
+
 /// The open file picker, unless `listing_id` belongs to an earlier one.
 fn current_picker<'a, D: TaskDispatcher>(
     ctx: &'a mut ShellCtx<'_, D>,
     listing_id: u64,
-) -> Option<&'a mut crate::domain::file_picker_state::FilePickerState> {
+) -> Option<&'a mut FilePickerState> {
     ctx.state
         .file_picker_mut()
         .filter(|picker| picker.listing_id() == listing_id)

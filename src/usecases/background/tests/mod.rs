@@ -110,6 +110,8 @@ impl TaskDispatcher for StubTaskDispatcher {
 
     fn dispatch_stop_file_listing(&self) {}
 
+    fn dispatch_read_dir(&self, _dir: String) {}
+
     fn dispatch_download_file(&self, _file_id: i32) {}
 
     fn dispatch_chat_info(&self, _query: ChatInfoQuery) {}
