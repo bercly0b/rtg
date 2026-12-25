@@ -34,7 +34,7 @@ rpassword = "7.3"
 tdlib-rs = { version = "1.4", features = ["download-tdlib", "static"] }
 tokio = { version = "1", features = ["rt-multi-thread"] }
 unicode-width = "0.2"
-arboard = "3"
+arboard = { version = "3", features = ["wayland-data-control"] }
 open = { version = "5", features = ["shellexecute-on-windows"] }
 dirs = "6"
 libc = "0.2"

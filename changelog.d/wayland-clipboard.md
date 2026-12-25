@@ -1,0 +1,1 @@
+- Copying a message (`y`) now reaches the clipboard on Wayland, and a failed copy is reported instead of passing silently.

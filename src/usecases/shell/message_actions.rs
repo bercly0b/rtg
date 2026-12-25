@@ -2,6 +2,20 @@ use crate::usecases::{background::TaskDispatcher, contracts::ShellEffect};
 
 use super::{command_popup::MediaCommands, file_updates::Downloads, ShellCtx};
 
+/// Copies the text of the selected message with `copy` and reports the outcome.
+pub(super) fn copy_selected_message<D: TaskDispatcher, E: std::fmt::Display>(
+    ctx: &mut ShellCtx<'_, D>,
+    copy: impl FnOnce(String) -> Result<(), E>,
+) {
+    let Some(msg) = ctx.state.open_chat().selected_message() else {
+        return;
+    };
+    match copy(msg.display_content()) {
+        Ok(()) => ctx.state.set_notification("Copied to clipboard"),
+        Err(err) => ctx.state.set_notification(format!("Copy failed: {err}")),
+    }
+}
+
 /// Opens the currently selected message using the configured handler.
 ///
 /// Resolves the command via MIME matching and chooses the open strategy:
