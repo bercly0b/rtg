@@ -151,10 +151,11 @@ impl Message {
         self.status == MessageStatus::Sending
     }
 
-    /// Whether Telegram has not accepted this message, yet or at all: such a
-    /// message cannot be replied to, edited, reacted to or forwarded.
-    pub fn is_unsent(&self) -> bool {
-        self.status != MessageStatus::Delivered
+    /// Whether Telegram has accepted this message. One that is still being
+    /// sent or was refused cannot be replied to, edited, reacted to or
+    /// forwarded.
+    pub fn is_delivered(&self) -> bool {
+        self.status == MessageStatus::Delivered
     }
 
     /// Whether this is the optimistically displayed message: its id is local

@@ -128,7 +128,7 @@ pub(super) fn reply_to_selected_message<D: TaskDispatcher>(ctx: &mut ShellCtx<'_
         return;
     };
 
-    if msg.is_unsent() {
+    if !msg.is_delivered() {
         return;
     }
 
@@ -161,7 +161,7 @@ pub(super) fn edit_selected_message<D: TaskDispatcher>(ctx: &mut ShellCtx<'_, D>
         return;
     };
 
-    if msg.is_unsent() {
+    if !msg.is_delivered() {
         return;
     }
 
