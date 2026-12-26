@@ -10,6 +10,7 @@ use crate::domain::global_search_state::{
     MESSAGES_PAGE_SIZE,
 };
 use crate::domain::message::MessageLocation;
+use crate::telegram::tdlib_cache::CachedChat;
 use crate::telegram::tdlib_client::TdLibError;
 use crate::telegram::tdlib_mappers;
 use crate::usecases::global_search::GlobalSearchError;
@@ -312,7 +313,7 @@ fn found_chat(resolver: &dyn ChatDataResolver, chat_id: i64) -> Option<FoundChat
 
     Some(FoundChat {
         chat_id,
-        title: tdlib_mappers::chat_display_title(&chat),
+        title: tdlib_mappers::chat_display_title(&chat.title),
         username: usernames.and_then(first_active_username),
         chat_type: tdlib_mappers::map_chat_type(&chat.r#type),
         is_forum,
@@ -370,13 +371,13 @@ fn sender_name(resolver: &dyn ChatDataResolver, message: &Message) -> String {
             ),
         MessageSender::Chat(sender) => resolve_chat(resolver, sender.chat_id).map_or_else(
             || "Channel".to_owned(),
-            |chat| tdlib_mappers::chat_display_title(&chat),
+            |chat| tdlib_mappers::chat_display_title(&chat.title),
         ),
     }
 }
 
 /// Reads a chat from the cache, falling back to TDLib's own storage.
-pub(super) fn resolve_chat(resolver: &dyn ChatDataResolver, chat_id: i64) -> Option<Chat> {
+pub(super) fn resolve_chat(resolver: &dyn ChatDataResolver, chat_id: i64) -> Option<CachedChat> {
     let cache = resolver.cache();
     cache.get_chat(chat_id).or_else(|| {
         let chat = resolver
@@ -385,8 +386,7 @@ pub(super) fn resolve_chat(resolver: &dyn ChatDataResolver, chat_id: i64) -> Opt
                 |error| tracing::debug!(chat_id, error = %error, "chat missing from cache and TDLib"),
             )
             .ok()?;
-        cache.upsert_chat(chat.clone());
-        Some(chat)
+        Some(cache.upsert_chat(chat))
     })
 }
 

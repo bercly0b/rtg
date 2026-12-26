@@ -285,6 +285,54 @@ fn update_chat_last_message_modifies_cached_chat() {
 }
 
 #[test]
+fn cached_chat_stays_compact() {
+    assert!(std::mem::size_of::<CachedChat>() <= 512);
+}
+
+#[test]
+fn upsert_chat_keeps_what_readers_need_of_the_last_message() {
+    let cache = TdLibCache::new();
+    let mut chat = make_test_chat(1, "Chat");
+    chat.last_message = Some(make_test_topic_message(77));
+    cache.upsert_chat(chat);
+
+    let last_message = cache.get_chat(1).unwrap().last_message.unwrap();
+
+    assert_eq!(last_message.id, 77);
+    assert_eq!(last_message.date, 1_700_000_000);
+    assert!(!last_message.is_outgoing);
+    assert_eq!(last_message.sender_user_id, Some(1));
+    assert_eq!(last_message.preview.as_deref(), Some("test"));
+}
+
+#[test]
+fn last_message_sent_on_behalf_of_a_chat_has_no_sender_user() {
+    let cache = TdLibCache::new();
+    let mut message = make_test_topic_message(77);
+    message.sender_id =
+        tdlib_rs::enums::MessageSender::Chat(tdlib_rs::types::MessageSenderChat { chat_id: 1 });
+    let mut chat = make_test_chat(1, "Channel");
+    chat.last_message = Some(message);
+    cache.upsert_chat(chat);
+
+    let last_message = cache.get_chat(1).unwrap().last_message.unwrap();
+
+    assert_eq!(last_message.sender_user_id, None);
+}
+
+#[test]
+fn update_chat_last_message_replaces_the_cached_last_message() {
+    let cache = TdLibCache::new();
+    cache.upsert_chat(make_test_chat(1, "Chat"));
+
+    cache.update_chat_last_message(1, Some(make_test_topic_message(78)), vec![]);
+
+    let last_message = cache.get_chat(1).unwrap().last_message.unwrap();
+    assert_eq!(last_message.id, 78);
+    assert_eq!(last_message.preview.as_deref(), Some("test"));
+}
+
+#[test]
 fn update_chat_last_message_noop_for_unknown_chat() {
     let cache = TdLibCache::new();
     cache.update_chat_last_message(999, None, vec![]);
@@ -296,11 +344,10 @@ fn update_chat_read_inbox_modifies_unread_count() {
     let cache = TdLibCache::new();
     cache.upsert_chat(make_test_chat(1, "Chat"));
 
-    cache.update_chat_read_inbox(1, 5, 100);
+    cache.update_chat_read_inbox(1, 5);
 
     let cached = cache.get_chat(1).expect("chat should be cached");
     assert_eq!(cached.unread_count, 5);
-    assert_eq!(cached.last_read_inbox_message_id, 100);
 }
 
 #[test]
@@ -320,10 +367,10 @@ fn update_chat_action_bar_sets_and_clears_the_bar() {
     cache.upsert_chat(make_test_chat(1, "Ivan"));
 
     cache.update_chat_action_bar(1, Some(make_stranger_action_bar()));
-    assert!(cache.get_chat(1).unwrap().action_bar.is_some());
+    assert!(cache.get_chat(1).unwrap().has_report_add_block_bar);
 
     cache.update_chat_action_bar(1, None);
-    assert!(cache.get_chat(1).unwrap().action_bar.is_none());
+    assert!(!cache.get_chat(1).unwrap().has_report_add_block_bar);
 }
 
 #[test]

@@ -82,7 +82,7 @@ fn chat_author_uses_title_and_supergroup_username() {
     let mut supergroup = crate::telegram::tdlib_cache::tests::make_test_supergroup(2, false);
     supergroup.usernames = Some(make_usernames(&["news"]));
 
-    let author = chat_author(&chat, Some(&supergroup));
+    let author = chat_author(&chat.into(), Some(&supergroup));
 
     assert_eq!(author.name, "News");
     assert_eq!(author.username.as_deref(), Some("news"));
@@ -92,7 +92,7 @@ fn chat_author_uses_title_and_supergroup_username() {
 fn chat_author_without_supergroup_has_no_username() {
     let chat = crate::telegram::tdlib_cache::tests::make_test_chat(1, "News");
 
-    let author = chat_author(&chat, None);
+    let author = chat_author(&chat.into(), None);
 
     assert_eq!(author.name, "News");
     assert_eq!(author.username, None);

@@ -10,6 +10,11 @@ static LOG_GUARD: OnceLock<WorkerGuard> = OnceLock::new();
 
 const LOG_FILE_PREFIX: &str = "rtg.log";
 
+/// Lines the log writer may hold before it starts dropping them. The queue is
+/// allocated up front, so the `tracing_appender` default of 128 000 lines
+/// costs about 4 MB of memory.
+const LOG_QUEUE_LINES: usize = 8192;
+
 pub fn init(config: &LogConfig) -> Result<(), AppError> {
     let layout = StorageLayout::resolve()?;
     std::fs::create_dir_all(&layout.config_dir).map_err(|source| AppError::StorageDirCreate {
@@ -24,7 +29,10 @@ pub fn init(config: &LogConfig) -> Result<(), AppError> {
     cleanup_old_logs(&layout.config_dir, max_log_files);
 
     let file_appender = tracing_appender::rolling::daily(&layout.config_dir, LOG_FILE_PREFIX);
-    let (non_blocking_writer, guard) = tracing_appender::non_blocking(file_appender);
+    let (non_blocking_writer, guard) =
+        tracing_appender::non_blocking::NonBlockingBuilder::default()
+            .buffered_lines_limit(LOG_QUEUE_LINES)
+            .finish(file_appender);
     if LOG_GUARD.set(guard).is_err() {
         tracing::debug!("logging guard already set; subsequent init call ignored");
     }

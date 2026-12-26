@@ -3,7 +3,7 @@ use tdlib_rs::types::Chat;
 
 use crate::domain::chat::{ChatSummary, WarningMark};
 use crate::domain::chat_folder::ChatListKind;
-use crate::telegram::tdlib_cache::TdLibCache;
+use crate::telegram::tdlib_cache::{CachedChat, TdLibCache};
 use crate::telegram::tdlib_client::TdLibError;
 use crate::usecases::list_chats::ListChatsSourceError;
 use crate::usecases::resolve_mention::MentionSourceError;
@@ -192,10 +192,7 @@ pub(super) fn build_summaries_from_ids(
     for chat_id in chat_ids {
         let chat = if force {
             match resolver.get_chat(chat_id) {
-                Ok(c) => {
-                    cache.upsert_chat(c.clone());
-                    c
-                }
+                Ok(c) => cache.upsert_chat(c),
                 Err(e) => {
                     tracing::debug!(chat_id, error = %e, "chat missing from TDLib (force refresh)");
                     continue;
@@ -205,10 +202,7 @@ pub(super) fn build_summaries_from_ids(
             match cache.get_chat(chat_id) {
                 Some(c) => c,
                 None => match resolver.get_chat(chat_id) {
-                    Ok(c) => {
-                        cache.upsert_chat(c.clone());
-                        c
-                    }
+                    Ok(c) => cache.upsert_chat(c),
                     Err(e) => {
                         tracing::debug!(chat_id, error = %e, "chat missing from cache and TDLib");
                         continue;
@@ -262,7 +256,7 @@ pub(super) fn build_summaries_from_ids(
 /// supergroup data defaults to `false`.
 fn resolve_chat_metadata(
     resolver: &dyn ChatDataResolver,
-    chat: &Chat,
+    chat: &CachedChat,
     cache: &TdLibCache,
 ) -> (
     Option<String>,
@@ -301,8 +295,7 @@ fn resolve_chat_metadata(
 
     let sender_name = if matches!(chat_type, ChatType::Group | ChatType::Channel) {
         chat.last_message.as_ref().and_then(|msg| {
-            let user_id = tdlib_mappers::get_sender_user_id(&msg.sender_id)?;
-            let user = resolve_user(resolver, cache, user_id)?;
+            let user = resolve_user(resolver, cache, msg.sender_user_id?)?;
             Some(tdlib_mappers::format_user_name(&user))
         })
     } else {
