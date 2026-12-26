@@ -220,6 +220,8 @@ mod tests {
         assert_eq!(parsed("''/tmp/a''"), None);
     }
 
+    // On Windows the backslash is a separator.
+    #[cfg(not(windows))]
     #[test]
     fn an_escaped_space_is_taken_as_typed() {
         assert_eq!(parsed(r"/tmp/my\ file"), path("/tmp/", r"my\ file"));
