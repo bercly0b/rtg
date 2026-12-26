@@ -64,7 +64,10 @@ fn chat_info_scrolled_past_the_end_stops_at_its_last_row() {
 
     let offset = usize::from(state.chat_info_scroll().offset());
     assert!(0 < offset && offset < PRESSES_PAST_THE_END, "{offset}");
-    assert!(text.contains("j/k scroll, q, Esc or I close"), "{text}");
+    assert!(
+        text.contains("j/k scroll, Enter open chat, q, Esc or I close"),
+        "{text}"
+    );
 }
 
 #[test]

@@ -118,11 +118,11 @@ fn scrolled_screen(state: &ChatInfoPopupState, height: u16, scroll: &mut PopupSc
 }
 
 #[test]
-fn popup_that_fits_ends_with_the_keys_that_close_it() {
+fn popup_that_fits_ends_with_the_keys_that_open_the_chat_and_close_it() {
     let screen = rendered_screen(&channel_state(), 100, 60);
 
     assert!(screen.contains("Auto-delete"));
-    assert!(screen.contains("Press q, Esc or I to close"));
+    assert!(screen.contains("  Enter open chat, q, Esc or I close"));
     assert!(!screen.contains("j/k scroll"));
 }
 
@@ -137,12 +137,21 @@ fn loading_popup_has_no_footer() {
 }
 
 #[test]
+fn failed_popup_has_no_footer() {
+    let state = ChatInfoPopupState::Error {
+        title: "Alice".into(),
+    };
+
+    assert!(!rendered_screen(&state, 100, 40).contains("close"));
+}
+
+#[test]
 fn short_terminal_shows_the_top_and_the_scroll_hint() {
     let screen = rendered_screen(&channel_state(), 100, 12);
 
     assert!(screen.contains("Title"));
     assert!(!screen.contains("Auto-delete"));
-    assert!(screen.contains("j/k scroll, q, Esc or I close"));
+    assert!(screen.contains("j/k scroll, Enter open chat, q, Esc or I close"));
 }
 
 #[test]
@@ -156,7 +165,7 @@ fn scrolling_to_the_end_on_a_short_terminal_shows_the_bottom() {
 
     assert!(!screen.contains("Title"));
     assert!(screen.contains("Auto-delete"));
-    assert!(screen.contains("j/k scroll, q, Esc or I close"));
+    assert!(screen.contains("j/k scroll, Enter open chat, q, Esc or I close"));
 }
 
 #[test]

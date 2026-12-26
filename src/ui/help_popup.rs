@@ -40,7 +40,7 @@ pub fn render_help_popup(
         title,
         block,
         build_hotkey_lines(groups),
-        Some("q, ? or Esc"),
+        Some(popup_utils::PopupFooter::close("q, ? or Esc")),
         scroll,
     );
 }

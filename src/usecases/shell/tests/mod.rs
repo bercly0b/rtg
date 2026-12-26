@@ -2,6 +2,7 @@ mod attachments;
 mod chat_archive;
 mod chat_folders;
 mod chat_info;
+mod chat_info_open;
 mod chat_list;
 mod chat_open;
 mod chat_updates;

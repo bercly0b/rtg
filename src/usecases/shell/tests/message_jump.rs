@@ -26,7 +26,7 @@ fn background(o: &mut TestOrchestrator, result: BackgroundTaskResult) {
         .unwrap();
 }
 
-fn around_loaded(
+pub(super) fn around_loaded(
     o: &mut TestOrchestrator,
     chat_id: i64,
     message_id: i64,
@@ -67,7 +67,7 @@ fn new_message(o: &mut TestOrchestrator, chat_id: i64, id: i64) {
 
 /// Global search found `message_id` in chat 2 (or in a topic of forum 60)
 /// and the user pressed Enter on it.
-fn jump_started(
+pub(super) fn jump_started(
     chat: crate::domain::global_search_state::FoundChat,
     message_id: i64,
     topic_id: Option<i32>,

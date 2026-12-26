@@ -125,6 +125,31 @@ template and the title then come from that chat, so a user the current user
 has never talked to gets the User template with `—` in the rows of the Chat
 block that have no value.
 
+### Opening the chat
+
+`Enter` in a loaded popup opens the chat of its Chat block (the chat with
+that Chat ID), wherever the popup was opened from. The key is fixed, like the
+other keys of the popup: it is not in the keymap, the config or the help
+popup. The footer names it: `Enter open chat, q, Esc or I close`. While the
+popup shows `Loading...` or an error, `Enter` does nothing.
+
+- **What opens.** For a user, the sender of a group message included, the
+  private chat with them, even an empty one that is in no chat list; for the
+  current user's own message, Saved Messages; for a bot, the chat with it,
+  without sending `/start`; for a secret chat, that secret chat; a group or
+  a channel opens without joining it; a forum opens its topic list.
+- **How it opens.** Like a mention (see [mentions.md](mentions.md)): the
+  popup closes, the selection moves to the chat when the active chat list
+  holds it, otherwise the list is left as it was, and `h` returns to it. From
+  a forum topic the forum is left first.
+- **The chat is already open.** The popup closes and the focus goes to the
+  messages panel. The chat is not reloaded and the selected message stays,
+  as with `Enter` in the chat list on the open chat. A popup opened from the
+  messages of that chat only closes, so a history left away from the latest
+  messages by a message jump stays where it is.
+- **The forum of the open topic.** `Enter` only closes the popup; the user
+  stays in the topic.
+
 ### Principles
 
 - **Info templates.** Each kind of chat has its own info template: User, Bot,
@@ -156,8 +181,6 @@ block that have no value.
 - **Account info is not stored.** It is shown while TDLib keeps it in
   `chat.action_bar`. Once TDLib drops it, its block disappears. RTG keeps no
   copy of its own.
-- **No scrolling yet.** On a short terminal the bottom of the popup is cut off,
-  as today. Scrolling is a separate task.
 
 Dates and times use the format of the message info popup (`2026-10-01 14:20`).
 
@@ -399,9 +422,3 @@ gifts and gift settings, rating, boosts, paid reactions, the group sticker
 set, bot mini app settings, affiliate programs, and call flags (RTG has no
 calls). They either drive native UI only or belong to features a terminal
 client does not have.
-
-### Out of scope
-
-Each of these is a separate task:
-
-- scrolling in the chat info popup.
