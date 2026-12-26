@@ -23,7 +23,9 @@ max_log_files = 3
 # The output must be Opus-encoded in an OGG container (mono audio channel).
 # Default (macOS): ffmpeg -f avfoundation -i ':0' -c:a libopus -b:a 32k {file_path}
 # Default (Linux):  ffmpeg -f alsa -i hw:0 -c:a libopus -b:a 32k {file_path}
-# Windows: recording voice messages is not supported yet.
+# Windows has no default: set record_cmd with the name of your microphone
+# (listed by `ffmpeg -list_devices true -f dshow -i dummy`), e.g.
+# ffmpeg -f dshow -i audio='Microphone (Realtek Audio)' -c:a libopus -b:a 32k {file_path}
 # record_cmd = "ffmpeg -f avfoundation -i ':0' -c:a libopus -b:a 32k {file_path}"
 
 [attach]

@@ -28,18 +28,3 @@ fn generate_voice_file_path_is_stamped_with_date_and_time() {
         "{stamp}"
     );
 }
-
-#[test]
-fn default_record_cmd_contains_ffmpeg() {
-    assert!(DEFAULT_RECORD_CMD.contains("ffmpeg"));
-}
-
-#[test]
-fn default_record_cmd_contains_file_path_placeholder() {
-    assert!(DEFAULT_RECORD_CMD.contains("{file_path}"));
-}
-
-#[test]
-fn default_record_cmd_uses_opus_codec() {
-    assert!(DEFAULT_RECORD_CMD.contains("libopus"));
-}

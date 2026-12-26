@@ -55,6 +55,16 @@ pub fn start_command(
         reader
     };
 
+    // Its own process group, so that `stop()` can send `CTRL_BREAK` to the
+    // command without reaching RTG itself.
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        use windows_sys::Win32::System::Threading::CREATE_NEW_PROCESS_GROUP;
+
+        cmd.creation_flags(CREATE_NEW_PROCESS_GROUP);
+    }
+
     // Spawn in a new session so `stop()` can kill the entire process group,
     // including any children the command may fork (e.g. shell scripts
     // that run `rec` or `ffmpeg` in the background).

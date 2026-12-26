@@ -132,11 +132,11 @@ impl Default for CacheConfig {
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct VoiceConfig {
     #[serde(default = "default_voice_record_cmd")]
-    pub record_cmd: String,
+    pub record_cmd: Option<String>,
 }
 
-fn default_voice_record_cmd() -> String {
-    crate::domain::voice_defaults::DEFAULT_RECORD_CMD.to_owned()
+fn default_voice_record_cmd() -> Option<String> {
+    crate::domain::voice_defaults::DEFAULT_RECORD_CMD.map(str::to_owned)
 }
 
 impl Default for VoiceConfig {

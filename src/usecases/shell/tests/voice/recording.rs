@@ -11,9 +11,9 @@ fn v_ignored_when_no_chat_open() {
 }
 
 #[test]
-fn v_only_notifies_where_recording_is_not_supported() {
+fn v_asks_for_a_record_command_when_none_is_set() {
     let mut o = orchestrator_with_open_chat(vec![chat(1, "Chat")], 1, vec![message(10, "hi")]);
-    o.media.voice_recording_supported = false;
+    o.media.voice_record_cmd = None;
 
     o.handle_event(AppEvent::InputKey(KeyInput::new("v", false)))
         .unwrap();
@@ -21,7 +21,7 @@ fn v_only_notifies_where_recording_is_not_supported() {
     assert!(o.state().command_popup().is_none());
     assert_eq!(
         o.state().active_notification(),
-        Some("Voice recording is not supported on Windows yet")
+        Some("Set [voice] record_cmd in the config file to record voice messages")
     );
 }
 
@@ -200,7 +200,7 @@ fn command_popup_q_stops_live_recording_process() {
     use crate::domain::command_popup_state::CommandPhase;
 
     let mut o = orchestrator_with_open_chat(vec![chat(1, "Chat")], 1, vec![message(10, "hi")]);
-    o.media.voice_record_cmd = "sleep 60".to_owned();
+    o.media.voice_record_cmd = Some("sleep 60".to_owned());
 
     o.handle_event(AppEvent::InputKey(KeyInput::new("v", false)))
         .unwrap();
@@ -241,7 +241,7 @@ fn v_with_missing_record_binary_shows_start_error() {
     use crate::domain::command_popup_state::CommandPhase;
 
     let mut o = orchestrator_with_open_chat(vec![chat(1, "Chat")], 1, vec![message(10, "hi")]);
-    o.media.voice_record_cmd = "rtg-test-missing-binary {file_path}".to_owned();
+    o.media.voice_record_cmd = Some("rtg-test-missing-binary {file_path}".to_owned());
 
     o.handle_event(AppEvent::InputKey(KeyInput::new("v", false)))
         .unwrap();

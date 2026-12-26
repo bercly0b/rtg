@@ -17,15 +17,20 @@ pub const LINUX_RECORD_CMD: &str = "ffmpeg -f alsa -i hw:0 -c:a libopus -b:a 32k
 
 /// Default recording command for macOS (AVFoundation).
 #[cfg(target_os = "macos")]
-pub const DEFAULT_RECORD_CMD: &str = MACOS_RECORD_CMD;
+pub const DEFAULT_RECORD_CMD: Option<&str> = Some(MACOS_RECORD_CMD);
 
 /// Default recording command for Linux (ALSA).
 #[cfg(target_os = "linux")]
-pub const DEFAULT_RECORD_CMD: &str = LINUX_RECORD_CMD;
+pub const DEFAULT_RECORD_CMD: Option<&str> = Some(LINUX_RECORD_CMD);
+
+/// Windows has no default: DirectShow has no default input device, so the
+/// command must name one.
+#[cfg(windows)]
+pub const DEFAULT_RECORD_CMD: Option<&str> = None;
 
 /// Fallback for other platforms.
-#[cfg(not(any(target_os = "macos", target_os = "linux")))]
-pub const DEFAULT_RECORD_CMD: &str = MACOS_RECORD_CMD;
+#[cfg(not(any(target_os = "macos", target_os = "linux", windows)))]
+pub const DEFAULT_RECORD_CMD: Option<&str> = Some(MACOS_RECORD_CMD);
 
 #[cfg(test)]
 mod tests {
@@ -51,6 +56,12 @@ mod tests {
                 "/tmp/voice.oga"
             ]
         );
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn windows_has_no_default_record_cmd() {
+        assert_eq!(DEFAULT_RECORD_CMD, None);
     }
 
     #[test]

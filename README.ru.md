@@ -108,7 +108,14 @@ cargo install --locked rtg-tui
 - `rtg` нужен
   [Microsoft Visual C++ Redistributable](https://aka.ms/vs/17/release/vc_redist.x64.exe);
   в большинстве систем он уже установлен.
-- Запись голосовых сообщений пока не поддерживается.
+- Для записи голосовых сообщений нужна своя команда: у `ffmpeg` на Windows
+  нет микрофона по умолчанию. Узнайте имя своего командой
+  `ffmpeg -list_devices true -f dshow -i dummy` и впишите его в конфиг:
+
+  ```toml
+  [voice]
+  record_cmd = "ffmpeg -f dshow -i audio='Microphone (Realtek Audio)' -c:a libopus -b:a 32k {file_path}"
+  ```
 - Для сборки через Cargo нужны инструменты сборки MSVC.
 
 ## Первый запуск

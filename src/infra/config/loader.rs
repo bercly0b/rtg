@@ -137,7 +137,10 @@ record_cmd = "my-recorder --output {file_path}"
         let config = load(Some(&config_path)).expect("config must load");
         fs::remove_file(config_path).expect("must remove test config");
 
-        assert_eq!(config.voice.record_cmd, "my-recorder --output {file_path}");
+        assert_eq!(
+            config.voice.record_cmd.as_deref(),
+            Some("my-recorder --output {file_path}")
+        );
     }
 
     #[test]
@@ -165,7 +168,7 @@ record_cmd = "rec out.oga"
         let config = load(Some(Path::new("./missing-config.toml"))).expect("config must load");
 
         assert_eq!(
-            config.voice.record_cmd,
+            config.voice.record_cmd.as_deref(),
             crate::domain::voice_defaults::DEFAULT_RECORD_CMD
         );
     }

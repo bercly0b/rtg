@@ -288,7 +288,7 @@ fn take_effects_is_empty_by_default() {
 #[test]
 fn started_recording_queues_its_output_stream_once() {
     let mut o = orchestrator_with_open_chat(vec![chat(1, "Chat")], 1, vec![message(10, "hi")]);
-    o.media.voice_record_cmd = "sleep 60".to_owned();
+    o.media.voice_record_cmd = Some("sleep 60".to_owned());
 
     o.handle_event(AppEvent::InputKey(KeyInput::new("v", false)))
         .unwrap();

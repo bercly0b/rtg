@@ -152,7 +152,7 @@ impl FileVoiceConfig {
                     ),
                 });
             }
-            config.record_cmd = record_cmd;
+            config.record_cmd = Some(record_cmd);
         }
 
         Ok(())
