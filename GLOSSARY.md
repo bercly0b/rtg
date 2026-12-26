@@ -170,6 +170,18 @@ _Avoid_: info selector, sender picker
 The overlay that shows what is known about one message: its sender, its reactions, who read it and when it was edited.
 _Avoid_: message details, message info modal
 
+**Message buttons**:
+The buttons a bot attached to one message, in rows; pressing one does not send anything into the chat. They can come in any chat, not only in a chat with a bot.
+_Avoid_: bot buttons, inline keyboard, inline buttons
+
+**Button picker**:
+The popup that shows the message buttons of one message, laid out in the bot's rows, and presses the chosen one.
+_Avoid_: button selector, buttons popup, keyboard popup
+
+**Reply keyboard**:
+The buttons a bot gives a chat in place of the user's keyboard; pressing one sends its text as a message. Not message buttons.
+_Avoid_: custom keyboard, bot keyboard, bot menu
+
 **Message input**:
 The field at the bottom of the **Messages panel** where the user writes a message before sending it.
 _Avoid_: input, compose box, composer
