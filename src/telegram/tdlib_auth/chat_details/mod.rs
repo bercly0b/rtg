@@ -190,7 +190,7 @@ pub(super) fn resolve_chat_info(
     };
 
     Ok(ChatInfo {
-        title: tdlib_mappers::chat_display_title(&chat),
+        title: tdlib_mappers::chat_display_title(&chat.title),
         status_line,
         kind,
         chat: chat_block::resolve(resolver, &chat, &query.folders, now),

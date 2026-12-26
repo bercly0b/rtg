@@ -201,11 +201,7 @@ impl TdLibClient {
 
                         // Read status updates — also write through to cache
                         Update::ChatReadInbox(u) => {
-                            cache.update_chat_read_inbox(
-                                u.chat_id,
-                                u.unread_count,
-                                u.last_read_inbox_message_id,
-                            );
+                            cache.update_chat_read_inbox(u.chat_id, u.unread_count);
                             forward_update(
                                 &update_tx,
                                 TdLibUpdate::ChatReadInbox { chat_id: u.chat_id },

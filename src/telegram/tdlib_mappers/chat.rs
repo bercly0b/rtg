@@ -1,27 +1,21 @@
-use tdlib_rs::enums::ChatActionBar;
 use tdlib_rs::enums::ChatList as TdChatList;
 use tdlib_rs::enums::ChatType as TdChatType;
-use tdlib_rs::types::Chat as TdChat;
 use tdlib_rs::types::VerificationStatus;
 
 use crate::domain::chat::{ChatSummary, ChatType, OutgoingReadStatus, WarningMark};
+use crate::telegram::tdlib_cache::CachedChat;
 
-use super::extract_message_preview;
-
-/// Maps a TDLib Chat to a domain ChatSummary.
+/// Maps a cached chat to a domain ChatSummary.
 ///
 /// `list` is the chat list the chat was fetched for: a chat's pin state is
 /// per list, so `is_pinned` reflects its position in `list` only.
-///
-/// This requires the full `Chat` object from TDLib. For sender name resolution
-/// in group chats, an optional user lookup function can be provided.
 ///
 /// `is_forum` must be supplied by the caller — TDLib stores this flag on the
 /// associated `Supergroup`, not on the chat itself, so the caller is expected
 /// to look it up via `TdLibCache::get_supergroup` for supergroup chats and
 /// pass `false` otherwise.
 pub fn map_chat_to_summary(
-    chat: &TdChat,
+    chat: &CachedChat,
     list: &TdChatList,
     sender_name: Option<String>,
     is_sender_online: Option<bool>,
@@ -51,7 +45,7 @@ pub fn map_chat_to_summary(
 
     ChatSummary {
         chat_id: chat.id,
-        title: chat_display_title(chat),
+        title: chat_display_title(&chat.title),
         unread_count: chat.unread_count.max(0) as u32,
         last_message_preview,
         last_message_unix_ms,
@@ -79,14 +73,14 @@ pub fn map_chat_to_summary(
 /// or channel. A stranger is told by the `chatActionBarReportAddBlock` action
 /// bar, which TDLib keeps only on private and secret chats.
 pub fn map_warning_mark(
-    chat: &TdChat,
+    chat: &CachedChat,
     verification: Option<&VerificationStatus>,
 ) -> Option<WarningMark> {
     if verification.is_some_and(|status| status.is_scam) {
         Some(WarningMark::Scam)
     } else if verification.is_some_and(|status| status.is_fake) {
         Some(WarningMark::Fake)
-    } else if matches!(chat.action_bar, Some(ChatActionBar::ReportAddBlock(_))) {
+    } else if chat.has_report_add_block_bar {
         Some(WarningMark::Stranger)
     } else {
         None
@@ -95,11 +89,11 @@ pub fn map_warning_mark(
 
 /// The title a chat is shown under: TDLib gives an empty one to the chat
 /// with a deleted account.
-pub fn chat_display_title(chat: &TdChat) -> String {
-    if chat.title.trim().is_empty() {
+pub fn chat_display_title(title: &str) -> String {
+    if title.trim().is_empty() {
         "Deleted".to_owned()
     } else {
-        chat.title.clone()
+        title.to_owned()
     }
 }
 
@@ -119,17 +113,16 @@ pub fn map_chat_type(td_type: &TdChatType) -> ChatType {
     }
 }
 
-/// Extracts last message info from a TDLib Chat.
+/// Extracts last message info from a cached chat.
 ///
 /// Returns (preview_text, timestamp_ms, outgoing_status, last_message_id).
 fn extract_last_message_info(
-    chat: &TdChat,
+    chat: &CachedChat,
 ) -> (Option<String>, Option<i64>, OutgoingReadStatus, Option<i64>) {
     let Some(ref msg) = chat.last_message else {
         return (None, None, OutgoingReadStatus::default(), None);
     };
 
-    let preview = extract_message_preview(&msg.content);
     let timestamp_ms = i64::from(msg.date) * 1000;
 
     let outgoing_status = if msg.is_outgoing {
@@ -141,5 +134,10 @@ fn extract_last_message_info(
         OutgoingReadStatus::NotOutgoing
     };
 
-    (preview, Some(timestamp_ms), outgoing_status, Some(msg.id))
+    (
+        msg.preview.clone(),
+        Some(timestamp_ms),
+        outgoing_status,
+        Some(msg.id),
+    )
 }

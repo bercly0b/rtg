@@ -1,6 +1,7 @@
 use crate::domain::message_info_state::{
     MessageAuthor, MessageInfo, ReactionCount, ReactionDetail, ViewerDetail,
 };
+use crate::telegram::tdlib_cache::CachedChat;
 use crate::telegram::tdlib_mappers;
 use crate::usecases::message_info::MessageInfoQuery;
 
@@ -128,7 +129,7 @@ impl TdLibAuthBackend {
             tdlib_rs::enums::MessageSender::Chat(c) => {
                 let chat = cache
                     .get_chat(c.chat_id)
-                    .or_else(|| self.client.get_chat(c.chat_id).ok());
+                    .or_else(|| self.client.get_chat(c.chat_id).ok().map(CachedChat::from));
                 let supergroup = chat.as_ref().and_then(|chat| match &chat.r#type {
                     tdlib_rs::enums::ChatType::Supergroup(s) => {
                         cache.get_supergroup(s.supergroup_id)
@@ -188,7 +189,7 @@ fn user_author(user: &tdlib_rs::types::User) -> MessageAuthor {
 }
 
 fn chat_author(
-    chat: &tdlib_rs::types::Chat,
+    chat: &CachedChat,
     supergroup: Option<&tdlib_rs::types::Supergroup>,
 ) -> MessageAuthor {
     MessageAuthor {

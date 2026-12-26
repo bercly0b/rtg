@@ -1,4 +1,4 @@
-//! Thread-safe cache for TDLib Chat and User objects.
+//! Thread-safe cache for TDLib chats and users.
 //!
 //! Populated by the TDLib update loop from `updateNewChat` and `updateUser`
 //! events. Read by `build_summaries_from_ids` and `MessageMapper` to avoid
@@ -14,6 +14,10 @@ use std::sync::{Arc, RwLock};
 
 use tdlib_rs::types::{Chat, ChatPosition, ForumTopic, Supergroup, User};
 
+mod cached_chat;
+
+pub use cached_chat::{CachedChat, CachedLastMessage};
+
 /// Thread-safe cache for TDLib objects populated by the update loop.
 ///
 /// Uses `RwLock` for concurrent read access from background threads
@@ -28,7 +32,7 @@ pub struct TdLibCache {
 
 #[derive(Debug, Default)]
 struct CacheInner {
-    chats: HashMap<i64, Chat>,
+    chats: HashMap<i64, CachedChat>,
     users: HashMap<i64, User>,
     supergroups: HashMap<i64, Supergroup>,
     /// Per-forum topic read state, keyed by chat id then topic id. A chat is
@@ -81,7 +85,7 @@ impl TdLibCache {
     /// Inserts or replaces a chat in the cache.
     pub fn upsert_chat(&self, chat: Chat) {
         let mut inner = self.inner.write().expect("cache write lock poisoned");
-        inner.chats.insert(chat.id, chat);
+        inner.chats.insert(chat.id, chat.into());
     }
 
     /// Inserts or replaces a user in the cache. Returns the replaced user.
@@ -132,7 +136,7 @@ impl TdLibCache {
     ) {
         let mut inner = self.inner.write().expect("cache write lock poisoned");
         if let Some(chat) = inner.chats.get_mut(&chat_id) {
-            chat.last_message = last_message;
+            chat.last_message = last_message.as_ref().map(CachedLastMessage::from);
             chat.positions = positions;
         }
     }
@@ -159,16 +163,10 @@ impl TdLibCache {
     }
 
     /// Updates read inbox state for a cached chat.
-    pub fn update_chat_read_inbox(
-        &self,
-        chat_id: i64,
-        unread_count: i32,
-        last_read_inbox_message_id: i64,
-    ) {
+    pub fn update_chat_read_inbox(&self, chat_id: i64, unread_count: i32) {
         let mut inner = self.inner.write().expect("cache write lock poisoned");
         if let Some(chat) = inner.chats.get_mut(&chat_id) {
             chat.unread_count = unread_count;
-            chat.last_read_inbox_message_id = last_read_inbox_message_id;
         }
     }
 
@@ -196,12 +194,13 @@ impl TdLibCache {
     ) {
         let mut inner = self.inner.write().expect("cache write lock poisoned");
         if let Some(chat) = inner.chats.get_mut(&chat_id) {
-            chat.action_bar = action_bar;
+            chat.has_report_add_block_bar =
+                cached_chat::is_report_add_block_bar(action_bar.as_ref());
         }
     }
 
     /// Looks up a chat by ID. Returns a clone.
-    pub fn get_chat(&self, chat_id: i64) -> Option<Chat> {
+    pub fn get_chat(&self, chat_id: i64) -> Option<CachedChat> {
         let inner = self.inner.read().expect("cache read lock poisoned");
         inner.chats.get(&chat_id).cloned()
     }

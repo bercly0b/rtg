@@ -213,7 +213,7 @@ fn chat_action_bar_update_reaches_cache_and_asks_for_redraw() {
         },
     );
 
-    assert!(cache.get_chat(42).unwrap().action_bar.is_some());
+    assert!(cache.get_chat(42).unwrap().has_report_add_block_bar);
     assert!(matches!(rx.try_recv(), Ok(TdLibUpdate::WarningMarkChanged)));
 
     apply_chat_action_bar(
@@ -225,7 +225,7 @@ fn chat_action_bar_update_reaches_cache_and_asks_for_redraw() {
         },
     );
 
-    assert!(cache.get_chat(42).unwrap().action_bar.is_none());
+    assert!(!cache.get_chat(42).unwrap().has_report_add_block_bar);
     assert!(matches!(rx.try_recv(), Ok(TdLibUpdate::WarningMarkChanged)));
 }
 
