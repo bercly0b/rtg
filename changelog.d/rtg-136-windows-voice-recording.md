@@ -1,1 +1,0 @@
-- Voice messages can be recorded on Windows: set `[voice] record_cmd` with the name of your microphone (see the Windows notes in the README).

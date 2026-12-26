@@ -1,1 +1,0 @@
-- Use noticeably less memory: about 40 MB instead of about 100 MB after start on an account with 1350 chats.

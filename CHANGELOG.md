@@ -3,6 +3,15 @@
 User-visible changes in each RTG release. Releases up to v0.1.14 are listed on
 [GitHub Releases](https://github.com/bercly0b/rtg/releases).
 
+## 0.4.0 - 2026-12-26
+
+- Open the chat from its chat info popup with `Enter`.
+- Voice messages can be recorded on Windows: set `[voice] record_cmd` with the name of your microphone (see the Windows notes in the README).
+- Attach a file from any directory by typing its path (`/…` or `~/…`) in the file picker; a path to a directory shows its files.
+- Use noticeably less memory: about 40 MB instead of about 100 MB after start on an account with 1350 chats.
+- A message Telegram refuses to send is now marked `not sent` in the chat, and the status bar shows Telegram's reason.
+- Copying a message (`y`) now reaches the clipboard on Wayland, and a failed copy is reported instead of passing silently.
+
 ## 0.3.0 - 2026-12-23
 
 - Show the RTG paper plane logo on the start screen instead of the RTG lettering.
