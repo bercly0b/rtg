@@ -82,10 +82,12 @@ impl TdLibCache {
         }
     }
 
-    /// Inserts or replaces a chat in the cache.
-    pub fn upsert_chat(&self, chat: Chat) {
+    /// Inserts or replaces a chat in the cache. Returns what the cache keeps of it.
+    pub fn upsert_chat(&self, chat: Chat) -> CachedChat {
+        let cached = CachedChat::from(chat);
         let mut inner = self.inner.write().expect("cache write lock poisoned");
-        inner.chats.insert(chat.id, chat.into());
+        inner.chats.insert(cached.id, cached.clone());
+        cached
     }
 
     /// Inserts or replaces a user in the cache. Returns the replaced user.

@@ -386,8 +386,7 @@ pub(super) fn resolve_chat(resolver: &dyn ChatDataResolver, chat_id: i64) -> Opt
                 |error| tracing::debug!(chat_id, error = %error, "chat missing from cache and TDLib"),
             )
             .ok()?;
-        cache.upsert_chat(chat.clone());
-        Some(chat.into())
+        Some(cache.upsert_chat(chat))
     })
 }
 

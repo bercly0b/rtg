@@ -192,10 +192,7 @@ pub(super) fn build_summaries_from_ids(
     for chat_id in chat_ids {
         let chat = if force {
             match resolver.get_chat(chat_id) {
-                Ok(c) => {
-                    cache.upsert_chat(c.clone());
-                    CachedChat::from(c)
-                }
+                Ok(c) => cache.upsert_chat(c),
                 Err(e) => {
                     tracing::debug!(chat_id, error = %e, "chat missing from TDLib (force refresh)");
                     continue;
@@ -205,10 +202,7 @@ pub(super) fn build_summaries_from_ids(
             match cache.get_chat(chat_id) {
                 Some(c) => c,
                 None => match resolver.get_chat(chat_id) {
-                    Ok(c) => {
-                        cache.upsert_chat(c.clone());
-                        CachedChat::from(c)
-                    }
+                    Ok(c) => cache.upsert_chat(c),
                     Err(e) => {
                         tracing::debug!(chat_id, error = %e, "chat missing from cache and TDLib");
                         continue;
