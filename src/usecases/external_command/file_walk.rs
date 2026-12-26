@@ -3,11 +3,15 @@
 
 use std::{
     fs::{self, DirEntry},
+    io::ErrorKind,
     path::PathBuf,
     sync::atomic::{AtomicBool, Ordering},
 };
 
-use crate::domain::file_picker_state::FileEntry;
+use crate::domain::{
+    attach_path::{DirContents, DirFile, DirReadError},
+    file_picker_state::FileEntry,
+};
 
 use super::file_list::file_entry;
 
@@ -42,6 +46,41 @@ pub(super) fn walk(dirs: &[String], cancelled: &AtomicBool, mut on_file: impl Fn
             }
         }
     }
+}
+
+/// What is directly in `dir`, for a path typed into the file picker: hidden
+/// files and links to files are told apart rather than left out. `None`
+/// when `cancelled` was set on the way.
+pub(super) fn read_dir(
+    dir: &str,
+    cancelled: &AtomicBool,
+) -> Option<Result<DirContents, DirReadError>> {
+    let entries = match fs::read_dir(dir) {
+        Ok(entries) => entries,
+        Err(error) if error.kind() == ErrorKind::PermissionDenied => {
+            return Some(Err(DirReadError::PermissionDenied));
+        }
+        Err(_) => return Some(Err(DirReadError::NotFound)),
+    };
+    let mut contents = DirContents::default();
+    for entry in entries.flatten() {
+        if cancelled.load(Ordering::Relaxed) {
+            return None;
+        }
+        let path = entry.path();
+        if let Some(file) = path.to_str().and_then(file_entry) {
+            contents.files.push(DirFile {
+                entry: file,
+                is_link: !entry.file_type().is_ok_and(|file_type| file_type.is_file()),
+                is_hidden: is_hidden(&entry),
+            });
+        } else if path.is_dir() {
+            contents
+                .subdirs
+                .extend(entry.file_name().to_str().map(str::to_owned));
+        }
+    }
+    Some(Ok(contents))
 }
 
 fn is_hidden(entry: &DirEntry) -> bool {

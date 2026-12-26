@@ -1,5 +1,6 @@
 use crate::{
     domain::{
+        attach_path::{DirContents, DirReadError},
         attachment::OutgoingAttachment,
         chat::ChatSummary,
         chat_folder::ChatListKind,
@@ -128,6 +129,11 @@ pub enum BackgroundTaskResult {
     FileListingFinished {
         listing_id: u64,
         error: Option<String>,
+    },
+    /// The directory `dir`, typed into the file picker as a path, was read.
+    DirRead {
+        dir: String,
+        result: Result<DirContents, DirReadError>,
     },
     /// Chat subtitle (user status / member count) resolved.
     ChatSubtitleLoaded {

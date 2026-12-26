@@ -31,6 +31,7 @@ max_log_files = 3
 [attach]
 # The file picker (`A` in an open chat) lists the files under `dirs`, newest
 # first, without hidden ones; `~` is the home directory.
+# A file elsewhere is found by typing its path (`/…` or `~/…`) in the picker.
 # dirs = ["~/Desktop", "~/Downloads", "~/Documents"]
 #
 # `list_cmd` replaces the built-in search with a command of your own. It

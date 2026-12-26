@@ -42,6 +42,7 @@ pub(super) struct RecordingDispatcher {
     dispatched_attachment_sends: RefCell<Vec<AttachmentSendRecord>>,
     dispatched_file_listings: RefCell<Vec<FileListingRecord>>,
     stopped_file_listings: RefCell<usize>,
+    dispatched_dir_reads: RefCell<Vec<String>>,
     dispatched_file_opens: RefCell<Vec<(String, String)>>,
     dispatched_subtitles: RefCell<Vec<ChatSubtitleQuery>>,
     dispatched_chat_infos: RefCell<Vec<ChatInfoQuery>>,
@@ -84,6 +85,7 @@ impl RecordingDispatcher {
             dispatched_attachment_sends: RefCell::new(Vec::new()),
             dispatched_file_listings: RefCell::new(Vec::new()),
             stopped_file_listings: RefCell::new(0),
+            dispatched_dir_reads: RefCell::new(Vec::new()),
             dispatched_file_opens: RefCell::new(Vec::new()),
             dispatched_subtitles: RefCell::new(Vec::new()),
             dispatched_chat_infos: RefCell::new(Vec::new()),
@@ -264,6 +266,10 @@ impl RecordingDispatcher {
 
     pub(super) fn stopped_file_listings(&self) -> usize {
         *self.stopped_file_listings.borrow()
+    }
+
+    pub(super) fn dir_reads(&self) -> Vec<String> {
+        self.dispatched_dir_reads.borrow().clone()
     }
 
     /// The command template and the path of every file handed to the
@@ -491,6 +497,10 @@ impl TaskDispatcher for RecordingDispatcher {
 
     fn dispatch_stop_file_listing(&self) {
         *self.stopped_file_listings.borrow_mut() += 1;
+    }
+
+    fn dispatch_read_dir(&self, dir: String) {
+        self.dispatched_dir_reads.borrow_mut().push(dir);
     }
 
     fn dispatch_download_file(&self, _file_id: i32) {

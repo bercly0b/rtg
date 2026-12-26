@@ -13,7 +13,6 @@ use crate::usecases::{
     },
     chat_subtitle::{ChatInfoQuery, ChatSubtitleQuery, ChatSubtitleSource},
     edit_message::MessageEditor,
-    external_command::FileListHandle,
     forward_message::MessageForwarder,
     global_search::GlobalSearchSource,
     list_chats::ListChatsSource,
@@ -31,8 +30,10 @@ use crate::usecases::{
 };
 
 use super::{
-    chat_list, file_ops, forwarding, history, lifecycle, lookups, messaging, pinned, reactions,
-    search, BackgroundTaskResult, TaskDispatcher,
+    chat_list,
+    file_ops::{self, PickerListings},
+    forwarding, history, lifecycle, lookups, messaging, pinned, reactions, search,
+    BackgroundTaskResult, TaskDispatcher,
 };
 
 /// Thread-based dispatcher that runs blocking API calls on background OS threads.
@@ -48,8 +49,9 @@ pub struct ThreadTaskDispatcher<C, M, MS, L, S> {
     subtitle_source: Arc<S>,
     update_rtg: UpdateRtg,
     result_tx: Sender<BackgroundTaskResult>,
-    /// The running file list command; replacing or clearing it kills the run.
-    file_listing: Mutex<Option<FileListHandle>>,
+    /// What the file picker has running; replacing or clearing a handle
+    /// stops its run.
+    file_listing: Mutex<PickerListings>,
 }
 
 impl<C, M, MS, L, S> ThreadTaskDispatcher<C, M, MS, L, S>
@@ -99,11 +101,11 @@ where
             subtitle_source,
             update_rtg,
             result_tx,
-            file_listing: Mutex::new(None),
+            file_listing: Mutex::default(),
         }
     }
 
-    fn lock_file_listing(&self) -> std::sync::MutexGuard<'_, Option<FileListHandle>> {
+    fn lock_file_listing(&self) -> std::sync::MutexGuard<'_, PickerListings> {
         self.file_listing
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
@@ -316,12 +318,17 @@ where
     }
 
     fn dispatch_list_files(&self, listing_id: u64, list_cmd: Option<String>, dirs: Vec<String>) {
-        *self.lock_file_listing() =
+        self.lock_file_listing().files =
             file_ops::dispatch_list_files(&self.result_tx, listing_id, list_cmd.as_deref(), &dirs);
     }
 
     fn dispatch_stop_file_listing(&self) {
-        *self.lock_file_listing() = None;
+        *self.lock_file_listing() = PickerListings::default();
+    }
+
+    fn dispatch_read_dir(&self, dir: String) {
+        self.lock_file_listing().typed_dir =
+            Some(file_ops::dispatch_read_dir(&self.result_tx, dir));
     }
 
     fn dispatch_download_file(&self, file_id: i32) {

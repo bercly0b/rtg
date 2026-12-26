@@ -1,3 +1,5 @@
+use super::attach_path::{DirContents, DirListing, DirReadError, PathQuery, TypedDir};
+
 /// A local file offered by the file picker.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FileEntry {
@@ -25,7 +27,10 @@ pub struct FilePickerState {
     listing: FileListing,
     query: String,
     entries: Vec<FileEntry>,
-    /// Indices into `entries` of the files matching `query`.
+    /// The directory shown instead of `entries` while `query` is a path.
+    typed_dir: Option<TypedDir>,
+    /// Indices of the files matching `query`: into the files of `typed_dir`
+    /// once it is read, into `entries` without one.
     visible: Vec<usize>,
     /// Index into `visible`.
     selected: usize,
@@ -41,6 +46,7 @@ impl FilePickerState {
             listing: FileListing::Running,
             query: String::new(),
             entries: Vec::new(),
+            typed_dir: None,
             visible: Vec::new(),
             selected: 0,
         }
@@ -64,7 +70,52 @@ impl FilePickerState {
 
     /// The `index`-th file matching the query.
     pub fn visible_entry(&self, index: usize) -> Option<&FileEntry> {
-        self.visible.get(index).map(|&i| &self.entries[i])
+        self.visible.get(index).map(|&i| self.shown_entry(i))
+    }
+
+    fn shown_entry(&self, i: usize) -> &FileEntry {
+        match &self.typed_dir {
+            Some(TypedDir {
+                listing: DirListing::Read(contents),
+                ..
+            }) => &contents.files[i].entry,
+            _ => &self.entries[i],
+        }
+    }
+
+    /// How far the reading of the typed directory has got; `None` while the
+    /// query is not a path.
+    pub fn dir_listing(&self) -> Option<&DirListing> {
+        self.typed_dir.as_ref().map(|typed| &typed.listing)
+    }
+
+    /// The typed directory whose contents the picker is waiting for.
+    pub fn dir_being_read(&self) -> Option<&str> {
+        self.typed_dir
+            .as_ref()
+            .filter(|typed| typed.listing == DirListing::Reading)
+            .map(|typed| typed.dir.as_str())
+    }
+
+    /// Takes what reading `dir` gave, unless the query has moved on from it.
+    pub fn set_dir_contents(&mut self, dir: &str, result: Result<DirContents, DirReadError>) {
+        if self.dir_being_read() != Some(dir) {
+            return;
+        }
+        let listing = match result {
+            Ok(mut contents) => {
+                contents
+                    .files
+                    .sort_by(|a, b| newest_first(&a.entry, &b.entry));
+                DirListing::Read(contents)
+            }
+            Err(error) => DirListing::Failed(error),
+        };
+        if let Some(typed) = &mut self.typed_dir {
+            typed.listing = listing;
+        }
+        self.refilter();
+        self.selected = 0;
     }
 
     /// The path as the picker shows it and as the query matches it: with
@@ -94,11 +145,7 @@ impl FilePickerState {
             .flatten();
 
         self.entries.extend(entries);
-        self.entries.sort_by(|a, b| {
-            b.modified_unix_s
-                .cmp(&a.modified_unix_s)
-                .then_with(|| a.path.cmp(&b.path))
-        });
+        self.entries.sort_by(newest_first);
         // Overlapping directories make a command name a file twice.
         self.entries.dedup_by(|a, b| a.path == b.path);
         self.refilter();
@@ -107,7 +154,7 @@ impl FilePickerState {
             .and_then(|path| {
                 self.visible
                     .iter()
-                    .position(|&i| self.entries[i].path == path)
+                    .position(|&i| self.shown_entry(i).path == path)
             })
             .unwrap_or(0);
     }
@@ -142,9 +189,17 @@ impl FilePickerState {
         self.selected = self.selected.saturating_sub(1);
     }
 
-    /// A file matches when its displayed path contains every word of the
+    /// A query that is a path shows the files of its directory. Otherwise a
+    /// file matches when its displayed path contains every word of the
     /// query, ignoring case.
     fn refilter(&mut self) {
+        let shown = self.typed_dir.take();
+        if let Some(path) = PathQuery::parse(&self.query, self.home.as_deref()) {
+            let typed = TypedDir::for_query(shown, &path);
+            self.visible = typed.matching(&path);
+            self.typed_dir = Some(typed);
+            return;
+        }
         let words: Vec<String> = self
             .query
             .split_whitespace()
@@ -163,178 +218,11 @@ impl FilePickerState {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn entry(path: &str, modified_unix_s: i64) -> FileEntry {
-        FileEntry {
-            path: path.to_owned(),
-            size: 1,
-            modified_unix_s,
-        }
-    }
-
-    fn visible_paths(picker: &FilePickerState) -> Vec<&str> {
-        (0..picker.visible_len())
-            .filter_map(|i| picker.visible_entry(i))
-            .map(|entry| entry.path.as_str())
-            .collect()
-    }
-
-    fn type_query(picker: &mut FilePickerState, query: &str) {
-        query.chars().for_each(|ch| picker.insert_char(ch));
-    }
-
-    #[test]
-    fn newest_file_comes_first_whatever_order_the_command_names_them_in() {
-        let mut picker = FilePickerState::new(1, None);
-
-        picker.add_entries(vec![entry("/d/old.png", 100), entry("/d/new.png", 300)]);
-        picker.add_entries(vec![entry("/d/mid.png", 200)]);
-
-        assert_eq!(
-            visible_paths(&picker),
-            ["/d/new.png", "/d/mid.png", "/d/old.png"]
-        );
-        assert_eq!(picker.selected(), Some(&entry("/d/new.png", 300)));
-    }
-
-    #[test]
-    fn an_empty_picker_has_nothing_selected() {
-        let picker = FilePickerState::new(1, None);
-
-        assert_eq!(picker.selected_index(), None);
-        assert_eq!(picker.selected(), None);
-    }
-
-    #[test]
-    fn query_keeps_files_whose_path_holds_every_word_ignoring_case() {
-        let mut picker = FilePickerState::new(1, None);
-        picker.add_entries(vec![
-            entry("/home/me/Desktop/shot.png", 3),
-            entry("/home/me/Desktop/notes.txt", 2),
-            entry("/home/me/Downloads/photo.PNG", 1),
-        ]);
-
-        type_query(&mut picker, "desk png");
-
-        assert_eq!(visible_paths(&picker), ["/home/me/Desktop/shot.png"]);
-    }
-
-    #[cfg(windows)]
-    #[test]
-    fn home_directory_is_shortened_in_a_windows_path() {
-        let picker = FilePickerState::new(1, Some(r"C:\Users\me".to_owned()));
-
-        assert_eq!(
-            picker.display_path(&entry(r"C:\Users\me\Desktop\shot.png", 2)),
-            r"~\Desktop\shot.png"
-        );
-    }
-
-    #[test]
-    fn query_does_not_match_the_home_directory_hidden_behind_the_tilde() {
-        let mut picker = FilePickerState::new(1, Some("/home/me".to_owned()));
-        picker.add_entries(vec![
-            entry("/home/me/Desktop/shot.png", 2),
-            entry("/home/me/Desktop/home.txt", 1),
-        ]);
-        assert_eq!(
-            picker.display_path(&entry("/home/me/Desktop/shot.png", 2)),
-            "~/Desktop/shot.png"
-        );
-        assert_eq!(
-            picker.display_path(&entry("/home/merlin/a.png", 2)),
-            "/home/merlin/a.png"
-        );
-
-        type_query(&mut picker, "home");
-
-        assert_eq!(visible_paths(&picker), ["/home/me/Desktop/home.txt"]);
-    }
-
-    #[test]
-    fn a_file_named_twice_is_listed_once() {
-        let mut picker = FilePickerState::new(1, None);
-
-        picker.add_entries(vec![entry("/d/a.png", 2), entry("/d/b.png", 1)]);
-        picker.add_entries(vec![entry("/d/a.png", 2)]);
-
-        assert_eq!(visible_paths(&picker), ["/d/a.png", "/d/b.png"]);
-    }
-
-    #[test]
-    fn deleting_the_query_brings_the_files_back() {
-        let mut picker = FilePickerState::new(1, None);
-        picker.add_entries(vec![entry("/d/a.png", 2), entry("/d/b.txt", 1)]);
-        type_query(&mut picker, "q");
-        assert_eq!(picker.visible_len(), 0);
-
-        picker.delete_char_before();
-
-        assert_eq!(picker.query(), "");
-        assert_eq!(picker.visible_len(), 2);
-    }
-
-    #[test]
-    fn selection_stops_at_both_ends() {
-        let mut picker = FilePickerState::new(1, None);
-        picker.add_entries(vec![entry("/d/a", 2), entry("/d/b", 1)]);
-
-        picker.select_previous();
-        assert_eq!(picker.selected_index(), Some(0));
-
-        picker.select_next();
-        picker.select_next();
-        assert_eq!(picker.selected_index(), Some(1));
-    }
-
-    #[test]
-    fn changing_the_query_selects_the_newest_match() {
-        let mut picker = FilePickerState::new(1, None);
-        picker.add_entries(vec![entry("/d/a.png", 3), entry("/d/b.png", 2)]);
-        picker.select_next();
-
-        type_query(&mut picker, "png");
-
-        assert_eq!(picker.selected(), Some(&entry("/d/a.png", 3)));
-    }
-
-    #[test]
-    fn selection_stays_on_the_newest_file_while_untouched() {
-        let mut picker = FilePickerState::new(1, None);
-        picker.add_entries(vec![entry("/d/a", 100)]);
-
-        picker.add_entries(vec![entry("/d/b", 200)]);
-
-        assert_eq!(picker.selected(), Some(&entry("/d/b", 200)));
-    }
-
-    #[test]
-    fn selection_follows_the_chosen_file_when_newer_files_arrive() {
-        let mut picker = FilePickerState::new(1, None);
-        picker.add_entries(vec![entry("/d/a", 300), entry("/d/b", 200)]);
-        picker.select_next();
-
-        picker.add_entries(vec![entry("/d/c", 400), entry("/d/d", 250)]);
-
-        assert_eq!(picker.selected(), Some(&entry("/d/b", 200)));
-        assert_eq!(picker.selected_index(), Some(3));
-    }
-
-    #[test]
-    fn finish_records_how_the_listing_ended() {
-        let mut picker = FilePickerState::new(1, None);
-        assert_eq!(picker.listing(), &FileListing::Running);
-
-        picker.finish(None);
-        assert_eq!(picker.listing(), &FileListing::Finished);
-
-        picker.finish(Some("command not found: fd".to_owned()));
-        assert_eq!(
-            picker.listing(),
-            &FileListing::Failed("command not found: fd".to_owned())
-        );
-    }
+fn newest_first(a: &FileEntry, b: &FileEntry) -> std::cmp::Ordering {
+    b.modified_unix_s
+        .cmp(&a.modified_unix_s)
+        .then_with(|| a.path.cmp(&b.path))
 }
+
+#[cfg(test)]
+mod tests;

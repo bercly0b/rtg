@@ -1,3 +1,4 @@
+mod path_input;
 mod picker;
 mod sending;
 mod upload_progress;

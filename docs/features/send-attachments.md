@@ -61,10 +61,65 @@ typo in the config. A command
 that fails after naming files (say, `find` hitting a directory it may not
 read) still shows those files.
 
+## Typing a path
+
+A file outside `[attach] dirs` is reached by typing its path into the query.
+While the query is a path, the picker shows what is at that path instead of
+the listed files; `[attach] dirs` are not looked through for it and
+`[attach] list_cmd` is not run.
+
+- **What counts as a path** — a query that starts with `/` or `~/`; on
+  Windows also a path that is absolute there (`C:\…`, `C:/…`,
+  `\\server\share\…`) and `~\`. A relative path (`./file`, `file.txt`) and
+  `~user/` stay an ordinary filter.
+- **Quotes and spaces** — spaces around the query are dropped, and so is one
+  pair of `'…'` or `"…"` around all of it: that is how terminals paste a
+  dragged file. A backslash before a space is not an escape.
+- **What is shown** — the part after the last separator filters the files of
+  the directory before it: a file stays when its name contains that part,
+  ignoring case. A part that is the full name of a file shows that file
+  alone; one that names a directory shows the files of that directory, the
+  same as with a separator after it:
+
+  | Query | Shown |
+  |-------|-------|
+  | `~/Downloads/` | every file of `~/Downloads` |
+  | `~/Downloads/rep` | its files with `rep` in the name |
+  | `~/Downloads/report.pdf` | that file |
+  | `~/Downloads` | every file of `~/Downloads` |
+
+- **No navigation** — the query is never changed or completed for the user,
+  and only the files directly in the directory are shown: no directories,
+  nothing from deeper down.
+- **Hidden files and links** — a listing leaves out links and hidden files,
+  as the walk does; hidden files join it when the part after the last
+  separator starts with `.`. A file named in full is shown even when it is
+  hidden (`~/.zshrc`) or a link to a file.
+- **Speed** — the directory is read in the background, and a read still going
+  for another directory is dropped. It is read again only when the directory
+  changes: typing after the last separator filters what was read. Erasing
+  the query back to an ordinary filter brings back the files listed when the
+  picker opened, without listing them anew.
+- **Limit** — a directory named without a separator after it is recognised
+  from the listing of its parent, so it is not when the parent cannot be
+  read or the name differs in case; with the separator it is read.
+
+The files are sorted and shown like the listed ones, and the keys work the
+same. When there is nothing to show:
+
+| Situation | Text |
+|-----------|------|
+| The directory is still being read | `Listing files...` |
+| The directory does not exist | `No such directory` |
+| The directory may not be read | `Permission denied` |
+| The directory has no files | `No files found` |
+| The filter leaves no file | `No files match` |
+
 ## The popup
 
 - A flat list, no directory navigation, newest file first whatever order the
-  command names them in.
+  command names them in. A query that is a path shows the files at that
+  path instead, see "Typing a path".
 - Columns: path (the home directory shortened to `~`), size, modification
   time as `Today 14:32`, `12 Nov` or `2025-03-01`. A path that does not fit is
   cut from the left, so the file name stays visible. Creation time is not
@@ -194,5 +249,5 @@ is deleted with `dd`.
 
 One file at a time, no choice of the attachment kind (a video cannot be sent
 as a document), no thumbnails or album covers, no voice or video notes from
-the picker, no path input in the picker, no pasting from the clipboard,
+the picker, no completion of a typed path, no pasting from the clipboard,
 substring search only. Each is a separate issue.

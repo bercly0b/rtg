@@ -8,6 +8,7 @@ use ratatui::{
 use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
 
 use crate::domain::{
+    attach_path::{DirListing, DirReadError},
     file_picker_state::{FileEntry, FileListing, FilePickerState},
     local_time::LocalTime,
     message::format_file_size,
@@ -89,6 +90,16 @@ fn empty_list_message(state: &FilePickerState) -> Option<(String, Style)> {
         return None;
     }
     let plain = styles::chat_info_popup_value_style();
+    if let Some(dir) = state.dir_listing() {
+        let message = match dir {
+            DirListing::Reading => "Listing files...",
+            DirListing::Failed(DirReadError::NotFound) => "No such directory",
+            DirListing::Failed(DirReadError::PermissionDenied) => "Permission denied",
+            DirListing::Read(contents) if contents.matching("").is_empty() => "No files found",
+            DirListing::Read(_) => "No files match",
+        };
+        return Some((message.to_owned(), plain));
+    }
     Some(match state.listing() {
         FileListing::Failed(error) => (error.clone(), styles::command_popup_error_style()),
         _ if !state.query().is_empty() => ("No files match".to_owned(), plain),

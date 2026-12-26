@@ -185,6 +185,9 @@ pub(super) fn handle_background_result<D: TaskDispatcher>(
         BackgroundTaskResult::FileListingFinished { listing_id, error } => {
             attachments::handle_file_listing_finished(&mut ctx.shell, listing_id, error)
         }
+        BackgroundTaskResult::DirRead { dir, result } => {
+            attachments::handle_dir_read(&mut ctx.shell, &dir, result)
+        }
         BackgroundTaskResult::VoiceSendFailed {
             chat_id,
             pending_id,

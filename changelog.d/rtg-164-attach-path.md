@@ -1,0 +1,1 @@
+- Attach a file from any directory by typing its path (`/…` or `~/…`) in the file picker; a path to a directory shows its files.

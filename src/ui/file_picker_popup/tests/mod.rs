@@ -1,4 +1,5 @@
 use super::*;
+use crate::domain::attach_path::{DirContents, DirFile};
 
 fn at(year: i16, month: i8, day: i8, hour: i8, minute: i8) -> LocalTime {
     LocalTime::from_local(year, month, day, hour, minute)
@@ -172,4 +173,70 @@ fn height_stays_the_same_whatever_the_list_holds() {
 
     assert_eq!(texts(&empty, 40, 5).len(), 5 + CHROME_ROWS);
     assert_eq!(texts(&full, 40, 5).len(), 5 + CHROME_ROWS);
+}
+
+fn typed(query: &str) -> FilePickerState {
+    let mut state = picker(vec![entry("/home/me/a.png", 1, now())]);
+    query.chars().for_each(|ch| state.insert_char(ch));
+    state
+}
+
+fn dir_file(path: &str) -> DirFile {
+    DirFile {
+        entry: entry(path, 1, now()),
+        is_link: false,
+        is_hidden: false,
+    }
+}
+
+#[test]
+fn a_typed_directory_says_it_is_being_read() {
+    assert_eq!(texts(&typed("/srv/"), 40, 3)[2], "Listing files...");
+}
+
+#[test]
+fn a_typed_directory_that_was_not_read_says_why() {
+    let mut missing = typed("/srv/");
+    missing.set_dir_contents("/srv/", Err(DirReadError::NotFound));
+    assert_eq!(texts(&missing, 40, 3)[2], "No such directory");
+
+    let mut locked = typed("/srv/");
+    locked.set_dir_contents("/srv/", Err(DirReadError::PermissionDenied));
+    assert_eq!(texts(&locked, 40, 3)[2], "Permission denied");
+}
+
+#[test]
+fn a_typed_directory_without_files_says_so() {
+    let mut state = typed("/srv/x");
+    state.set_dir_contents("/srv/", Ok(DirContents::default()));
+
+    assert_eq!(texts(&state, 40, 3)[2], "No files found");
+}
+
+#[test]
+fn a_typed_directory_says_when_the_filter_leaves_no_file() {
+    let mut state = typed("/srv/x");
+    state.set_dir_contents(
+        "/srv/",
+        Ok(DirContents {
+            files: vec![dir_file("/srv/a.png")],
+            subdirs: Vec::new(),
+        }),
+    );
+
+    assert_eq!(texts(&state, 40, 3)[2], "No files match");
+}
+
+#[test]
+fn files_of_a_typed_directory_are_shown_with_the_home_directory_shortened() {
+    let mut state = typed("~/Music/");
+    state.set_dir_contents(
+        "/home/me/Music/",
+        Ok(DirContents {
+            files: vec![dir_file("/home/me/Music/song.mp3")],
+            subdirs: Vec::new(),
+        }),
+    );
+
+    assert!(texts(&state, 40, 3)[2].starts_with("~/Music/song.mp3"));
 }
