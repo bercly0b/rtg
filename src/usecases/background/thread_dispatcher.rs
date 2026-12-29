@@ -19,6 +19,7 @@ use crate::usecases::{
     list_forum_topics::ForumTopicsSource,
     load_messages::{HistoryPart, MessagesSource},
     locate_message::MessageLocator,
+    message_buttons::{CallbackQuery, CallbackQuerySource},
     message_info::{MessageInfoQuery, MessageInfoSource},
     message_reactions::{AvailableReactionsQuery, ReactionSource},
     pinned_messages::PinnedMessagesSource,
@@ -30,7 +31,7 @@ use crate::usecases::{
 };
 
 use super::{
-    chat_list,
+    buttons, chat_list,
     file_ops::{self, PickerListings},
     forwarding, history, lifecycle, lookups, messaging, pinned, reactions, search,
     BackgroundTaskResult, TaskDispatcher,
@@ -54,36 +55,7 @@ pub struct ThreadTaskDispatcher<C, M, MS, L, S> {
     file_listing: Mutex<PickerListings>,
 }
 
-impl<C, M, MS, L, S> ThreadTaskDispatcher<C, M, MS, L, S>
-where
-    C: ListChatsSource
-        + ForumTopicsSource
-        + MentionSource
-        + GlobalSearchSource
-        + PinnedMessagesSource
-        + MessageLocator
-        + Send
-        + Sync
-        + 'static,
-    M: MessagesSource + Send + Sync + 'static,
-    MS: MessageSender
-        + MessageEditor
-        + MessageForwarder
-        + VoiceNoteSender
-        + AttachmentSender
-        + Send
-        + Sync
-        + 'static,
-    L: ChatLifecycle
-        + ChatReadMarker
-        + ChatListMover
-        + MessageDeleter
-        + FileDownloader
-        + Send
-        + Sync
-        + 'static,
-    S: ChatSubtitleSource + MessageInfoSource + ReactionSource + Send + Sync + 'static,
-{
+impl<C, M, MS, L, S> ThreadTaskDispatcher<C, M, MS, L, S> {
     pub fn new(
         chats_source: Arc<C>,
         messages_source: Arc<M>,
@@ -140,7 +112,13 @@ where
         + Send
         + Sync
         + 'static,
-    S: ChatSubtitleSource + MessageInfoSource + ReactionSource + Send + Sync + 'static,
+    S: ChatSubtitleSource
+        + MessageInfoSource
+        + ReactionSource
+        + CallbackQuerySource
+        + Send
+        + Sync
+        + 'static,
 {
     fn dispatch_chat_list(&self, list: ChatListKind, force: bool, limit: usize) {
         chat_list::dispatch_chat_list(&self.chats_source, &self.result_tx, list, force, limit);
@@ -361,6 +339,10 @@ where
 
     fn dispatch_remove_reaction(&self, chat_id: i64, message_id: i64, emoji: String) {
         reactions::dispatch_remove_reaction(&self.subtitle_source, chat_id, message_id, emoji);
+    }
+
+    fn dispatch_callback_query(&self, query: CallbackQuery) {
+        buttons::dispatch_callback_query(&self.subtitle_source, &self.result_tx, query);
     }
 
     fn dispatch_resolve_mention(&self, username: String) {

@@ -56,6 +56,8 @@ pub enum MessageListElement {
         is_edited: bool,
         /// Whether this is a service/system message.
         is_service: bool,
+        /// Whether the message has message buttons.
+        has_buttons: bool,
     },
 }
 
@@ -97,6 +99,7 @@ pub fn build_message_list_elements(messages: &[Message]) -> Vec<MessageListEleme
                 links: Vec::new(),
                 is_edited: false,
                 is_service: true,
+                has_buttons: false,
             });
             prev_sender = None;
             prev_time = None;
@@ -148,6 +151,7 @@ pub fn build_message_list_elements(messages: &[Message]) -> Vec<MessageListEleme
             links: message.links.clone(),
             is_edited: message.is_edited,
             is_service: false,
+            has_buttons: !message.buttons.is_empty(),
         });
 
         prev_date = Some(msg_date);
@@ -156,6 +160,16 @@ pub fn build_message_list_elements(messages: &[Message]) -> Vec<MessageListEleme
     }
 
     elements
+}
+
+/// The line shown under a message with message buttons. It names the key
+/// bound to the button picker; `None` when no key is.
+pub fn buttons_marker(key_label: Option<&str>) -> String {
+    match key_label {
+        Some("b") => "[(b)uttons]".to_owned(),
+        Some(key) => format!("[buttons ({key})]"),
+        None => "[buttons]".to_owned(),
+    }
 }
 
 /// Converts a message index to the corresponding element index in the list.
@@ -184,10 +198,12 @@ pub fn message_index_to_element_index(
 /// Converts a list element to `Text` for the custom `ChatMessageList` widget.
 ///
 /// `max_width` is the available width in terminal columns for wrapping long lines.
-/// Pass `0` to disable wrapping.
+/// Pass `0` to disable wrapping. `buttons_marker` goes under a message that
+/// has message buttons.
 pub fn element_to_text(
     element: &MessageListElement,
     max_width: usize,
+    buttons_marker: &str,
 ) -> ratatui::text::Text<'static> {
     match element {
         MessageListElement::DateSeparator(date) => {
@@ -214,6 +230,7 @@ pub fn element_to_text(
             links: _,
             is_edited: _,
             is_service: true,
+            has_buttons: _,
         } => {
             let text = match sender.as_deref() {
                 Some(name) => format!("{} {}", name, content),
@@ -246,6 +263,7 @@ pub fn element_to_text(
             links,
             is_edited,
             is_service: _,
+            has_buttons,
         } => {
             let lines = build_message_lines(
                 time,
@@ -263,6 +281,7 @@ pub fn element_to_text(
                 max_width,
                 *is_edited,
                 false,
+                has_buttons.then_some(buttons_marker),
             );
             ratatui::text::Text::from(lines)
         }

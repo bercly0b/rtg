@@ -77,7 +77,7 @@ fn forward_ended(
         BackgroundTaskResult::MessageForwarded {
             chat_id,
             topic_id,
-            forward,
+            forward: Box::new(forward),
             comment_sent,
             result,
         },

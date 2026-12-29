@@ -10,6 +10,7 @@ use crate::domain::chat::ChatType;
 
 fn message(id: i64, text: &str) -> Message {
     Message {
+        buttons: Vec::new(),
         id,
         sender_name: "User".to_owned(),
         text: text.to_owned(),

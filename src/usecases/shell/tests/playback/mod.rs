@@ -7,6 +7,7 @@ use super::*;
 #[cfg(unix)]
 fn voice_message_downloaded(id: i64, path: &str) -> Message {
     Message {
+        buttons: Vec::new(),
         id,
         sender_name: "User".to_owned(),
         text: String::new(),
@@ -38,6 +39,7 @@ fn voice_message_downloaded(id: i64, path: &str) -> Message {
 
 fn voice_message_not_downloaded(id: i64) -> Message {
     Message {
+        buttons: Vec::new(),
         id,
         sender_name: "User".to_owned(),
         text: String::new(),
@@ -70,6 +72,7 @@ fn voice_message_not_downloaded(id: i64) -> Message {
 #[cfg(unix)]
 fn audio_message_downloaded(id: i64, path: &str) -> Message {
     Message {
+        buttons: Vec::new(),
         id,
         sender_name: "User".to_owned(),
         text: String::new(),
@@ -101,6 +104,7 @@ fn audio_message_downloaded(id: i64, path: &str) -> Message {
 
 fn photo_message_downloaded(id: i64, path: &str) -> Message {
     Message {
+        buttons: Vec::new(),
         id,
         sender_name: "User".to_owned(),
         text: String::new(),
@@ -132,6 +136,7 @@ fn photo_message_downloaded(id: i64, path: &str) -> Message {
 
 fn video_message_downloaded(id: i64, path: &str) -> Message {
     Message {
+        buttons: Vec::new(),
         id,
         sender_name: "User".to_owned(),
         text: String::new(),

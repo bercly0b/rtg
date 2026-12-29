@@ -1,5 +1,7 @@
 use super::{MessageSource, OpenChatState, OpenChatUiState, ScrollOffset};
-use crate::domain::message::{set_upload_progress, ForwardInfo, Message, MessageStatus, ReplyInfo};
+use crate::domain::message::{
+    set_upload_progress, ForwardInfo, Message, MessageButton, MessageStatus, ReplyInfo,
+};
 
 impl OpenChatState {
     /// Updates the `FileInfo` of a specific message by ID.
@@ -33,6 +35,12 @@ impl OpenChatState {
     pub fn update_message_reaction_count(&mut self, message_id: i64, reaction_count: u32) {
         if let Some(msg) = self.messages.iter_mut().find(|m| m.id == message_id) {
             msg.reaction_count = reaction_count;
+        }
+    }
+
+    pub fn update_message_buttons(&mut self, message_id: i64, buttons: Vec<Vec<MessageButton>>) {
+        if let Some(msg) = self.messages.iter_mut().find(|m| m.id == message_id) {
+            msg.buttons = buttons;
         }
     }
 
@@ -116,6 +124,7 @@ impl OpenChatState {
         self.last_pending_id -= 1;
         let now_ms = crate::domain::local_time::LocalTime::now().unix_millis();
         let pending = Message {
+            buttons: Vec::new(),
             id: self.last_pending_id,
             sender_name: String::new(),
             text,

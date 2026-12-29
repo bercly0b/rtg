@@ -277,6 +277,7 @@ fn forward_of(sender_name: &str, is_outgoing: bool, text: &str) -> ForwardContex
     ForwardContext {
         chat_id: 1,
         message: Message {
+            buttons: Vec::new(),
             id: 1,
             sender: None,
             sender_name: sender_name.to_owned(),

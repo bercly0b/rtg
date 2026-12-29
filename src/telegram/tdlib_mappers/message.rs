@@ -5,6 +5,7 @@ use crate::domain::message::{
     self as domain, ForwardInfo, Message, MessageLocation, MessageStatus, ReplyInfo,
 };
 
+use super::buttons::map_message_buttons;
 use super::file_info::{extract_call_info, extract_file_info};
 use super::message_content::{extract_message_media, extract_message_text};
 use super::text_links::extract_content_links;
@@ -32,6 +33,7 @@ pub fn map_tdlib_message_to_domain(
     let reaction_count = extract_total_reaction_count(msg);
 
     Message {
+        buttons: map_message_buttons(msg.reply_markup.as_ref(), &resolve_user_name),
         id: msg.id,
         sender: Some(map_message_sender(&msg.sender_id)),
         sender_name,

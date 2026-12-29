@@ -17,6 +17,7 @@ use crate::{
         load_messages::{CachedMessagesSource, HistoryPart, MessagesSource, MessagesSourceError},
         locate_message::{LocateMessageError, MessageLocator},
         logout::LogoutSession,
+        message_buttons::{CallbackQuery, CallbackQueryError, CallbackQuerySource},
         message_info::{MessageInfoError, MessageInfoQuery, MessageInfoSource},
         message_reactions::{
             AddReactionQuery, AvailableReactionsQuery, ReactionError, ReactionSource,
@@ -311,6 +312,18 @@ impl MessageInfoSource for TelegramAdapter {
         match self.tdlib_backend.as_ref() {
             Some(backend) => Ok(backend.resolve_message_info(query)),
             None => Err(MessageInfoError::Unavailable),
+        }
+    }
+}
+
+impl CallbackQuerySource for TelegramAdapter {
+    fn get_callback_query_answer(
+        &self,
+        query: &CallbackQuery,
+    ) -> Result<String, CallbackQueryError> {
+        match self.tdlib_backend.as_ref() {
+            Some(backend) => backend.get_callback_query_answer(query),
+            None => Err(CallbackQueryError::Unavailable),
         }
     }
 }

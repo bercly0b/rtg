@@ -3,6 +3,7 @@
 pub mod attach_defaults;
 pub mod attach_path;
 pub mod attachment;
+pub mod button_picker_state;
 pub mod chat;
 pub mod chat_folder;
 pub mod chat_info_state;

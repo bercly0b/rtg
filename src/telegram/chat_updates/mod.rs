@@ -133,6 +133,15 @@ fn map_update(update: TdLibUpdate, mapper: &dyn MessageMapper) -> Option<ChatUpd
             chat_id,
             message_ids,
         }),
+        TdLibUpdate::MessageButtonsChanged {
+            chat_id,
+            message_id,
+            buttons,
+        } => Some(ChatUpdate::MessageButtonsChanged {
+            chat_id,
+            message_id,
+            buttons,
+        }),
         TdLibUpdate::MessageIsPinned { chat_id } => {
             Some(ChatUpdate::PinnedMessagesChanged { chat_id })
         }
@@ -294,6 +303,7 @@ impl MessageMapper for StubMessageMapper {
         let media = tdlib_mappers::extract_message_media(&raw.content);
         let file_info = tdlib_mappers::extract_file_info(&raw.content);
         Message {
+            buttons: Vec::new(),
             id: raw.id,
             sender_name: "TestUser".to_owned(),
             text,

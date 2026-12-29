@@ -347,6 +347,7 @@ pub fn topic(topic_id: i32, unread_count: u32, last_message_id: Option<i64>) -> 
 /// A message Vasya sent at 2026-12-22T08:00:00Z plus `id` seconds.
 pub fn message(id: i64, text: &str) -> Message {
     Message {
+        buttons: Vec::new(),
         id,
         sender: Some(MessageSender::User(VASYA)),
         sender_name: "Vasya".to_owned(),

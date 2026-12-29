@@ -1,3 +1,4 @@
+mod buttons;
 mod chat;
 mod chat_folder;
 mod file_info;

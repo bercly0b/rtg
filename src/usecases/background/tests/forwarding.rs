@@ -86,6 +86,7 @@ fn outgoing_forward(comment: Option<&str>) -> OutgoingForward {
         forward: ForwardContext {
             chat_id: SOURCE.chat_id,
             message: Message {
+                buttons: Vec::new(),
                 id: SOURCE.message_id,
                 sender: None,
                 sender_name: "Alice".to_owned(),
@@ -139,7 +140,7 @@ fn forwarded(
     BackgroundTaskResult::MessageForwarded {
         chat_id: 100,
         topic_id: Some(7),
-        forward: outgoing_forward(comment),
+        forward: Box::new(outgoing_forward(comment)),
         comment_sent,
         result,
     }

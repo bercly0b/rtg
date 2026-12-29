@@ -7,6 +7,7 @@ use super::*;
 
 pub(super) fn msg(text: &str, media: MessageMedia) -> Message {
     Message {
+        buttons: Vec::new(),
         id: 1,
         sender_name: "User".to_owned(),
         text: text.to_owned(),

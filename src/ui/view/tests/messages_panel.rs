@@ -12,6 +12,7 @@ fn title_to_string(line: &ratatui::text::Line<'_>) -> String {
 
 fn make_message() -> crate::domain::message::Message {
     crate::domain::message::Message {
+        buttons: Vec::new(),
         id: 1,
         sender_name: "User".to_owned(),
         text: "msg".to_owned(),
@@ -57,7 +58,13 @@ fn render_messages_panel_sized(state: &mut ShellState, width: u16, height: u16) 
     let mut terminal = Terminal::new(TestBackend::new(width, height)).unwrap();
     terminal
         .draw(|frame| {
-            messages_panel::render_messages_panel(frame, frame.area(), state, ActivePane::Messages)
+            messages_panel::render_messages_panel(
+                frame,
+                frame.area(),
+                state,
+                ActivePane::Messages,
+                "[(b)uttons]",
+            )
         })
         .unwrap();
     let buffer = terminal.backend().buffer();
@@ -289,4 +296,26 @@ fn the_header_has_no_pinned_row_without_pinned_messages_or_before_they_are_count
         assert!(!rows.concat().contains("pinned"), "got: {rows:?}");
         assert_ne!(rows[4], "\u{2500}".repeat(40));
     }
+}
+
+#[test]
+fn message_with_buttons_is_marked_in_the_message_list() {
+    use crate::domain::message::{ButtonAction, MessageButton};
+
+    let mut message = make_message();
+    message.buttons = vec![vec![MessageButton {
+        label: "Next".to_owned(),
+        action: ButtonAction::Callback {
+            data: String::new(),
+        },
+    }]];
+    let mut state = ShellState::default();
+    state
+        .open_chat_mut()
+        .set_loading(1, "Bot".to_owned(), ChatType::Private);
+    state.open_chat_mut().set_ready(vec![message]);
+
+    let rows = render_messages_panel(&mut state);
+
+    assert!(rows.iter().any(|row| row.contains("[(b)uttons]")));
 }

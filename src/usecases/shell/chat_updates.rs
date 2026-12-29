@@ -6,7 +6,8 @@ use crate::{
 };
 
 use super::{
-    chat_list, chat_open::OpenChatSync, file_updates, pinned_messages, OrchestratorCtx, ShellCtx,
+    button_picker, chat_list, chat_open::OpenChatSync, file_updates, pinned_messages,
+    OrchestratorCtx, ShellCtx,
 };
 
 /// Processes push updates from TDLib for cache warming and UI refresh.
@@ -50,6 +51,7 @@ pub(super) fn handle_chat_updates<D: TaskDispatcher>(
                     .state
                     .message_cache_mut()
                     .remove_messages(chat_id, &message_ids);
+                button_picker::handle_messages_deleted(&mut ctx.shell, chat_id, &message_ids);
                 reload_chat_ids.insert(chat_id);
                 should_refresh_chat_list = true;
             }
@@ -80,6 +82,13 @@ pub(super) fn handle_chat_updates<D: TaskDispatcher>(
                         .open_chat_mut()
                         .update_message_reaction_count(message_id, reaction_count);
                 }
+            }
+            ChatUpdate::MessageButtonsChanged {
+                chat_id,
+                message_id,
+                buttons,
+            } => {
+                button_picker::handle_buttons_changed(&mut ctx.shell, chat_id, message_id, buttons)
             }
             ChatUpdate::PinnedMessagesChanged { chat_id } => {
                 recount_pinned_messages |= ctx.shell.state.open_chat().chat_id() == Some(chat_id);

@@ -8,6 +8,7 @@ use crate::ui::message_rendering::{
 #[test]
 fn sending_status_on_same_line_as_content() {
     let messages = vec![Message {
+        buttons: Vec::new(),
         id: 1,
         sender_name: "User".to_owned(),
         text: "Hello".to_owned(),
@@ -28,7 +29,7 @@ fn sending_status_on_same_line_as_content() {
 
     let elements = build_message_list_elements(&messages);
 
-    let msg_text = element_to_text(&elements[1], 80);
+    let msg_text = element_to_text(&elements[1], 80, "[(b)uttons]");
     let line_count = msg_text.lines.len();
 
     // Header line (time + sender) + content line with "sending..." appended = 2 lines
@@ -55,6 +56,7 @@ fn sending_status_on_same_line_as_content() {
 #[test]
 fn delivered_message_has_no_sending_indicator() {
     let messages = vec![Message {
+        buttons: Vec::new(),
         id: 1,
         sender_name: "User".to_owned(),
         text: "Hello".to_owned(),
@@ -74,7 +76,7 @@ fn delivered_message_has_no_sending_indicator() {
     }];
 
     let elements = build_message_list_elements(&messages);
-    let msg_text = element_to_text(&elements[1], 80);
+    let msg_text = element_to_text(&elements[1], 80, "[(b)uttons]");
 
     assert_eq!(msg_text.lines.len(), 2);
     let all_text: String = msg_text
@@ -88,6 +90,7 @@ fn delivered_message_has_no_sending_indicator() {
 #[test]
 fn message_telegram_refused_is_marked_not_sent_in_the_error_colour() {
     let messages = vec![Message {
+        buttons: Vec::new(),
         id: 1,
         sender_name: "User".to_owned(),
         text: "Hello".to_owned(),
@@ -107,7 +110,7 @@ fn message_telegram_refused_is_marked_not_sent_in_the_error_colour() {
     }];
 
     let elements = build_message_list_elements(&messages);
-    let msg_text = element_to_text(&elements[1], 80);
+    let msg_text = element_to_text(&elements[1], 80, "[(b)uttons]");
 
     let marker = msg_text.lines[1]
         .spans
@@ -141,7 +144,7 @@ fn hidden_time_renders_blank_indent_span() {
     };
     assert!(!show_time, "precondition: grouped message hides its time");
 
-    let text = element_to_text(&elements[2], 80);
+    let text = element_to_text(&elements[2], 80, "[(b)uttons]");
 
     assert_eq!(text.lines.len(), 1);
     let first_span = &text.lines[0].spans[0];
@@ -166,6 +169,7 @@ fn hidden_time_renders_blank_indent_span() {
 #[test]
 fn edited_message_shows_edited_indicator() {
     let messages = vec![Message {
+        buttons: Vec::new(),
         id: 1,
         sender_name: "User".to_owned(),
         text: "Hello".to_owned(),
@@ -185,7 +189,7 @@ fn edited_message_shows_edited_indicator() {
     }];
 
     let elements = build_message_list_elements(&messages);
-    let msg_text = element_to_text(&elements[1], 80);
+    let msg_text = element_to_text(&elements[1], 80, "[(b)uttons]");
 
     let all_text: String = msg_text
         .lines
@@ -202,6 +206,7 @@ fn edited_message_shows_edited_indicator() {
 #[test]
 fn non_edited_message_has_no_edited_indicator() {
     let messages = vec![Message {
+        buttons: Vec::new(),
         id: 1,
         sender_name: "User".to_owned(),
         text: "Hello".to_owned(),
@@ -221,7 +226,7 @@ fn non_edited_message_has_no_edited_indicator() {
     }];
 
     let elements = build_message_list_elements(&messages);
-    let msg_text = element_to_text(&elements[1], 80);
+    let msg_text = element_to_text(&elements[1], 80, "[(b)uttons]");
 
     let all_text: String = msg_text
         .lines
@@ -237,6 +242,7 @@ fn non_edited_message_has_no_edited_indicator() {
 #[test]
 fn edited_indicator_on_same_line_as_content() {
     let messages = vec![Message {
+        buttons: Vec::new(),
         id: 1,
         sender_name: "User".to_owned(),
         text: "Hello".to_owned(),
@@ -256,7 +262,7 @@ fn edited_indicator_on_same_line_as_content() {
     }];
 
     let elements = build_message_list_elements(&messages);
-    let msg_text = element_to_text(&elements[1], 80);
+    let msg_text = element_to_text(&elements[1], 80, "[(b)uttons]");
 
     assert_eq!(msg_text.lines.len(), 2);
 

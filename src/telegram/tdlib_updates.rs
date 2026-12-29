@@ -5,6 +5,10 @@
 
 use tdlib_rs::types::Message as TdMessage;
 
+use crate::domain::message::MessageButton;
+
+use super::tdlib_mappers::map_message_buttons;
+
 /// Typed TDLib update events dispatched from the update loop.
 ///
 /// These represent the subset of TDLib updates that are relevant for
@@ -28,6 +32,14 @@ pub enum TdLibUpdate {
 
     /// Message content changed.
     MessageContentChanged { chat_id: i64 },
+
+    /// A message was edited: carries its message buttons after the edit,
+    /// none when it has no buttons.
+    MessageButtonsChanged {
+        chat_id: i64,
+        message_id: i64,
+        buttons: Vec<Vec<MessageButton>>,
+    },
 
     /// A message was pinned or unpinned.
     MessageIsPinned { chat_id: i64 },
@@ -130,6 +142,18 @@ pub enum TdLibUpdate {
 }
 
 impl TdLibUpdate {
+    /// `resolve_user_name` names the users that user buttons point at.
+    pub fn message_edited(
+        update: &tdlib_rs::types::UpdateMessageEdited,
+        resolve_user_name: impl Fn(i64) -> Option<String>,
+    ) -> Self {
+        Self::MessageButtonsChanged {
+            chat_id: update.chat_id,
+            message_id: update.message_id,
+            buttons: map_message_buttons(update.reply_markup.as_ref(), resolve_user_name),
+        }
+    }
+
     pub fn send_succeeded(update: &tdlib_rs::types::UpdateMessageSendSucceeded) -> Self {
         Self::MessageSendSucceeded {
             chat_id: update.message.chat_id,
@@ -161,6 +185,7 @@ impl TdLibUpdate {
             TdLibUpdate::NewChat { chat } => Some(chat.id),
             TdLibUpdate::NewMessage { chat_id, .. }
             | TdLibUpdate::MessageContentChanged { chat_id }
+            | TdLibUpdate::MessageButtonsChanged { chat_id, .. }
             | TdLibUpdate::MessageIsPinned { chat_id }
             | TdLibUpdate::DeleteMessages { chat_id, .. }
             | TdLibUpdate::ChatLastMessage { chat_id }
@@ -189,6 +214,7 @@ impl TdLibUpdate {
             TdLibUpdate::NewChat { .. } => "new_chat",
             TdLibUpdate::NewMessage { .. } => "new_message",
             TdLibUpdate::MessageContentChanged { .. } => "message_content",
+            TdLibUpdate::MessageButtonsChanged { .. } => "message_buttons",
             TdLibUpdate::MessageIsPinned { .. } => "message_is_pinned",
             TdLibUpdate::DeleteMessages { .. } => "delete_messages",
             TdLibUpdate::ChatLastMessage { .. } => "chat_last_message",
@@ -305,6 +331,56 @@ mod tests {
         };
         assert_eq!(update.chat_id(), Some(42));
         assert_eq!(update.kind(), "delete_messages");
+    }
+
+    #[test]
+    fn edited_message_gives_its_new_buttons() {
+        use crate::domain::message::{ButtonAction, MessageButton};
+        use tdlib_rs::enums::{ButtonStyle, InlineKeyboardButtonType, ReplyMarkup};
+        use tdlib_rs::types::{
+            InlineKeyboardButton, InlineKeyboardButtonTypeUser, ReplyMarkupInlineKeyboard,
+            UpdateMessageEdited,
+        };
+
+        let edited = |reply_markup| UpdateMessageEdited {
+            chat_id: 42,
+            message_id: 7,
+            edit_date: 1,
+            reply_markup,
+        };
+        let keyboard = ReplyMarkup::InlineKeyboard(ReplyMarkupInlineKeyboard {
+            rows: vec![vec![InlineKeyboardButton {
+                text: "Author".to_owned(),
+                icon_custom_emoji_id: 0,
+                style: ButtonStyle::Default,
+                r#type: InlineKeyboardButtonType::User(InlineKeyboardButtonTypeUser { user_id: 5 }),
+            }]],
+        });
+        let buttons_of = |update| match update {
+            TdLibUpdate::MessageButtonsChanged {
+                chat_id: 42,
+                message_id: 7,
+                buttons,
+            } => buttons,
+            other => panic!("expected MessageButtonsChanged, got: {other:?}"),
+        };
+        let resolve = |user_id| (user_id == 5).then(|| "Alice".to_owned());
+
+        let with_buttons = TdLibUpdate::message_edited(&edited(Some(keyboard)), resolve);
+        let without_buttons = TdLibUpdate::message_edited(&edited(None), resolve);
+
+        assert_eq!(with_buttons.kind(), "message_buttons");
+        assert_eq!(
+            buttons_of(with_buttons),
+            vec![vec![MessageButton {
+                label: "Author".to_owned(),
+                action: ButtonAction::User {
+                    user_id: 5,
+                    name: "Alice".to_owned(),
+                },
+            }]]
+        );
+        assert!(buttons_of(without_buttons).is_empty());
     }
 
     #[test]

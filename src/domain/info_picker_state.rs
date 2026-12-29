@@ -86,6 +86,7 @@ mod tests {
 
     fn message(sender: Option<MessageSender>, targets: Vec<LinkTarget>) -> Message {
         Message {
+            buttons: Vec::new(),
             id: 1,
             sender,
             sender_name: "Alice".to_owned(),

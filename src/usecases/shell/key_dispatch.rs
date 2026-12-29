@@ -11,7 +11,7 @@ use crate::{
 };
 
 use super::{
-    attachments, chat_list,
+    attachments, button_picker, chat_list,
     chat_open::{self, OpenChatSync},
     chat_search, command_popup,
     file_updates::Downloads,
@@ -44,6 +44,13 @@ pub(super) fn dispatch_modal_key<D: TaskDispatcher>(
         popups::handle_message_info_popup_key(&mut ctx.shell, key);
     } else if state.reaction_picker().is_some() {
         popups::handle_reaction_picker_key(&mut ctx.shell, key);
+    } else if state.button_picker().is_some() {
+        button_picker::handle_button_picker_key(
+            &mut ctx.shell,
+            ctx.opener,
+            key,
+            copy_to_clipboard,
+        )?;
     } else if state.chat_folder_picker().is_some() {
         chat_list::handle_chat_folder_picker_key(&mut ctx.shell, ctx.chat_list_loads, key);
     } else if state.link_picker().is_some() {
@@ -191,9 +198,7 @@ pub(super) fn dispatch_messages_action<D: TaskDispatcher>(
             }
         }
         Action::CopyMessage => {
-            message_actions::copy_selected_message(&mut ctx.shell, |text| {
-                arboard::Clipboard::new()?.set_text(text)
-            });
+            message_actions::copy_selected_message(&mut ctx.shell, copy_to_clipboard);
         }
         Action::OpenLink => {
             links::open_message_link(&mut ctx.shell, ctx.open_chat_sync, ctx.opener)?
@@ -216,6 +221,7 @@ pub(super) fn dispatch_messages_action<D: TaskDispatcher>(
         Action::AddReaction => {
             popups::show_reaction_picker(&mut ctx.shell);
         }
+        Action::ShowMessageButtons => button_picker::open_button_picker(&mut ctx.shell),
         Action::DownloadFile => {
             download_selected_message_file(&mut ctx.shell, ctx.downloads);
         }
@@ -244,6 +250,10 @@ pub(super) fn dispatch_messages_action<D: TaskDispatcher>(
         _ => {}
     }
     Ok(())
+}
+
+fn copy_to_clipboard(text: String) -> Result<(), arboard::Error> {
+    arboard::Clipboard::new()?.set_text(text)
 }
 
 fn download_selected_message_file<D: TaskDispatcher>(

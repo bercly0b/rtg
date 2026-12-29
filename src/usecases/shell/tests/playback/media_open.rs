@@ -161,6 +161,7 @@ fn l_on_document_with_custom_handler_opens_playback_popup() {
         vec![chat(1, "Chat")],
         1,
         vec![Message {
+            buttons: Vec::new(),
             id: 10,
             sender_name: "User".to_owned(),
             text: String::new(),
@@ -209,6 +210,7 @@ fn l_on_sticker_is_ignored() {
         vec![chat(1, "Chat")],
         1,
         vec![Message {
+            buttons: Vec::new(),
             id: 10,
             sender_name: "User".to_owned(),
             text: String::new(),

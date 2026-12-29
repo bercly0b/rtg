@@ -10,7 +10,16 @@ pub(super) fn copy_selected_message<D: TaskDispatcher, E: std::fmt::Display>(
     let Some(msg) = ctx.state.open_chat().selected_message() else {
         return;
     };
-    match copy(msg.display_content()) {
+    let text = msg.display_content();
+    copy_text(ctx, text, copy);
+}
+
+pub(super) fn copy_text<D: TaskDispatcher, E: std::fmt::Display>(
+    ctx: &mut ShellCtx<'_, D>,
+    text: String,
+    copy: impl FnOnce(String) -> Result<(), E>,
+) {
+    match copy(text) {
         Ok(()) => ctx.state.set_notification("Copied to clipboard"),
         Err(err) => ctx.state.set_notification(format!("Copy failed: {err}")),
     }

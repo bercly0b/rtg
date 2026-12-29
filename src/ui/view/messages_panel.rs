@@ -26,6 +26,7 @@ pub(super) fn render_messages_panel(
     area: Rect,
     state: &mut ShellState,
     active_pane: ActivePane,
+    buttons_marker: &str,
 ) {
     let is_active = active_pane == ActivePane::Messages;
 
@@ -94,7 +95,7 @@ pub(super) fn render_messages_panel(
 
                 let texts: Vec<ratatui::text::Text<'static>> = elements
                     .iter()
-                    .map(|e| element_to_text(e, content_width))
+                    .map(|e| element_to_text(e, content_width, buttons_marker))
                     .collect();
 
                 let list = ChatMessageList::new(texts)

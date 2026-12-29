@@ -15,6 +15,7 @@ const VERTICAL_SEPARATOR: &str = "\u{2502}";
 
 fn message() -> Message {
     Message {
+        buttons: Vec::new(),
         id: 1,
         sender_name: "Bob".to_owned(),
         text: MESSAGE.to_owned(),
@@ -46,7 +47,9 @@ fn state_with_open_chat(active_pane: ActivePane) -> ShellState {
 
 fn render_at(state: &mut ShellState, width: u16) -> String {
     let mut terminal = Terminal::new(TestBackend::new(width, 20)).unwrap();
-    terminal.draw(|frame| render(frame, state, &[])).unwrap();
+    terminal
+        .draw(|frame| render(frame, state, &[], ""))
+        .unwrap();
     let buffer = terminal.backend().buffer();
     buffer.content().iter().map(|cell| cell.symbol()).collect()
 }

@@ -47,6 +47,7 @@ pub(super) fn chat(chat_id: i64, title: &str) -> ChatSummary {
 
 pub(super) fn message(id: i64, text: &str) -> Message {
     Message {
+        buttons: Vec::new(),
         id,
         sender_name: "User".to_owned(),
         text: text.to_owned(),

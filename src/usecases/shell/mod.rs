@@ -1,5 +1,6 @@
 mod attachments;
 mod background_results;
+mod button_picker;
 mod chat_list;
 mod chat_open;
 mod chat_search;

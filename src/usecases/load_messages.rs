@@ -230,6 +230,7 @@ mod tests {
 
     fn sample_message() -> Message {
         Message {
+            buttons: Vec::new(),
             id: 1,
             sender_name: "User".to_owned(),
             text: "Hello".to_owned(),

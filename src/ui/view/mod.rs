@@ -21,6 +21,7 @@ use crate::domain::{
     shell_state::{ActivePane, ShellState},
 };
 
+use super::button_picker_popup;
 use super::chat_folder_picker_popup;
 use super::chat_info_popup;
 use super::chat_search_popup;
@@ -39,7 +40,13 @@ use super::pinned_messages_popup;
 use super::reaction_picker_popup;
 use super::styles;
 
-pub fn render(frame: &mut Frame<'_>, state: &mut ShellState, help_groups: &[HelpGroup]) {
+/// `buttons_marker` is the line shown under a message with message buttons.
+pub fn render(
+    frame: &mut Frame<'_>,
+    state: &mut ShellState,
+    help_groups: &[HelpGroup],
+    buttons_marker: &str,
+) {
     let [content_area, status_separator_area, status_area] = Layout::default()
         .direction(Direction::Vertical)
         .constraints([
@@ -65,13 +72,19 @@ pub fn render(frame: &mut Frame<'_>, state: &mut ShellState, help_groups: &[Help
 
             chat_list::render_chat_list_panel(frame, chats_area, state, active_pane);
             render_vertical_separator(frame, separator_area);
-            render_messages_with_input(frame, messages_with_input_area, state, active_pane);
+            render_messages_with_input(
+                frame,
+                messages_with_input_area,
+                state,
+                active_pane,
+                buttons_marker,
+            );
         }
         ColumnLayout::SingleColumn if active_pane == ActivePane::ChatList => {
             chat_list::render_chat_list_panel(frame, content_area, state, active_pane);
         }
         ColumnLayout::SingleColumn => {
-            render_messages_with_input(frame, content_area, state, active_pane);
+            render_messages_with_input(frame, content_area, state, active_pane, buttons_marker);
         }
     }
 
@@ -116,6 +129,10 @@ pub fn render(frame: &mut Frame<'_>, state: &mut ShellState, help_groups: &[Help
         reaction_picker_popup::render_reaction_picker(frame, frame.area(), picker_state);
     }
 
+    if let Some(picker_state) = state.button_picker() {
+        button_picker_popup::render_button_picker(frame, frame.area(), picker_state);
+    }
+
     if let Some(search_state) = state.chat_search() {
         chat_search_popup::render_chat_search_popup(frame, frame.area(), search_state);
     }
@@ -155,6 +172,7 @@ fn render_messages_with_input(
     area: Rect,
     state: &mut ShellState,
     active_pane: ActivePane,
+    buttons_marker: &str,
 ) {
     if state.open_chat().is_open() {
         // Compute dynamic input height based on text length and available width.
@@ -172,7 +190,13 @@ fn render_messages_with_input(
             ])
             .areas(area);
 
-        messages_panel::render_messages_panel(frame, messages_area, state, active_pane);
+        messages_panel::render_messages_panel(
+            frame,
+            messages_area,
+            state,
+            active_pane,
+            buttons_marker,
+        );
         render_horizontal_separator(frame, input_separator_area);
         let placeholder = if state.open_chat().chat_type() == ChatType::Channel {
             CHANNEL_READONLY_PLACEHOLDER
@@ -191,7 +215,7 @@ fn render_messages_with_input(
     } else {
         // No chat open: hide the input field entirely and give the whole area
         // to the (empty) messages panel.
-        messages_panel::render_messages_panel(frame, area, state, active_pane);
+        messages_panel::render_messages_panel(frame, area, state, active_pane, buttons_marker);
     }
 }
 

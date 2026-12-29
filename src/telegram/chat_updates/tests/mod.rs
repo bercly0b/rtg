@@ -305,6 +305,32 @@ fn map_message_interaction_info_to_reactions_changed() {
 }
 
 #[test]
+fn map_message_buttons_changed_carries_the_new_buttons() {
+    use crate::domain::message::{ButtonAction, MessageButton};
+
+    let buttons = vec![vec![MessageButton {
+        label: "Next".to_owned(),
+        action: ButtonAction::Callback {
+            data: "bmV4dA==".to_owned(),
+        },
+    }]];
+    let update = TdLibUpdate::MessageButtonsChanged {
+        chat_id: 10,
+        message_id: 20,
+        buttons: buttons.clone(),
+    };
+
+    assert_eq!(
+        map_update(update, &StubMessageMapper),
+        Some(ChatUpdate::MessageButtonsChanged {
+            chat_id: 10,
+            message_id: 20,
+            buttons,
+        })
+    );
+}
+
+#[test]
 fn map_forum_topic_changed_carries_unread_topic_count() {
     let mapper = StubMessageMapper;
     let update = TdLibUpdate::ForumTopicChanged {

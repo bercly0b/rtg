@@ -37,7 +37,7 @@ fn reply_renders_between_header_and_content() {
     )];
 
     let elements = build_message_list_elements(&messages);
-    let text = element_to_text(&elements[1], 80);
+    let text = element_to_text(&elements[1], 80, "[(b)uttons]");
 
     // Header + reply + content = 3 lines
     assert_eq!(
@@ -74,7 +74,7 @@ fn reply_not_rendered_when_none() {
     let messages = vec![msg(1, "Alice", "Hello", FEB_14_2026_10AM, false)];
 
     let elements = build_message_list_elements(&messages);
-    let text = element_to_text(&elements[1], 80);
+    let text = element_to_text(&elements[1], 80, "[(b)uttons]");
 
     assert_eq!(text.lines.len(), 2);
 
@@ -101,7 +101,7 @@ fn reply_with_empty_sender_omits_name() {
     )];
 
     let elements = build_message_list_elements(&messages);
-    let text = element_to_text(&elements[1], 80);
+    let text = element_to_text(&elements[1], 80, "[(b)uttons]");
 
     let reply_line: String = text.lines[1]
         .spans
@@ -117,7 +117,7 @@ fn empty_reply_renders_placeholders() {
     let messages = vec![msg_with_reply(1, "Bob", "OK", FEB_14_2026_10AM, "", "")];
 
     let elements = build_message_list_elements(&messages);
-    let text = element_to_text(&elements[1], 80);
+    let text = element_to_text(&elements[1], 80, "[(b)uttons]");
 
     assert_eq!(text.lines[1].to_string(), "      │ Unknown: [Message]");
 }
@@ -134,7 +134,7 @@ fn reply_with_empty_text_renders_message_placeholder() {
     )];
 
     let elements = build_message_list_elements(&messages);
-    let text = element_to_text(&elements[1], 80);
+    let text = element_to_text(&elements[1], 80, "[(b)uttons]");
 
     assert_eq!(text.lines[1].to_string(), "      │ Alice: [Message]");
 }
@@ -144,6 +144,7 @@ fn grouped_message_with_reply_shows_reply_line() {
     let messages = vec![
         msg(1, "Alice", "First", FEB_14_2026_10AM, false),
         Message {
+            buttons: Vec::new(),
             id: 2,
             sender_name: "Alice".to_owned(),
             text: "Reply msg".to_owned(),
@@ -180,7 +181,7 @@ fn grouped_message_with_reply_shows_reply_line() {
         panic!("Expected Message element");
     }
 
-    let text = element_to_text(&elements[2], 80);
+    let text = element_to_text(&elements[2], 80, "[(b)uttons]");
     let all_text: String = text
         .lines
         .iter()
@@ -206,7 +207,7 @@ fn reply_and_reactions_render_in_order() {
     message.reaction_count = 2;
 
     let elements = build_message_list_elements(&[message]);
-    let text = element_to_text(&elements[1], 80);
+    let text = element_to_text(&elements[1], 80, "[(b)uttons]");
 
     let lines: Vec<String> = text
         .lines

@@ -60,6 +60,7 @@ pub(super) const HOTKEY_GROUPS: &[(&str, &[Action])] = &[
             Action::CopyMessage,
             Action::ForwardMessage,
             Action::AddReaction,
+            Action::ShowMessageButtons,
             Action::ShowMessageInfo,
             Action::DeleteMessage,
         ],
@@ -91,6 +92,15 @@ impl Keymap {
     }
 
     fn help_entry(&self, action: Action, context: KeyContext) -> Option<HelpEntry> {
+        self.key_label(action, context).map(|key_label| HelpEntry {
+            key_label,
+            action_name: action.display_name().to_owned(),
+        })
+    }
+
+    /// The keys bound to `action` in `context`, as the help popup shows
+    /// them; `None` when no key is.
+    pub fn key_label(&self, action: Action, context: KeyContext) -> Option<String> {
         let labels: Vec<String> = self
             .bindings
             .iter()
@@ -100,9 +110,6 @@ impl Keymap {
             .map(|b| b.pattern.display_label())
             .collect();
 
-        (!labels.is_empty()).then(|| HelpEntry {
-            key_label: labels.join(" / "),
-            action_name: action.display_name().to_owned(),
-        })
+        (!labels.is_empty()).then(|| labels.join(" / "))
     }
 }

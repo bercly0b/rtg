@@ -123,6 +123,22 @@ impl ShellState {
         self.reaction_picker = None;
     }
 
+    pub fn button_picker(&self) -> Option<&ButtonPickerState> {
+        self.button_picker.as_ref()
+    }
+
+    pub fn button_picker_mut(&mut self) -> Option<&mut ButtonPickerState> {
+        self.button_picker.as_mut()
+    }
+
+    pub fn open_button_picker(&mut self, picker: ButtonPickerState) {
+        self.button_picker = Some(picker);
+    }
+
+    pub fn close_button_picker(&mut self) {
+        self.button_picker = None;
+    }
+
     pub fn chat_search(&self) -> Option<&ChatSearchState> {
         self.chat_search.as_ref()
     }

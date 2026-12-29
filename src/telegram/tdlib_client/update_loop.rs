@@ -163,6 +163,10 @@ impl TdLibClient {
                                 TdLibUpdate::MessageContentChanged { chat_id: u.chat_id },
                             );
                         }
+                        Update::MessageEdited(u) => forward_update(
+                            &update_tx,
+                            TdLibUpdate::message_edited(&u, |id| cache.user_name(id)),
+                        ),
                         Update::MessageIsPinned(u) => forward_update(
                             &update_tx,
                             TdLibUpdate::MessageIsPinned { chat_id: u.chat_id },

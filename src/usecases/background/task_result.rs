@@ -157,6 +157,11 @@ pub enum BackgroundTaskResult {
         message_id: i64,
         result: Result<Vec<AvailableReaction>, BackgroundError>,
     },
+    /// The bot answered a pressed callback message button; the text is empty
+    /// when the answer has none.
+    CallbackQueryAnswered {
+        result: Result<String, BackgroundError>,
+    },
     /// The chat behind a mention was looked up; `Ok(None)` means nobody holds
     /// `username`.
     MentionResolved {
@@ -173,7 +178,7 @@ pub enum BackgroundTaskResult {
     MessageForwarded {
         chat_id: i64,
         topic_id: Option<i32>,
-        forward: OutgoingForward,
+        forward: Box<OutgoingForward>,
         comment_sent: bool,
         result: Result<(), BackgroundError>,
     },

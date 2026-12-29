@@ -1,6 +1,7 @@
 use std::collections::HashMap;
 
 use super::{
+    button_picker_state::ButtonPickerState,
     chat::ChatSummary,
     chat_folder::{ChatFolderPickerState, ChatFolders, ChatListKind, ARCHIVE_CHAT_LIST_TITLE},
     chat_info_state::{ChatInfoPopupState, ChatInfoSubject},
@@ -75,6 +76,7 @@ pub struct ShellState {
     message_info_popup: Option<MessageInfoPopupState>,
     message_info_scroll: PopupScroll,
     reaction_picker: Option<ReactionPickerState>,
+    button_picker: Option<ButtonPickerState>,
     chat_search: Option<ChatSearchState>,
     global_search: Option<GlobalSearchState>,
     pinned_messages: Option<PinnedMessagesState>,
@@ -111,6 +113,7 @@ impl Default for ShellState {
             message_info_popup: None,
             message_info_scroll: PopupScroll::default(),
             reaction_picker: None,
+            button_picker: None,
             chat_search: None,
             global_search: None,
             pinned_messages: None,

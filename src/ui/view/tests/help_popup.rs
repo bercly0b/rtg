@@ -12,7 +12,7 @@ fn help_opened_in_the_forum_topic_list_is_titled_forum_topics() {
 
     let mut terminal = Terminal::new(TestBackend::new(100, 40)).unwrap();
     terminal
-        .draw(|frame| render(frame, &mut state, &groups))
+        .draw(|frame| render(frame, &mut state, &groups, ""))
         .unwrap();
 
     let buffer = terminal.backend().buffer();

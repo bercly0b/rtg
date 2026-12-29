@@ -119,6 +119,7 @@ fn help_groups_for_messages() {
                     "copy_message_to_clipboard",
                     "forward_message",
                     "add_reaction",
+                    "show_message_buttons",
                     "show_message_info",
                     "delete_message",
                 ]
@@ -158,4 +159,21 @@ fn every_action_belongs_to_exactly_one_hotkey_group() {
             .count();
         assert_eq!(memberships, 1, "{action:?}");
     }
+}
+
+#[test]
+fn key_label_follows_the_binding_of_the_action() {
+    let mut overrides = std::collections::HashMap::new();
+    overrides.insert("show_message_buttons".to_owned(), "x".to_owned());
+    let label = |keymap: Keymap| keymap.key_label(Action::ShowMessageButtons, KeyContext::Messages);
+
+    assert_eq!(label(Keymap::default()), Some("b".to_owned()));
+    assert_eq!(
+        label(Keymap::with_overrides(&overrides)),
+        Some("x".to_owned())
+    );
+    assert_eq!(
+        Keymap::default().key_label(Action::ShowMessageButtons, KeyContext::ChatList),
+        None
+    );
 }

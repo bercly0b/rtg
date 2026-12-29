@@ -40,6 +40,7 @@ pub(super) fn build_message_lines(
     max_width: usize,
     is_edited: bool,
     is_service: bool,
+    buttons_marker: Option<&str>,
 ) -> Vec<Line<'static>> {
     let mut lines = Vec::new();
     let indent = MESSAGE_INDENT;
@@ -154,6 +155,13 @@ pub(super) fn build_message_lines(
             styles::message_edited_style(),
             marker_line_limit,
         );
+    }
+
+    if let Some(marker) = buttons_marker {
+        lines.push(Line::from(vec![
+            Span::raw(MESSAGE_INDENT),
+            Span::styled(marker.to_owned(), styles::message_buttons_marker_style()),
+        ]));
     }
 
     lines

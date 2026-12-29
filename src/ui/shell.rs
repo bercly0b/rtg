@@ -1,5 +1,6 @@
 use anyhow::Result;
 
+use crate::domain::keymap::{Action, KeyContext};
 use crate::usecases::{
     context::AppContext,
     contracts::{AppEvent, AppEventSource, ShellEffect, ShellOrchestrator},
@@ -8,6 +9,7 @@ use crate::usecases::{
 
 use super::{
     event_source::{ChannelCommandOutputSource, CrosstermEventSource},
+    message_rendering::buttons_marker,
     terminal::TerminalSession,
     view,
 };
@@ -27,6 +29,13 @@ pub fn start(
 
     let mut had_command_popup = false;
 
+    let buttons_marker = buttons_marker(
+        orchestrator
+            .keymap()
+            .key_label(Action::ShowMessageButtons, KeyContext::Messages)
+            .as_deref(),
+    );
+
     while orchestrator.state().is_running() {
         let help_groups = if orchestrator.state().help_visible() {
             let context = orchestrator.state().key_context();
@@ -34,7 +43,14 @@ pub fn start(
         } else {
             Vec::new()
         };
-        terminal.draw(|frame| view::render(frame, orchestrator.state_mut(), &help_groups))?;
+        terminal.draw(|frame| {
+            view::render(
+                frame,
+                orchestrator.state_mut(),
+                &help_groups,
+                &buttons_marker,
+            )
+        })?;
 
         if let Some(event) = event_source.next_event()? {
             orchestrator.handle_event(event)?;
