@@ -134,6 +134,16 @@ impl OpenChatState {
         self.forum_title = Some(forum_title);
     }
 
+    /// Renames the chat. An open topic keeps its name as the title: the
+    /// chat's title is its forum title, once that is known.
+    pub fn rename_chat(&mut self, title: String) {
+        match &mut self.forum_title {
+            Some(forum_title) => *forum_title = title,
+            None if self.topic_id.is_none() => self.chat_title = title,
+            None => {}
+        }
+    }
+
     pub fn chat_subtitle(&self) -> &ChatSubtitle {
         &self.chat_subtitle
     }

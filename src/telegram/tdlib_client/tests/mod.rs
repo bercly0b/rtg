@@ -275,10 +275,12 @@ fn chat_title_update_reaches_cache_and_asks_to_refresh_the_chat() {
     );
 
     assert_eq!(cache.get_chat(42).unwrap().title, "New name");
-    assert!(matches!(
-        rx.try_recv(),
-        Ok(TdLibUpdate::ChatTitle { chat_id: 42 })
-    ));
+    match rx.try_recv().expect("should emit the title update") {
+        TdLibUpdate::ChatTitle { chat_id, title } => {
+            assert_eq!((chat_id, title.as_str()), (42, "New name"));
+        }
+        other => panic!("unexpected update kind: {}", other.kind()),
+    }
 }
 
 #[test]

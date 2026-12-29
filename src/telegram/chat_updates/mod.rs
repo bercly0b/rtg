@@ -13,8 +13,8 @@ use crate::domain::events::ChatUpdate;
 use crate::domain::message::Message;
 
 use super::tdlib_mappers::{
-    effective_file_size, map_chat_folders, map_download_state, map_td_chat_list,
-    map_upload_progress,
+    chat_display_title, effective_file_size, map_chat_folders, map_download_state,
+    map_td_chat_list, map_upload_progress,
 };
 use super::tdlib_updates::TdLibUpdate;
 
@@ -142,13 +142,16 @@ fn map_update(update: TdLibUpdate, mapper: &dyn MessageMapper) -> Option<ChatUpd
             message_id,
             buttons,
         }),
+        TdLibUpdate::ChatTitle { chat_id, title } => Some(ChatUpdate::ChatTitleChanged {
+            chat_id,
+            title: chat_display_title(&title),
+        }),
         TdLibUpdate::MessageIsPinned { chat_id } => {
             Some(ChatUpdate::PinnedMessagesChanged { chat_id })
         }
         TdLibUpdate::MessageContentChanged { chat_id }
         | TdLibUpdate::ChatLastMessage { chat_id }
         | TdLibUpdate::ChatPosition { chat_id }
-        | TdLibUpdate::ChatTitle { chat_id }
         | TdLibUpdate::ChatReadInbox { chat_id }
         | TdLibUpdate::ChatReadOutbox { chat_id }
         | TdLibUpdate::MessageSendSucceeded { chat_id, .. }

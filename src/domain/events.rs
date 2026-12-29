@@ -58,6 +58,8 @@ pub enum ChatUpdate {
     /// Chat metadata changed (last message, position, read state, etc.).
     /// The orchestrator should refresh the chat list.
     ChatMetadataChanged { chat_id: i64 },
+    /// `title` is the title the chat is now shown under.
+    ChatTitleChanged { chat_id: i64, title: String },
     /// Telegram refused a message of the chat that TDLib had queued;
     /// `reason` is Telegram's error message.
     MessageSendFailed { chat_id: i64, reason: String },

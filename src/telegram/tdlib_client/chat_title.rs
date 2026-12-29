@@ -11,11 +11,12 @@ pub(super) fn apply_chat_title(
     cache: &TdLibCache,
     update: UpdateChatTitle,
 ) {
-    cache.update_chat_title(update.chat_id, update.title);
+    cache.update_chat_title(update.chat_id, update.title.clone());
     forward_update(
         update_tx,
         TdLibUpdate::ChatTitle {
             chat_id: update.chat_id,
+            title: update.title,
         },
     );
 }

@@ -280,16 +280,23 @@ fn map_chat_unread_reaction_count_to_metadata_changed() {
 }
 
 #[test]
-fn map_chat_title_to_metadata_changed() {
-    let result = map_update(TdLibUpdate::ChatTitle { chat_id: 42 }, &StubMessageMapper);
+fn map_chat_title_carries_the_title_the_chat_is_shown_under() {
+    let map = |title: &str| {
+        let update = TdLibUpdate::ChatTitle {
+            chat_id: 42,
+            title: title.to_owned(),
+        };
+        map_update(update, &StubMessageMapper)
+    };
+    let renamed = |title: &str| {
+        Some(ChatUpdate::ChatTitleChanged {
+            chat_id: 42,
+            title: title.to_owned(),
+        })
+    };
 
-    assert!(
-        matches!(
-            result,
-            Some(ChatUpdate::ChatMetadataChanged { chat_id: 42 })
-        ),
-        "expected ChatMetadataChanged, got: {result:?}"
-    );
+    assert_eq!(map("New name"), renamed("New name"));
+    assert_eq!(map(""), renamed("Deleted"));
 }
 
 #[test]

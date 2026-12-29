@@ -206,6 +206,20 @@ impl ShellState {
         ));
     }
 
+    /// Shows the chat's new title wherever a copy of the old one is kept.
+    pub fn rename_chat(&mut self, chat_id: i64, title: &str) {
+        if self.open_chat.chat_id() == Some(chat_id) {
+            self.open_chat.rename_chat(title.to_owned());
+        }
+        if let Some(forum_list) = self
+            .forum_topic_list
+            .as_mut()
+            .filter(|forum_list| forum_list.parent_chat_id() == chat_id)
+        {
+            forum_list.set_parent_chat_title(title.to_owned());
+        }
+    }
+
     /// Drops the topic-list panel. The root chat list is untouched.
     pub fn leave_forum(&mut self) {
         self.forum_topic_list = None;

@@ -53,8 +53,8 @@ pub enum TdLibUpdate {
     /// Chat position changed (affects chat list ordering).
     ChatPosition { chat_id: i64 },
 
-    /// Carries no title: readers take the new one from the cache.
-    ChatTitle { chat_id: i64 },
+    /// `title` is as TDLib gives it: empty for the chat with a deleted account.
+    ChatTitle { chat_id: i64, title: String },
 
     /// Incoming messages were read (affects unread count).
     ChatReadInbox { chat_id: i64 },
@@ -193,7 +193,7 @@ impl TdLibUpdate {
             | TdLibUpdate::DeleteMessages { chat_id, .. }
             | TdLibUpdate::ChatLastMessage { chat_id }
             | TdLibUpdate::ChatPosition { chat_id }
-            | TdLibUpdate::ChatTitle { chat_id }
+            | TdLibUpdate::ChatTitle { chat_id, .. }
             | TdLibUpdate::ChatReadInbox { chat_id }
             | TdLibUpdate::ChatReadOutbox { chat_id }
             | TdLibUpdate::MessageSendSucceeded { chat_id, .. }

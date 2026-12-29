@@ -159,6 +159,17 @@ fn set_loading_with_topic_stores_topic_id() {
 }
 
 #[test]
+fn renaming_the_chat_keeps_the_title_of_a_topic_whose_forum_title_is_unknown() {
+    let mut state = OpenChatState::default();
+    state.set_loading_with_topic(1, Some(77), "Backend".to_owned(), ChatType::Group);
+
+    state.rename_chat("Renamed".to_owned());
+
+    assert_eq!(state.chat_title(), "Backend");
+    assert_eq!(state.forum_title(), None);
+}
+
+#[test]
 fn set_topic_title_names_the_topic_and_its_forum() {
     let mut state = OpenChatState::default();
     state.set_loading_with_topic(1, Some(77), "Forum".to_owned(), ChatType::Group);
