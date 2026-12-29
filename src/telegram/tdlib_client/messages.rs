@@ -275,6 +275,29 @@ impl TdLibClient {
         })
     }
 
+    /// Sends a callback query to the bot behind a message button and waits
+    /// for the bot's answer.
+    pub fn get_callback_query_answer(
+        &self,
+        chat_id: i64,
+        message_id: i64,
+        payload: tdlib_rs::enums::CallbackQueryPayload,
+    ) -> Result<tdlib_rs::types::CallbackQueryAnswer, TdLibError> {
+        let client_id = self.client_id;
+
+        self.block_on_request("getCallbackQueryAnswer", async {
+            let answer = tdlib_rs::functions::get_callback_query_answer(
+                chat_id, message_id, payload, client_id,
+            )
+            .await
+            .map_err(TdLibError::from)?;
+
+            match answer {
+                tdlib_rs::enums::CallbackQueryAnswer::CallbackQueryAnswer(a) => Ok(a),
+            }
+        })
+    }
+
     /// Deletes messages from a chat.
     ///
     /// When `revoke` is true, the messages are deleted for all participants

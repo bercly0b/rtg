@@ -1,4 +1,5 @@
 mod attachments;
+mod button_picker;
 mod chat_archive;
 mod chat_folders;
 mod chat_info;

@@ -14,7 +14,7 @@ fn media_with_text_renders_on_separate_lines() {
     )];
 
     let elements = build_message_list_elements(&messages);
-    let msg_text = element_to_text(&elements[1], 80);
+    let msg_text = element_to_text(&elements[1], 80, "[(b)uttons]");
 
     assert_eq!(
         msg_text.lines.len(),
@@ -55,7 +55,7 @@ fn media_only_renders_single_content_line() {
     )];
 
     let elements = build_message_list_elements(&messages);
-    let msg_text = element_to_text(&elements[1], 80);
+    let msg_text = element_to_text(&elements[1], 80, "[(b)uttons]");
 
     assert_eq!(msg_text.lines.len(), 2);
 }
@@ -68,7 +68,7 @@ fn long_message_wraps_within_width() {
     let messages = vec![msg(1, "Alice", &long_text, FEB_14_2026_10AM, false)];
 
     let elements = build_message_list_elements(&messages);
-    let msg_text = element_to_text(&elements[1], 30);
+    let msg_text = element_to_text(&elements[1], 30, "[(b)uttons]");
 
     assert!(
         msg_text.lines.len() >= 3,

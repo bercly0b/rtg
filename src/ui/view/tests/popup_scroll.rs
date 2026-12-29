@@ -16,7 +16,7 @@ fn draw(state: &mut ShellState, height: u16) -> String {
     let groups = Keymap::default().help_groups(KeyContext::Messages);
     let mut terminal = Terminal::new(TestBackend::new(100, height)).unwrap();
     terminal
-        .draw(|frame| render(frame, state, &groups))
+        .draw(|frame| render(frame, state, &groups, ""))
         .unwrap();
     let buffer = terminal.backend().buffer();
     buffer.content().iter().map(|cell| cell.symbol()).collect()

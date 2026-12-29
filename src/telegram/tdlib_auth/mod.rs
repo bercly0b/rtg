@@ -9,6 +9,7 @@
 //! - Ready → authorization complete
 
 mod agent;
+mod buttons;
 mod chat_details;
 mod chat_list;
 mod error_mapping;

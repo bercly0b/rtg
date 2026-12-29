@@ -77,7 +77,7 @@ pub(super) fn dispatch_forward_message<
             let _ = tx.send(BackgroundTaskResult::MessageForwarded {
                 chat_id,
                 topic_id,
-                forward,
+                forward: Box::new(forward),
                 comment_sent,
                 result,
             });
@@ -92,7 +92,7 @@ pub(super) fn dispatch_forward_message<
         let _ = tx_fallback.send(BackgroundTaskResult::MessageForwarded {
             chat_id,
             topic_id,
-            forward: fallback_forward,
+            forward: Box::new(fallback_forward),
             comment_sent: false,
             result: Err(BackgroundError::new(THREAD_SPAWN_FAILED)),
         });

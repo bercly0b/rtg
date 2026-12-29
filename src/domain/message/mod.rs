@@ -1,3 +1,4 @@
+mod buttons;
 mod call_info;
 mod file_info;
 mod url;
@@ -5,6 +6,7 @@ mod url;
 #[cfg(test)]
 mod tests;
 
+pub use buttons::{ButtonAction, MessageButton, UnsupportedButton};
 pub use call_info::{build_call_metadata_display, CallDiscardReason, CallInfo};
 #[allow(unused_imports, reason = "some re-exports are used only by tests")]
 pub use file_info::{
@@ -133,6 +135,8 @@ pub struct Message {
     pub is_edited: bool,
     /// Whether this is a service/system message (member added, photo changed, etc.).
     pub is_service: bool,
+    /// The message buttons, in the bot's rows; empty when there are none.
+    pub buttons: Vec<Vec<MessageButton>>,
 }
 
 impl Message {

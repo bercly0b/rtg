@@ -193,6 +193,7 @@ fn found_chat(chat_id: i64, title: &str, chat_type: ChatType, is_forum: bool) ->
 /// A message Vasya sent at 2026-12-22T08:00:00Z plus `id` seconds.
 fn message(id: i64, text: &str) -> Message {
     Message {
+        buttons: Vec::new(),
         id,
         sender: Some(MessageSender::User(VASYA)),
         sender_name: "Vasya".to_owned(),

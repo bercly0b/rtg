@@ -1,3 +1,4 @@
+mod buttons;
 mod content_layout;
 mod content_spans;
 mod element_building;
@@ -19,6 +20,7 @@ const FEB_15_2026_1PM: i64 = 1771156800000; // 2026-02-15 13:00:00 UTC
 
 fn msg(id: i64, sender: &str, text: &str, ts_ms: i64, outgoing: bool) -> Message {
     Message {
+        buttons: Vec::new(),
         id,
         sender_name: sender.to_owned(),
         text: text.to_owned(),
@@ -40,6 +42,7 @@ fn msg(id: i64, sender: &str, text: &str, ts_ms: i64, outgoing: bool) -> Message
 
 fn msg_with_media(id: i64, sender: &str, text: &str, ts_ms: i64, media: MessageMedia) -> Message {
     Message {
+        buttons: Vec::new(),
         id,
         sender_name: sender.to_owned(),
         text: text.to_owned(),
@@ -68,6 +71,7 @@ fn msg_with_reply(
     reply_text: &str,
 ) -> Message {
     Message {
+        buttons: Vec::new(),
         id,
         sender_name: sender.to_owned(),
         text: text.to_owned(),
@@ -100,6 +104,7 @@ fn msg_with_forward(
     forward_sender: &str,
 ) -> Message {
     Message {
+        buttons: Vec::new(),
         id,
         sender_name: sender.to_owned(),
         text: text.to_owned(),

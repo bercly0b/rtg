@@ -303,6 +303,7 @@ fn sample_forward_context() -> ForwardContext {
     ForwardContext {
         chat_id: 5,
         message: Message {
+            buttons: Vec::new(),
             id: 42,
             sender: None,
             sender_name: "Alice".to_owned(),

@@ -193,6 +193,7 @@ mod reply_enrichment {
 
     fn domain_message(id: i64, text: &str, reply_to: Option<ReplyInfo>) -> Message {
         Message {
+            buttons: Vec::new(),
             id,
             sender_name: "Sender".to_owned(),
             text: text.to_owned(),
@@ -326,6 +327,7 @@ mod reply_enrichment {
 #[test]
 fn reply_sender_name_for_outgoing_message_is_you() {
     let message = crate::domain::message::Message {
+        buttons: Vec::new(),
         id: 1,
         sender_name: "My Real Name".to_owned(),
         text: "hello".to_owned(),

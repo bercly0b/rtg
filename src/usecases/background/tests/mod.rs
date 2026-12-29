@@ -128,6 +128,8 @@ impl TaskDispatcher for StubTaskDispatcher {
 
     fn dispatch_remove_reaction(&self, _chat_id: i64, _message_id: i64, _emoji: String) {}
 
+    fn dispatch_callback_query(&self, _query: crate::usecases::message_buttons::CallbackQuery) {}
+
     fn dispatch_resolve_mention(&self, _username: String) {}
     fn dispatch_locate_message(&self, _location: crate::domain::message::MessageLocation) {}
 

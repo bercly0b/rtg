@@ -8,6 +8,7 @@ use crate::domain::message::{Message, MessageMedia, MessageStatus};
 
 fn msg(id: i64, text: &str) -> Message {
     Message {
+        buttons: Vec::new(),
         id,
         sender_name: "User".to_owned(),
         text: text.to_owned(),
@@ -29,6 +30,7 @@ fn msg(id: i64, text: &str) -> Message {
 
 fn msg_with_ts(id: i64, text: &str, timestamp_ms: i64) -> Message {
     Message {
+        buttons: Vec::new(),
         id,
         sender_name: "User".to_owned(),
         text: text.to_owned(),

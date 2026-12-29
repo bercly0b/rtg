@@ -86,6 +86,7 @@ fn message_with_text_url_entity_renders_underlined() {
     use crate::ui::message_rendering::{build_message_list_elements, element_to_text};
 
     let messages = vec![Message {
+        buttons: Vec::new(),
         id: 1,
         sender_name: "Alice".to_owned(),
         text: "Click here for details".to_owned(),
@@ -109,7 +110,7 @@ fn message_with_text_url_entity_renders_underlined() {
     }];
 
     let elements = build_message_list_elements(&messages);
-    let text = element_to_text(&elements[1], 80);
+    let text = element_to_text(&elements[1], 80, "[(b)uttons]");
 
     let underlined_spans: Vec<&Span> = text
         .lines
@@ -131,6 +132,7 @@ fn mention_renders_underlined_like_a_link() {
     use crate::ui::message_rendering::{build_message_list_elements, element_to_text};
 
     let messages = vec![Message {
+        buttons: Vec::new(),
         id: 1,
         sender_name: "Alice".to_owned(),
         text: "ask @bob about it".to_owned(),
@@ -154,7 +156,7 @@ fn mention_renders_underlined_like_a_link() {
     }];
 
     let elements = build_message_list_elements(&messages);
-    let text = element_to_text(&elements[1], 80);
+    let text = element_to_text(&elements[1], 80, "[(b)uttons]");
 
     let underlined: Vec<&str> = text
         .lines
@@ -180,7 +182,7 @@ fn message_without_links_has_no_underline() {
     )];
 
     let elements = build_message_list_elements(&messages);
-    let text = element_to_text(&elements[1], 80);
+    let text = element_to_text(&elements[1], 80, "[(b)uttons]");
 
     let underlined_spans: Vec<&Span> = text
         .lines

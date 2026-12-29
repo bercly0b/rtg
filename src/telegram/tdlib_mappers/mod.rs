@@ -3,6 +3,7 @@
 //! This module provides conversion functions that map TDLib's rich type system
 //! to RTG's simplified domain types for UI rendering.
 
+mod buttons;
 mod chat;
 mod chat_folder;
 mod file_info;
@@ -14,6 +15,7 @@ mod user;
 
 // Re-exports consumed by sibling modules (`tdlib_auth`, `tdlib_client`, `chat_updates`)
 // via `super::tdlib_mappers::*` paths.
+pub use buttons::map_message_buttons;
 pub use chat::{chat_display_title, map_chat_to_summary, map_chat_type, map_warning_mark};
 pub use chat_folder::{map_chat_folders, map_chat_list_kind, map_td_chat_list};
 #[allow(unused_imports, reason = "some re-exports are used only by tests")]

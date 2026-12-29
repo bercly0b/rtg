@@ -48,6 +48,7 @@ pub(super) struct RecordingDispatcher {
     dispatched_chat_infos: RefCell<Vec<ChatInfoQuery>>,
     dispatched_add_reactions: RefCell<Vec<(i64, i64, String)>>,
     dispatched_remove_reactions: RefCell<Vec<(i64, i64, String)>>,
+    dispatched_callback_queries: RefCell<Vec<crate::usecases::message_buttons::CallbackQuery>>,
     dispatched_mentions: RefCell<Vec<String>>,
     dispatched_message_lookups: RefCell<Vec<crate::domain::message::MessageLocation>>,
     dispatched_chat_searches: RefCell<Vec<ChatScopeRecord>>,
@@ -91,6 +92,7 @@ impl RecordingDispatcher {
             dispatched_chat_infos: RefCell::new(Vec::new()),
             dispatched_add_reactions: RefCell::new(Vec::new()),
             dispatched_remove_reactions: RefCell::new(Vec::new()),
+            dispatched_callback_queries: RefCell::new(Vec::new()),
             dispatched_mentions: RefCell::new(Vec::new()),
             dispatched_message_lookups: RefCell::new(Vec::new()),
             dispatched_chat_searches: RefCell::new(Vec::new()),
@@ -314,6 +316,10 @@ impl RecordingDispatcher {
 
     pub(super) fn last_remove_reaction(&self) -> Option<(i64, i64, String)> {
         self.dispatched_remove_reactions.borrow().last().cloned()
+    }
+
+    pub(super) fn callback_queries(&self) -> Vec<crate::usecases::message_buttons::CallbackQuery> {
+        self.dispatched_callback_queries.borrow().clone()
     }
 
     pub(super) fn dispatched_mentions(&self) -> Vec<String> {
@@ -543,6 +549,10 @@ impl TaskDispatcher for RecordingDispatcher {
         self.dispatched_remove_reactions
             .borrow_mut()
             .push((chat_id, message_id, emoji));
+    }
+
+    fn dispatch_callback_query(&self, query: crate::usecases::message_buttons::CallbackQuery) {
+        self.dispatched_callback_queries.borrow_mut().push(query);
     }
 
     fn dispatch_resolve_mention(&self, username: String) {

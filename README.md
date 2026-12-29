@@ -43,6 +43,7 @@ and send your messages through `rtg agent`.
 - Forward messages to other chats
 - Write long messages in your own editor (`$VISUAL` / `$EDITOR`)
 - Reactions
+- Message buttons of bots: press them from a popup that follows the bot's rows and redraws when the bot changes them
 - Voice messages, recorded with `ffmpeg`
 - Send files from a built-in file picker
 - Download and save files, with a size limit for auto-download
@@ -168,6 +169,7 @@ In an open chat:
 | `dd` | Delete the message |
 | `y` | Copy the message |
 | `R` | React to the message |
+| `b` | Message buttons |
 | `l` | Open the attachment |
 | `o` | Open a link from the message |
 | `A` | Attach a file |

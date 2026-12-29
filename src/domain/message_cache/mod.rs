@@ -1,6 +1,6 @@
 use std::collections::{HashMap, VecDeque};
 
-use super::message::{set_upload_progress, Message};
+use super::message::{set_upload_progress, Message, MessageButton};
 
 #[cfg(test)]
 mod tests;
@@ -176,6 +176,19 @@ impl MessageCache {
         if let Some(entry) = self.chats.get_mut(&chat_id) {
             if let Some(msg) = entry.messages.iter_mut().find(|m| m.id == message_id) {
                 msg.reaction_count = reaction_count;
+            }
+        }
+    }
+
+    pub fn update_buttons(
+        &mut self,
+        chat_id: i64,
+        message_id: i64,
+        buttons: Vec<Vec<MessageButton>>,
+    ) {
+        if let Some(entry) = self.chats.get_mut(&chat_id) {
+            if let Some(msg) = entry.messages.iter_mut().find(|m| m.id == message_id) {
+                msg.buttons = buttons;
             }
         }
     }

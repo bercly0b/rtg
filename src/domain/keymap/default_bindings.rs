@@ -215,6 +215,11 @@ pub(super) fn default_bindings() -> Vec<KeyBinding> {
             action: Action::AddReaction,
             context: KeyContext::Messages,
         },
+        KeyBinding {
+            pattern: KeyPattern::single("b"),
+            action: Action::ShowMessageButtons,
+            context: KeyContext::Messages,
+        },
         // ── Global ──
         KeyBinding {
             pattern: KeyPattern::single("q"),

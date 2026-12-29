@@ -3,6 +3,7 @@
 //! Provides the [`TaskDispatcher`] trait and a thread-based implementation
 //! that moves blocking Telegram API calls off the UI thread.
 
+mod buttons;
 mod chat_list;
 mod error_mapping;
 mod file_ops;
@@ -33,6 +34,7 @@ pub use thread_dispatcher::ThreadTaskDispatcher;
 
 use super::{
     chat_subtitle::{ChatInfoQuery, ChatSubtitleQuery},
+    message_buttons::CallbackQuery,
     message_info::MessageInfoQuery,
     message_reactions::AvailableReactionsQuery,
 };
@@ -197,6 +199,10 @@ pub trait TaskDispatcher {
 
     /// Removes a reaction from a message (fire-and-forget).
     fn dispatch_remove_reaction(&self, chat_id: i64, message_id: i64, emoji: String);
+
+    /// Presses a callback message button; the bot's answer arrives as
+    /// `CallbackQueryAnswered`.
+    fn dispatch_callback_query(&self, query: CallbackQuery);
 
     /// Looks up the chat behind the mention of `username` (no leading `@`);
     /// the outcome arrives as `MentionResolved`.

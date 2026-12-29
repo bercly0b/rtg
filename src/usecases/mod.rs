@@ -19,6 +19,7 @@ pub mod load_messages;
 pub mod locate_message;
 pub mod logout;
 pub mod media_probe;
+pub mod message_buttons;
 pub mod message_info;
 pub mod message_reactions;
 pub mod pinned_messages;

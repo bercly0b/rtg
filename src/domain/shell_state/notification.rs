@@ -28,6 +28,10 @@ impl ShellState {
         });
     }
 
+    pub fn clear_notification(&mut self) {
+        self.notification = None;
+    }
+
     /// Returns the notification text if it hasn't expired yet.
     pub fn active_notification(&self) -> Option<&str> {
         self.notification

@@ -51,6 +51,7 @@ pub enum Action {
     AttachFile,
     ShowMessageInfo,
     AddReaction,
+    ShowMessageButtons,
     DownloadFile,
     #[strum(serialize = "save_file_to_downloads")]
     SaveFile,

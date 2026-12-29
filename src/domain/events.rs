@@ -67,6 +67,13 @@ pub enum ChatUpdate {
         message_id: i64,
         reaction_count: u32,
     },
+    /// The bot replaced the message buttons of a message; none are left when
+    /// `buttons` is empty.
+    MessageButtonsChanged {
+        chat_id: i64,
+        message_id: i64,
+        buttons: Vec<Vec<super::message::MessageButton>>,
+    },
     /// A message of the chat was pinned or unpinned.
     PinnedMessagesChanged { chat_id: i64 },
     /// User online/offline status changed.

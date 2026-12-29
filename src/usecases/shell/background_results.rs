@@ -1,8 +1,8 @@
 use crate::usecases::background::{BackgroundTaskResult, TaskDispatcher};
 
 use super::{
-    attachments, chat_list, forum, forwarding, global_search, mentions, message_jump,
-    message_results, pinned_messages, popups, self_update, OrchestratorCtx,
+    attachments, button_picker, chat_list, forum, forwarding, global_search, mentions,
+    message_jump, message_results, pinned_messages, popups, self_update, OrchestratorCtx,
 };
 
 pub(super) fn handle_background_result<D: TaskDispatcher>(
@@ -235,6 +235,9 @@ pub(super) fn handle_background_result<D: TaskDispatcher>(
             message_id,
             result,
         } => popups::handle_available_reactions_loaded(&mut ctx.shell, chat_id, message_id, result),
+        BackgroundTaskResult::CallbackQueryAnswered { result } => {
+            button_picker::handle_callback_query_answered(&mut ctx.shell, result)
+        }
         BackgroundTaskResult::OpenFileFailed { stderr } => {
             let hint = if stderr.is_empty() {
                 "Failed to open file. Configure [open] in ~/.config/rtg/config.toml".to_owned()
@@ -292,7 +295,7 @@ pub(super) fn handle_background_result<D: TaskDispatcher>(
             &mut ctx.shell,
             chat_id,
             topic_id,
-            forward,
+            *forward,
             comment_sent,
             result,
         ),

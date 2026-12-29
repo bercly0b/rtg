@@ -66,6 +66,13 @@ pub fn message_reaction_style() -> Style {
     Style::default().fg(Color::LightRed)
 }
 
+/// Style for the marker under a message that has message buttons.
+pub fn message_buttons_marker_style() -> Style {
+    Style::default()
+        .fg(Color::Yellow)
+        .add_modifier(Modifier::BOLD)
+}
+
 /// Style for service/system message text (member added, photo changed, etc.).
 pub fn service_message_style() -> Style {
     Style::default().fg(Color::DarkGray)

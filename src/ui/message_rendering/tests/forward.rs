@@ -34,7 +34,7 @@ fn forward_renders_between_header_and_content() {
     )];
 
     let elements = build_message_list_elements(&messages);
-    let text = element_to_text(&elements[1], 80);
+    let text = element_to_text(&elements[1], 80, "[(b)uttons]");
 
     assert_eq!(
         text.lines.len(),
@@ -70,7 +70,7 @@ fn forward_not_rendered_when_none() {
     let messages = vec![msg(1, "Alice", "Hello", FEB_14_2026_10AM, false)];
 
     let elements = build_message_list_elements(&messages);
-    let text = element_to_text(&elements[1], 80);
+    let text = element_to_text(&elements[1], 80, "[(b)uttons]");
 
     let all_text: String = text
         .lines
@@ -110,7 +110,7 @@ fn grouped_message_with_forward_shows_forward_line() {
         panic!("Expected Message element");
     }
 
-    let text = element_to_text(&elements[2], 80);
+    let text = element_to_text(&elements[2], 80, "[(b)uttons]");
     let all_text: String = text
         .lines
         .iter()

@@ -27,7 +27,7 @@ fn voice_reply(sender: &str, reply_text: &str) -> Message {
 
 fn rendered_lines(message: Message) -> Vec<String> {
     let elements = build_message_list_elements(&[message]);
-    element_to_text(&elements[1], 120)
+    element_to_text(&elements[1], 120, "[(b)uttons]")
         .lines
         .iter()
         .map(|line| line.to_string())
@@ -87,6 +87,7 @@ fn unlabeled_media_meta_follows_content_not_bracketed_reply() {
 #[test]
 fn voice_message_shows_file_metadata() {
     let messages = vec![Message {
+        buttons: Vec::new(),
         id: 1,
         sender_name: "Alice".to_owned(),
         text: String::new(),
@@ -129,7 +130,7 @@ fn voice_message_shows_file_metadata() {
         panic!("Expected Message element");
     }
 
-    let msg_text = element_to_text(&elements[1], 120);
+    let msg_text = element_to_text(&elements[1], 120, "[(b)uttons]");
     let all_text: String = msg_text
         .lines
         .iter()
@@ -144,6 +145,7 @@ fn voice_message_shows_file_metadata() {
 #[test]
 fn document_message_shows_file_name_and_extension() {
     let messages = vec![Message {
+        buttons: Vec::new(),
         id: 1,
         sender_name: "Alice".to_owned(),
         text: String::new(),
@@ -192,7 +194,7 @@ fn document_message_shows_file_name_and_extension() {
         panic!("Expected Message element");
     }
 
-    let msg_text = element_to_text(&elements[1], 120);
+    let msg_text = element_to_text(&elements[1], 120, "[(b)uttons]");
     let all_text: String = msg_text
         .lines
         .iter()
@@ -211,6 +213,7 @@ fn document_message_shows_file_name_and_extension() {
 fn document_without_extension_does_not_break_layout() {
     fn doc_message(file_name: Option<String>) -> Message {
         Message {
+            buttons: Vec::new(),
             id: 1,
             sender_name: "Alice".to_owned(),
             text: String::new(),
@@ -258,8 +261,8 @@ fn document_without_extension_does_not_break_layout() {
         panic!("Expected Message element");
     }
 
-    let text_with = element_to_text(&elems_with[1], 120);
-    let text_without = element_to_text(&elems_without[1], 120);
+    let text_with = element_to_text(&elems_with[1], 120, "[(b)uttons]");
+    let text_without = element_to_text(&elems_without[1], 120, "[(b)uttons]");
     assert_eq!(
         text_with.lines.len(),
         text_without.lines.len(),
@@ -300,7 +303,7 @@ fn long_named_document(text: &str) -> Message {
 
 fn rendered_lines_at(message: Message, max_width: usize) -> Vec<String> {
     let elements = build_message_list_elements(&[message]);
-    element_to_text(&elements[1], max_width)
+    element_to_text(&elements[1], max_width, "[(b)uttons]")
         .lines
         .iter()
         .map(|line| line.to_string())
