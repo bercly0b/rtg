@@ -168,7 +168,6 @@ impl TdLibCache {
         }
     }
 
-    /// Updates the title of a cached chat.
     pub fn update_chat_title(&self, chat_id: i64, title: String) {
         let mut inner = self.inner.write().expect("cache write lock poisoned");
         if let Some(chat) = inner.chats.get_mut(&chat_id) {

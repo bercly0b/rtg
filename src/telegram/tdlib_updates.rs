@@ -53,7 +53,7 @@ pub enum TdLibUpdate {
     /// Chat position changed (affects chat list ordering).
     ChatPosition { chat_id: i64 },
 
-    /// Chat was renamed.
+    /// Carries no title: readers take the new one from the cache.
     ChatTitle { chat_id: i64 },
 
     /// Incoming messages were read (affects unread count).

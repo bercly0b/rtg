@@ -100,6 +100,9 @@ Project structure and module layout guide: [docs/ARCHITECTURE.md](docs/ARCHITECT
 5. Dependencies must pass `cargo deny check` (policy in `deny.toml`: RustSec
    advisories, licences, sources); prefer updating or replacing a crate over
    adding an exception, and give every exception a `reason`.
+6. No comments that restate what the code does, doc comments included: a comment
+   explains a non-obvious *why*. Do not copy the restating comments of
+   neighbouring code.
 
 ## UI principles
 
