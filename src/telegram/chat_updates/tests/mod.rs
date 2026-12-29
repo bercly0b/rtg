@@ -280,6 +280,19 @@ fn map_chat_unread_reaction_count_to_metadata_changed() {
 }
 
 #[test]
+fn map_chat_title_to_metadata_changed() {
+    let result = map_update(TdLibUpdate::ChatTitle { chat_id: 42 }, &StubMessageMapper);
+
+    assert!(
+        matches!(
+            result,
+            Some(ChatUpdate::ChatMetadataChanged { chat_id: 42 })
+        ),
+        "expected ChatMetadataChanged, got: {result:?}"
+    );
+}
+
+#[test]
 fn map_message_interaction_info_to_reactions_changed() {
     let mapper = StubMessageMapper;
     let update = TdLibUpdate::MessageInteractionInfoChanged {

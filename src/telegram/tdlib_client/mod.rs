@@ -6,6 +6,7 @@
 //! - Proper shutdown handling
 
 mod auth;
+mod chat_title;
 mod chats;
 mod log_setup;
 mod messages;

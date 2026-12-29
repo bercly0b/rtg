@@ -257,6 +257,31 @@ fn user_update_asks_for_redraw_only_when_scam_or_fake_changes() {
 }
 
 #[test]
+fn chat_title_update_reaches_cache_and_asks_to_refresh_the_chat() {
+    use super::chat_title::apply_chat_title;
+    use crate::telegram::tdlib_cache::tests::make_test_chat;
+
+    let cache = crate::telegram::tdlib_cache::TdLibCache::new();
+    cache.upsert_chat(make_test_chat(42, "Old name"));
+    let (tx, rx) = mpsc::channel();
+
+    apply_chat_title(
+        &tx,
+        &cache,
+        tdlib_rs::types::UpdateChatTitle {
+            chat_id: 42,
+            title: "New name".to_owned(),
+        },
+    );
+
+    assert_eq!(cache.get_chat(42).unwrap().title, "New name");
+    assert!(matches!(
+        rx.try_recv(),
+        Ok(TdLibUpdate::ChatTitle { chat_id: 42 })
+    ));
+}
+
+#[test]
 fn forum_topic_id_extracts_forum_topic() {
     use super::update_loop::forum_topic_id;
 
