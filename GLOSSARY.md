@@ -142,6 +142,10 @@ _Avoid_: anchor, focused message, highlighted message
 Sending an existing message into a chat so that it keeps its original sender, shown as "Forwarded from"; not a copy.
 _Avoid_: sharing, resending, reposting
 
+**Original sender**:
+Whoever sent the message that was forwarded: a user, a group or a channel. Telegram may give only their name.
+_Avoid_: author, forward author
+
 **Pinned message**:
 A message marked as pinned in a chat or in a forum topic; not a pinned chat.
 _Avoid_: pin, pinned post
@@ -163,7 +167,7 @@ The popup that asks what to open when a message holds more than one link or ment
 _Avoid_: link selector, target picker
 
 **Info picker**:
-The popup that asks whose chat info popup to show when a message holds a mention: its sender or one of the mentioned.
+The popup that asks whose chat info popup to show when a message offers more than its sender: the sender, the original sender or one of the mentioned.
 _Avoid_: info selector, sender picker
 
 **Message info popup**:
