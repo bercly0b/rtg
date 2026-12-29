@@ -22,15 +22,10 @@ pub(super) fn apply_chat_action_bar(
 /// when Telegram set or lifted the user's scam or fake mark. A user seen for
 /// the first time needs no redraw: TDLib sends it before the chat with it.
 pub(super) fn apply_user(update_tx: &mpsc::Sender<TdLibUpdate>, cache: &TdLibCache, user: User) {
-    let marks = scam_and_fake(&user);
+    let id = user.id;
     let previous = cache.upsert_user(user);
-    if previous.is_some_and(|previous| scam_and_fake(&previous) != marks) {
+    let marks = cache.get_user(id).map(|user| (user.is_scam, user.is_fake));
+    if previous.is_some_and(|previous| Some((previous.is_scam, previous.is_fake)) != marks) {
         forward_update(update_tx, TdLibUpdate::WarningMarkChanged);
     }
-}
-
-fn scam_and_fake(user: &User) -> (bool, bool) {
-    user.verification_status
-        .as_ref()
-        .map_or((false, false), |status| (status.is_scam, status.is_fake))
 }

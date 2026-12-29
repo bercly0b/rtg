@@ -1,8 +1,7 @@
 use crate::domain::message_info_state::{
     MessageAuthor, MessageInfo, ReactionCount, ReactionDetail, ViewerDetail,
 };
-use crate::telegram::tdlib_cache::CachedChat;
-use crate::telegram::tdlib_mappers;
+use crate::telegram::tdlib_cache::{CachedChat, CachedSupergroup, CachedUser};
 use crate::usecases::message_info::MessageInfoQuery;
 
 use super::TdLibAuthBackend;
@@ -120,7 +119,7 @@ impl TdLibAuthBackend {
         match sender_id {
             tdlib_rs::enums::MessageSender::User(u) => cache
                 .get_user(u.user_id)
-                .or_else(|| self.client.get_user(u.user_id).ok())
+                .or_else(|| self.client.get_user(u.user_id).ok().map(CachedUser::from))
                 .map(|user| user_author(&user))
                 .unwrap_or_else(|| MessageAuthor {
                     name: "Unknown".to_owned(),
@@ -163,7 +162,7 @@ impl TdLibAuthBackend {
             .client
             .cache()
             .get_user(user_id)
-            .or_else(|| self.client.get_user(user_id).ok());
+            .or_else(|| self.client.get_user(user_id).ok().map(CachedUser::from));
 
         match user {
             Some(u) => {
@@ -181,25 +180,18 @@ impl TdLibAuthBackend {
     }
 }
 
-fn user_author(user: &tdlib_rs::types::User) -> MessageAuthor {
+fn user_author(user: &CachedUser) -> MessageAuthor {
     MessageAuthor {
-        name: tdlib_mappers::format_user_name(user),
-        username: first_active_username(user.usernames.as_ref()),
+        name: user.display_name(),
+        username: user.username.clone(),
     }
 }
 
-fn chat_author(
-    chat: &CachedChat,
-    supergroup: Option<&tdlib_rs::types::Supergroup>,
-) -> MessageAuthor {
+fn chat_author(chat: &CachedChat, supergroup: Option<&CachedSupergroup>) -> MessageAuthor {
     MessageAuthor {
         name: chat.title.clone(),
-        username: supergroup.and_then(|s| first_active_username(s.usernames.as_ref())),
+        username: supergroup.and_then(|s| s.username.clone()),
     }
-}
-
-fn first_active_username(usernames: Option<&tdlib_rs::types::Usernames>) -> Option<String> {
-    usernames.and_then(|u| u.active_usernames.first().cloned())
 }
 
 fn extract_inline_reactions(

@@ -3,7 +3,7 @@ use tdlib_rs::types::Chat;
 
 use crate::domain::chat::{ChatSummary, WarningMark};
 use crate::domain::chat_folder::ChatListKind;
-use crate::telegram::tdlib_cache::{CachedChat, TdLibCache};
+use crate::telegram::tdlib_cache::{CachedChat, CachedUser, TdLibCache};
 use crate::telegram::tdlib_client::TdLibError;
 use crate::usecases::list_chats::ListChatsSourceError;
 use crate::usecases::resolve_mention::MentionSourceError;
@@ -279,24 +279,21 @@ fn resolve_chat_metadata(
     let user = tdlib_mappers::get_private_chat_user_id(&chat.r#type)
         .and_then(|user_id| resolve_user(resolver, cache, user_id));
     let (is_online, is_bot) = match &user {
-        Some(u) => (
-            Some(tdlib_mappers::is_user_online(&u.status)),
-            matches!(u.r#type, tdlib_rs::enums::UserType::Bot(_)),
-        ),
+        Some(u) => (Some(tdlib_mappers::is_user_online(&u.status)), u.is_bot),
         None => (None, false),
     };
 
-    let verification = match (&user, &supergroup) {
-        (Some(u), _) => u.verification_status.as_ref(),
-        (None, Some(s)) => s.verification_status.as_ref(),
-        (None, None) => None,
+    let (is_scam, is_fake) = match (&user, &supergroup) {
+        (Some(u), _) => (u.is_scam, u.is_fake),
+        (None, Some(s)) => (s.is_scam, s.is_fake),
+        (None, None) => (false, false),
     };
-    let warning_mark = tdlib_mappers::map_warning_mark(chat, verification);
+    let warning_mark = tdlib_mappers::map_warning_mark(chat, is_scam, is_fake);
 
     let sender_name = if matches!(chat_type, ChatType::Group | ChatType::Channel) {
         chat.last_message.as_ref().and_then(|msg| {
             let user = resolve_user(resolver, cache, msg.sender_user_id?)?;
-            Some(tdlib_mappers::format_user_name(&user))
+            Some(user.display_name())
         })
     } else {
         None
@@ -313,14 +310,14 @@ pub(super) fn resolve_user(
     resolver: &dyn ChatDataResolver,
     cache: &TdLibCache,
     user_id: i64,
-) -> Option<tdlib_rs::types::User> {
+) -> Option<CachedUser> {
     if let Some(u) = cache.get_user(user_id) {
         return Some(u);
     }
     match resolver.get_user(user_id) {
         Ok(u) => {
-            cache.upsert_user(u.clone());
-            Some(u)
+            cache.upsert_user(u);
+            cache.get_user(user_id)
         }
         Err(e) => {
             tracing::debug!(user_id, error = %e, "user missing from cache and TDLib");

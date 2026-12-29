@@ -52,7 +52,7 @@ fn user_author_uses_display_name_and_first_active_username() {
     user.last_name = "Smith".to_owned();
     user.usernames = Some(make_usernames(&["alice", "alice_alt"]));
 
-    let author = user_author(&user);
+    let author = user_author(&user.into());
 
     assert_eq!(author.name, "Alice Smith");
     assert_eq!(author.username.as_deref(), Some("alice"));
@@ -62,7 +62,7 @@ fn user_author_uses_display_name_and_first_active_username() {
 fn user_author_without_usernames_has_no_username() {
     let user = crate::telegram::tdlib_cache::tests::make_test_user(1, "Alice");
 
-    let author = user_author(&user);
+    let author = user_author(&user.into());
 
     assert_eq!(author.name, "Alice");
     assert_eq!(author.username, None);
@@ -73,7 +73,7 @@ fn user_author_with_only_disabled_usernames_has_no_username() {
     let mut user = crate::telegram::tdlib_cache::tests::make_test_user(1, "Alice");
     user.usernames = Some(make_usernames(&[]));
 
-    assert_eq!(user_author(&user).username, None);
+    assert_eq!(user_author(&user.into()).username, None);
 }
 
 #[test]
@@ -82,7 +82,7 @@ fn chat_author_uses_title_and_supergroup_username() {
     let mut supergroup = crate::telegram::tdlib_cache::tests::make_test_supergroup(2, false);
     supergroup.usernames = Some(make_usernames(&["news"]));
 
-    let author = chat_author(&chat.into(), Some(&supergroup));
+    let author = chat_author(&chat.into(), Some(&supergroup.into()));
 
     assert_eq!(author.name, "News");
     assert_eq!(author.username.as_deref(), Some("news"));

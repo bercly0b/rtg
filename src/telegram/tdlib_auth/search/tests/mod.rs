@@ -1,6 +1,6 @@
 use tdlib_rs::types::{
     ChatTypeSupergroup, InternalLinkTypeMessage, InternalLinkTypePublicChat, MessageSenderChat,
-    MessageSenderUser, MessageTopicForum, User,
+    MessageSenderUser, MessageTopicForum, User, Usernames,
 };
 
 use super::*;

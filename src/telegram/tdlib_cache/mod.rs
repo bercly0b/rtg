@@ -15,8 +15,10 @@ use std::sync::{Arc, RwLock};
 use tdlib_rs::types::{Chat, ChatPosition, ForumTopic, Supergroup, User};
 
 mod cached_chat;
+mod cached_user;
 
 pub use cached_chat::{CachedChat, CachedLastMessage};
+pub use cached_user::{CachedSupergroup, CachedUser};
 
 /// Thread-safe cache for TDLib objects populated by the update loop.
 ///
@@ -33,8 +35,8 @@ pub struct TdLibCache {
 #[derive(Debug, Default)]
 struct CacheInner {
     chats: HashMap<i64, CachedChat>,
-    users: HashMap<i64, User>,
-    supergroups: HashMap<i64, Supergroup>,
+    users: HashMap<i64, CachedUser>,
+    supergroups: HashMap<i64, CachedSupergroup>,
     /// Per-forum topic read state, keyed by chat id then topic id. A chat is
     /// present only after a `getForumTopics` snapshot seeded it — updates for
     /// unseeded chats are dropped, since a partial picture would produce a
@@ -91,9 +93,9 @@ impl TdLibCache {
     }
 
     /// Inserts or replaces a user in the cache. Returns the replaced user.
-    pub fn upsert_user(&self, user: User) -> Option<User> {
+    pub fn upsert_user(&self, user: User) -> Option<CachedUser> {
         let mut inner = self.inner.write().expect("cache write lock poisoned");
-        inner.users.insert(user.id, user)
+        inner.users.insert(user.id, CachedUser::from(user))
     }
 
     /// Inserts or replaces a supergroup in the cache.
@@ -102,11 +104,13 @@ impl TdLibCache {
     /// appears in any response, so reads after the initial sync are race-free.
     pub fn upsert_supergroup(&self, supergroup: Supergroup) {
         let mut inner = self.inner.write().expect("cache write lock poisoned");
-        inner.supergroups.insert(supergroup.id, supergroup);
+        inner
+            .supergroups
+            .insert(supergroup.id, CachedSupergroup::from(supergroup));
     }
 
     /// Looks up a supergroup by ID. Returns a clone.
-    pub fn get_supergroup(&self, supergroup_id: i64) -> Option<Supergroup> {
+    pub fn get_supergroup(&self, supergroup_id: i64) -> Option<CachedSupergroup> {
         let inner = self.inner.read().expect("cache read lock poisoned");
         inner.supergroups.get(&supergroup_id).cloned()
     }
@@ -208,15 +212,15 @@ impl TdLibCache {
     }
 
     /// Looks up a user by ID. Returns a clone.
-    pub fn get_user(&self, user_id: i64) -> Option<User> {
+    pub fn get_user(&self, user_id: i64) -> Option<CachedUser> {
         let inner = self.inner.read().expect("cache read lock poisoned");
         inner.users.get(&user_id).cloned()
     }
 
     /// Display name of a cached user.
     pub fn user_name(&self, user_id: i64) -> Option<String> {
-        self.get_user(user_id)
-            .map(|user| super::tdlib_mappers::format_user_name(&user))
+        let inner = self.inner.read().expect("cache read lock poisoned");
+        inner.users.get(&user_id).map(CachedUser::display_name)
     }
 
     /// Updates user online status.

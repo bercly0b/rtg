@@ -3,9 +3,7 @@ use tdlib_rs::enums::ChatList;
 use tdlib_rs::types::Chat;
 
 use crate::domain::chat::{OutgoingReadStatus, WarningMark};
-use crate::telegram::tdlib_cache::tests::{
-    make_stranger_action_bar, make_test_topic_message, make_verification_status,
-};
+use crate::telegram::tdlib_cache::tests::{make_stranger_action_bar, make_test_topic_message};
 use crate::telegram::tdlib_cache::CachedChat;
 use crate::telegram::tdlib_mappers::{map_chat_to_summary, map_warning_mark};
 
@@ -114,14 +112,8 @@ fn chat_summary_carries_warning_mark() {
 #[test]
 fn chat_without_marks_from_telegram_has_no_warning_mark() {
     let td_chat = crate::telegram::tdlib_cache::tests::make_test_chat(1, "Alice");
-    let verified = tdlib_rs::types::VerificationStatus {
-        is_verified: true,
-        ..make_verification_status(false, false)
-    };
 
-    let chat = CachedChat::from(td_chat);
-    assert_eq!(map_warning_mark(&chat, None), None);
-    assert_eq!(map_warning_mark(&chat, Some(&verified)), None);
+    assert_eq!(map_warning_mark(&td_chat.into(), false, false), None);
 }
 
 #[test]
@@ -132,11 +124,11 @@ fn scam_and_fake_chats_get_their_warning_marks() {
     ));
 
     assert_eq!(
-        map_warning_mark(&chat, Some(&make_verification_status(true, false))),
+        map_warning_mark(&chat, true, false),
         Some(WarningMark::Scam)
     );
     assert_eq!(
-        map_warning_mark(&chat, Some(&make_verification_status(false, true))),
+        map_warning_mark(&chat, false, true),
         Some(WarningMark::Fake)
     );
 }
@@ -147,7 +139,7 @@ fn chat_with_report_add_block_action_bar_is_with_a_stranger() {
     td_chat.action_bar = Some(make_stranger_action_bar());
 
     assert_eq!(
-        map_warning_mark(&td_chat.into(), None),
+        map_warning_mark(&td_chat.into(), false, false),
         Some(WarningMark::Stranger)
     );
 }
@@ -167,7 +159,10 @@ fn other_action_bars_give_no_warning_mark() {
         ChatActionBar::InviteMembers,
     ] {
         td_chat.action_bar = Some(action_bar);
-        assert_eq!(map_warning_mark(&td_chat.clone().into(), None), None);
+        assert_eq!(
+            map_warning_mark(&td_chat.clone().into(), false, false),
+            None
+        );
     }
 }
 
@@ -177,12 +172,9 @@ fn warning_mark_precedence_is_scam_then_fake_then_stranger() {
     td_chat.action_bar = Some(make_stranger_action_bar());
     let chat = CachedChat::from(td_chat);
 
+    assert_eq!(map_warning_mark(&chat, true, true), Some(WarningMark::Scam));
     assert_eq!(
-        map_warning_mark(&chat, Some(&make_verification_status(true, true))),
-        Some(WarningMark::Scam)
-    );
-    assert_eq!(
-        map_warning_mark(&chat, Some(&make_verification_status(false, true))),
+        map_warning_mark(&chat, false, true),
         Some(WarningMark::Fake)
     );
 }

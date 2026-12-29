@@ -5,24 +5,19 @@ use crate::telegram::tdlib_mappers::{
     format_user_name, is_user_online, map_user_status_to_subtitle,
 };
 
-use super::make_test_user;
-
 #[test]
 fn format_user_name_returns_deleted_when_both_names_empty() {
-    let user = make_test_user("", "");
-    assert_eq!(format_user_name(&user), "Deleted");
+    assert_eq!(format_user_name("", ""), "Deleted");
 }
 
 #[test]
 fn format_user_name_handles_first_name_only() {
-    let user = make_test_user("John", "");
-    assert_eq!(format_user_name(&user), "John");
+    assert_eq!(format_user_name("John", ""), "John");
 }
 
 #[test]
 fn format_user_name_combines_first_and_last() {
-    let user = make_test_user("John", "Doe");
-    assert_eq!(format_user_name(&user), "John Doe");
+    assert_eq!(format_user_name("John", "Doe"), "John Doe");
 }
 
 #[test]

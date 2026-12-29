@@ -7,41 +7,8 @@ mod message;
 mod text_links;
 mod user;
 
-use tdlib_rs::enums::{MessageContent, MessageSender, UserStatus};
-use tdlib_rs::types::{Message as TdMessage, User as TdUser};
-
-/// Creates a minimal TdUser for testing.
-pub(super) fn make_test_user(first_name: &str, last_name: &str) -> TdUser {
-    TdUser {
-        id: 1,
-        first_name: first_name.to_owned(),
-        last_name: last_name.to_owned(),
-        usernames: None,
-        phone_number: String::new(),
-        status: UserStatus::Empty,
-        profile_photo: None,
-        accent_color_id: 0,
-        background_custom_emoji_id: 0,
-        upgraded_gift_colors: None,
-        profile_accent_color_id: -1,
-        profile_background_custom_emoji_id: 0,
-        emoji_status: None,
-        is_contact: false,
-        is_mutual_contact: false,
-        is_close_friend: false,
-        verification_status: None,
-        is_premium: false,
-        is_support: false,
-        restriction_info: None,
-        active_story_state: None,
-        restricts_new_chats: false,
-        paid_message_star_count: 0,
-        have_access: true,
-        r#type: tdlib_rs::enums::UserType::Regular,
-        language_code: String::new(),
-        added_to_attachment_menu: false,
-    }
-}
+use tdlib_rs::enums::{MessageContent, MessageSender};
+use tdlib_rs::types::Message as TdMessage;
 
 /// Creates a minimal TdMessage for testing.
 pub(super) fn make_test_message(id: i64, text: &str, is_outgoing: bool) -> TdMessage {
