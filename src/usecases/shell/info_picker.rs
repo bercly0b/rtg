@@ -11,9 +11,8 @@ use super::{popups, ShellCtx};
 
 /// Shows the chat info popup for the selected message: about its sender
 /// straight away, or through the info picker when it is forwarded or holds a
-/// mention. Without
-/// a selected message on screen the popup is about the open chat itself, the
-/// whole forum for a topic.
+/// mention. Without a selected message on screen the popup is about the open
+/// chat itself, the whole forum for a topic.
 pub(super) fn show_message_chat_info<D: TaskDispatcher>(ctx: &mut ShellCtx<'_, D>) {
     let open_chat = ctx.state.open_chat();
     // A failed load keeps the cached messages and their selection, but the
@@ -45,8 +44,8 @@ fn show_open_chat_info<D: TaskDispatcher>(ctx: &mut ShellCtx<'_, D>) {
     popups::open_chat_info_popup(ctx, ChatInfoSubject::Chat(chat_id), title);
 }
 
-/// Opens the popup the row leads to. Returns `false`, with the reason in the
-/// notification, for a row that leads to none.
+/// Returns `false`, with the reason in the notification, for a row that leads
+/// to no popup.
 fn open_entry<D: TaskDispatcher>(ctx: &mut ShellCtx<'_, D>, entry: &InfoPickerEntry) -> bool {
     match entry {
         InfoPickerEntry::Subject {

@@ -9,7 +9,8 @@ use super::{
 pub enum InfoPickerEntry {
     /// The sender or someone mentioned.
     Subject {
-        /// The sender's name or `@username`.
+        /// The sender's name or `@username`; the popup is titled with it
+        /// while it loads.
         label: String,
         subject: ChatInfoSubject,
     },
