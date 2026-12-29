@@ -14,7 +14,6 @@ pub(super) fn copy_selected_message<D: TaskDispatcher, E: std::fmt::Display>(
     copy_text(ctx, text, copy);
 }
 
-/// Copies `text` with `copy` and reports the outcome.
 pub(super) fn copy_text<D: TaskDispatcher, E: std::fmt::Display>(
     ctx: &mut ShellCtx<'_, D>,
     text: String,

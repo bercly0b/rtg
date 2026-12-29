@@ -56,7 +56,7 @@ pub(super) fn handle_button_picker_key<D: TaskDispatcher, E: std::fmt::Display>(
             match picker.selected().map(|button| button.action.clone()) {
                 Some(ButtonAction::Callback { data }) => {
                     ctx.dispatcher.dispatch_callback_query(query(data));
-                    ctx.state.set_notification(WAITING_FOR_BOT);
+                    ctx.state.set_lasting_notification(WAITING_FOR_BOT);
                 }
                 Some(ButtonAction::Url(url)) => {
                     ctx.state.close_button_picker();

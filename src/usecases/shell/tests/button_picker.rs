@@ -144,6 +144,20 @@ fn enter_on_a_callback_button_asks_the_bot_and_keeps_the_picker_open() {
 }
 
 #[test]
+fn wait_for_the_bot_stays_in_the_status_line_until_the_answer() {
+    let mut o = orchestrator_with_picker(paged_buttons(["one", "two"]));
+    press(&mut o, "enter");
+    let long_ago = std::time::Instant::now() - std::time::Duration::from_secs(60);
+
+    o.state_mut().age_notification(long_ago);
+
+    assert_eq!(
+        o.state().active_notification(),
+        Some("Waiting for the bot's answer...")
+    );
+}
+
+#[test]
 fn text_of_the_bot_answer_goes_to_the_status_line() {
     let mut o = orchestrator_with_picker(paged_buttons(["one", "two"]));
     press(&mut o, "enter");

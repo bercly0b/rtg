@@ -34,7 +34,7 @@ impl ButtonPickerState {
         &self.rows
     }
 
-    /// Row and column of the selected button.
+    /// As `(row, column)`.
     pub fn selected_position(&self) -> (usize, usize) {
         (self.row, self.column)
     }

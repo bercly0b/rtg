@@ -19,6 +19,8 @@ const FOOTER: [&str; 2] = [
 /// The brackets around a label and a space on each side of it.
 const BUTTON_CHROME_WIDTH: usize = 4;
 const BUTTON_GAP: &str = " ";
+/// The hint and the footer, with an empty line above each.
+const LINES_UNDER_GRID: usize = 3 + FOOTER.len();
 
 pub fn render_button_picker(frame: &mut Frame<'_>, area: Rect, state: &ButtonPickerState) {
     let block = Block::default()
@@ -28,7 +30,9 @@ pub fn render_button_picker(frame: &mut Frame<'_>, area: Rect, state: &ButtonPic
         .padding(Padding::new(2, 2, 1, 1));
 
     let max_width = usize::from(popup_utils::max_content_width(area, &block));
-    let paragraph = Paragraph::new(build_lines(state, max_width));
+    let max_rows =
+        usize::from(popup_utils::max_content_height(area, &block)).saturating_sub(LINES_UNDER_GRID);
+    let paragraph = Paragraph::new(build_lines(state, max_width, max_rows));
     let popup_area = popup_utils::content_sized_rect(area, TITLE, &block, &paragraph);
 
     frame.render_widget(Clear, popup_area);
@@ -36,15 +40,21 @@ pub fn render_button_picker(frame: &mut Frame<'_>, area: Rect, state: &ButtonPic
 }
 
 /// The grid of buttons, a line about the selected one and the footer, none
-/// wider than `max_width`.
-fn build_lines(state: &ButtonPickerState, max_width: usize) -> Vec<Line<'static>> {
+/// wider than `max_width`. A grid of more than `max_rows` rows shows the rows
+/// around the selected one.
+fn build_lines(state: &ButtonPickerState, max_width: usize, max_rows: usize) -> Vec<Line<'static>> {
     let width = content_width(state.rows()).min(max_width);
     let (selected_row, selected_column) = state.selected_position();
+    let first_row = selected_row
+        .saturating_sub(max_rows / 2)
+        .min(state.rows().len().saturating_sub(max_rows));
 
     let mut lines: Vec<Line<'static>> = state
         .rows()
         .iter()
         .enumerate()
+        .skip(first_row)
+        .take(max_rows)
         .map(|(index, row)| {
             let selected = (index == selected_row).then_some(selected_column);
             build_row(row, selected, width)
@@ -201,7 +211,10 @@ mod tests {
             )],
         ]);
 
-        let lines: Vec<String> = build_lines(&state, 80).iter().map(line_text).collect();
+        let lines: Vec<String> = build_lines(&state, 80, usize::MAX)
+            .iter()
+            .map(line_text)
+            .collect();
 
         assert_eq!(
             lines,
@@ -225,7 +238,7 @@ mod tests {
         ]]);
         state.select_right();
 
-        let lines = build_lines(&state, 80);
+        let lines = build_lines(&state, 80, usize::MAX);
 
         assert_eq!(line_text(&lines[2]), "Site — link: https://example.com");
     }
@@ -235,7 +248,7 @@ mod tests {
         let mut state = picker(vec![vec![callback("One"), callback("Two")]]);
         state.select_right();
 
-        let lines = build_lines(&state, 80);
+        let lines = build_lines(&state, 80, usize::MAX);
 
         let backgrounds: Vec<Option<Color>> =
             lines[0].spans.iter().map(|span| span.style.bg).collect();
@@ -247,7 +260,7 @@ mod tests {
         let app = button("App", ButtonAction::Unsupported(UnsupportedButton::WebApp));
         let state = picker(vec![vec![app, callback("One")]]);
 
-        let lines = build_lines(&state, 80);
+        let lines = build_lines(&state, 80, usize::MAX);
 
         let muted = lines[0].spans[0].style;
         assert_eq!(muted.bg, Some(Color::DarkGray));
@@ -265,10 +278,39 @@ mod tests {
             ),
         ]]);
 
-        let lines = build_lines(&state, 20);
+        let lines = build_lines(&state, 20, usize::MAX);
 
         assert!(lines.iter().all(|line| line.width() <= 20));
         assert_eq!(line_text(&lines[0]), "[A very …] [ Site  ]");
         assert_eq!(line_text(&lines[2]), "A very long label —…");
+    }
+
+    fn grid_rows(state: &ButtonPickerState, max_rows: usize) -> Vec<String> {
+        let lines = build_lines(state, 80, max_rows);
+        let grid_len = lines.len() - 5;
+        lines[..grid_len].iter().map(line_text).collect()
+    }
+
+    fn first_labels(rows: &[String]) -> Vec<String> {
+        rows.iter()
+            .map(|row| row.trim_matches(['[', ']', ' ']).to_owned())
+            .collect()
+    }
+
+    #[test]
+    fn rows_that_do_not_fit_scroll_with_the_selection() {
+        let rows = (1..=6).map(|n| vec![callback(&n.to_string())]).collect();
+        let mut state = picker(rows);
+
+        assert_eq!(first_labels(&grid_rows(&state, 3)), ["1", "2", "3"]);
+
+        for _ in 0..3 {
+            state.select_down();
+        }
+        assert_eq!(first_labels(&grid_rows(&state, 3)), ["3", "4", "5"]);
+
+        state.select_down();
+        state.select_down();
+        assert_eq!(first_labels(&grid_rows(&state, 3)), ["4", "5", "6"]);
     }
 }

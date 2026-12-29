@@ -177,6 +177,14 @@ pub(super) fn max_content_width(area: Rect, block: &Block<'_>) -> u16 {
     max_popup_width(area).saturating_sub(chrome_width)
 }
 
+/// The tallest content a content-sized popup framed by `block` can show.
+pub(super) fn max_content_height(area: Rect, block: &Block<'_>) -> u16 {
+    let (_, chrome_height) = chrome_size(block);
+    area.height
+        .saturating_sub(2 * VERTICAL_MARGIN)
+        .saturating_sub(chrome_height)
+}
+
 fn max_popup_width(area: Rect) -> u16 {
     let max_width = (u32::from(area.width) * MAX_CONTENT_WIDTH_PERCENT / 100) as u16;
     max_width.max(MIN_CONTENT_WIDTH).min(area.width)

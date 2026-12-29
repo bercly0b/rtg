@@ -1,4 +1,3 @@
-/// One of the message buttons.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct MessageButton {
     pub label: String,

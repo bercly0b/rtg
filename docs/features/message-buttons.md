@@ -19,6 +19,8 @@ buttons it shows "Message has no buttons".
 - The grid keeps the bot's rows. The buttons of a row share the width
   equally; a label that does not fit is cut with `…`. The popup is as wide as
   its content needs, up to the usual popup width.
+- When the window is too low for all the rows, the grid shows the rows around
+  the selected one and scrolls with it.
 - `h`/`l` move along a row, `j`/`k` between rows. The selection stops at the
   edges; in a shorter row the column is cut to the row's length.
 - The line under the grid tells the whole label of the selected button and
@@ -35,8 +37,9 @@ buttons it shows "Message has no buttons".
 
 ## Callback buttons
 
-- The press runs in the background behind "Waiting for the bot's answer...";
-  the popup is not blocked.
+- The press runs in the background behind "Waiting for the bot's answer...",
+  which stays in the status line until the answer comes; the popup is not
+  blocked.
 - The text of the bot's answer goes to the status line, also when the bot
   asked for an alert. The URL of an answer is ignored: only game buttons
   have one.
