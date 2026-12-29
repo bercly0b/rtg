@@ -2,7 +2,7 @@ use tdlib_rs::enums::{
     ChatList, ChatType as TdChatType, InternalLinkType, MessageSender, MessageTopic,
     SearchMessagesFilter,
 };
-use tdlib_rs::types::{Chat, FoundChatMessages, Message, Usernames};
+use tdlib_rs::types::{Chat, FoundChatMessages, Message};
 
 use crate::domain::chat::ChatSummary;
 use crate::domain::global_search_state::{
@@ -92,9 +92,9 @@ impl TdLibAuthBackend {
         use crate::domain::message::MessageSender as Sender;
 
         match sender {
-            Sender::User(user_id) => resolve_user(&*self.client, self.client.cache(), user_id)?
-                .usernames
-                .and_then(first_active_username),
+            Sender::User(user_id) => {
+                resolve_user(&*self.client, self.client.cache(), user_id)?.username
+            }
             Sender::Chat(chat_id) => self.found_chat(chat_id)?.username,
         }
     }
@@ -299,14 +299,14 @@ fn unavailable(error: &TdLibError) -> GlobalSearchError {
 fn found_chat(resolver: &dyn ChatDataResolver, chat_id: i64) -> Option<FoundChat> {
     let chat = resolve_chat(resolver, chat_id)?;
     let cache = resolver.cache();
-    let (usernames, is_forum) = match &chat.r#type {
+    let (username, is_forum) = match &chat.r#type {
         TdChatType::Supergroup(supergroup) => cache
             .get_supergroup(supergroup.supergroup_id)
-            .map_or((None, false), |sg| (sg.usernames, sg.is_forum)),
+            .map_or((None, false), |sg| (sg.username, sg.is_forum)),
         other => (
             tdlib_mappers::get_private_chat_user_id(other)
                 .and_then(|user_id| resolve_user(resolver, cache, user_id))
-                .and_then(|user| user.usernames),
+                .and_then(|user| user.username),
             false,
         ),
     };
@@ -314,14 +314,10 @@ fn found_chat(resolver: &dyn ChatDataResolver, chat_id: i64) -> Option<FoundChat
     Some(FoundChat {
         chat_id,
         title: tdlib_mappers::chat_display_title(&chat.title),
-        username: usernames.and_then(first_active_username),
+        username,
         chat_type: tdlib_mappers::map_chat_type(&chat.r#type),
         is_forum,
     })
-}
-
-fn first_active_username(usernames: Usernames) -> Option<String> {
-    usernames.active_usernames.into_iter().next()
 }
 
 /// Describes a found message; `None` when TDLib does not know its chat.
@@ -365,10 +361,7 @@ fn sender_name(resolver: &dyn ChatDataResolver, message: &Message) -> String {
     }
     match &message.sender_id {
         MessageSender::User(sender) => resolve_user(resolver, resolver.cache(), sender.user_id)
-            .map_or_else(
-                || "Unknown".to_owned(),
-                |user| tdlib_mappers::format_user_name(&user),
-            ),
+            .map_or_else(|| "Unknown".to_owned(), |user| user.display_name()),
         MessageSender::Chat(sender) => resolve_chat(resolver, sender.chat_id).map_or_else(
             || "Channel".to_owned(),
             |chat| tdlib_mappers::chat_display_title(&chat.title),

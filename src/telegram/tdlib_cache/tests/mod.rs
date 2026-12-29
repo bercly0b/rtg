@@ -262,7 +262,6 @@ fn upsert_and_get_user() {
     cache.upsert_user(user);
 
     let cached = cache.get_user(7).expect("user should be cached");
-    assert_eq!(cached.id, 7);
     assert_eq!(cached.first_name, "Alice");
 }
 
@@ -471,7 +470,6 @@ fn upsert_and_get_supergroup() {
     let cached = cache
         .get_supergroup(101)
         .expect("supergroup should be cached");
-    assert_eq!(cached.id, 101);
     assert!(cached.is_forum);
 }
 
@@ -690,4 +688,105 @@ fn user_name_formats_a_cached_user() {
 #[test]
 fn user_name_is_none_for_an_unknown_user() {
     assert_eq!(TdLibCache::new().user_name(7), None);
+}
+
+fn make_usernames(active: &[&str]) -> tdlib_rs::types::Usernames {
+    tdlib_rs::types::Usernames {
+        active_usernames: active.iter().map(|name| (*name).to_owned()).collect(),
+        disabled_usernames: vec!["disabled".to_owned()],
+        editable_username: String::new(),
+        collectible_usernames: vec![],
+    }
+}
+
+#[test]
+fn cached_user_stays_compact() {
+    assert!(std::mem::size_of::<CachedUser>() <= 128);
+}
+
+#[test]
+fn cached_supergroup_stays_compact() {
+    assert!(std::mem::size_of::<CachedSupergroup>() <= 64);
+}
+
+#[test]
+fn upsert_user_keeps_what_readers_need() {
+    let cache = TdLibCache::new();
+    let mut user = make_test_user(7, "Alice");
+    user.last_name = "Smith".to_owned();
+    user.usernames = Some(make_usernames(&["alice", "alice_alt"]));
+    user.status =
+        tdlib_rs::enums::UserStatus::Offline(tdlib_rs::types::UserStatusOffline { was_online: 42 });
+    user.verification_status = Some(make_verification_status(true, false));
+    cache.upsert_user(user);
+
+    let cached = cache.get_user(7).unwrap();
+
+    assert_eq!(cached.last_name, "Smith");
+    assert_eq!(cached.username.as_deref(), Some("alice"));
+    assert!(matches!(
+        cached.status,
+        tdlib_rs::enums::UserStatus::Offline(ref offline) if offline.was_online == 42
+    ));
+    assert!(!cached.is_bot);
+    assert!(cached.is_scam);
+    assert!(!cached.is_fake);
+}
+
+#[test]
+fn cached_user_without_active_usernames_has_no_username() {
+    let mut user = make_test_user(7, "Alice");
+    user.usernames = Some(make_usernames(&[]));
+
+    assert_eq!(CachedUser::from(user).username, None);
+}
+
+#[test]
+fn cached_user_tells_a_bot() {
+    let mut user = make_test_user(7, "Helper");
+    user.r#type = tdlib_rs::enums::UserType::Bot(Default::default());
+    user.verification_status = Some(make_verification_status(false, true));
+
+    let cached = CachedUser::from(user);
+
+    assert!(cached.is_bot);
+    assert!(cached.is_fake);
+    assert!(!cached.is_scam);
+}
+
+#[test]
+fn cached_user_display_name() {
+    let mut user = make_test_user(7, "Alice");
+    user.last_name = "Smith".to_owned();
+    assert_eq!(CachedUser::from(user).display_name(), "Alice Smith");
+
+    assert_eq!(
+        CachedUser::from(make_test_user(8, "")).display_name(),
+        "Deleted"
+    );
+}
+
+#[test]
+fn upsert_supergroup_keeps_what_readers_need() {
+    let cache = TdLibCache::new();
+    let mut supergroup = make_test_supergroup(101, true);
+    supergroup.usernames = Some(make_usernames(&["news", "news_alt"]));
+    supergroup.verification_status = Some(make_verification_status(false, true));
+    cache.upsert_supergroup(supergroup);
+
+    let cached = cache.get_supergroup(101).unwrap();
+
+    assert!(cached.is_forum);
+    assert_eq!(cached.username.as_deref(), Some("news"));
+    assert!(!cached.is_scam);
+    assert!(cached.is_fake);
+}
+
+#[test]
+fn cached_supergroup_without_marks_or_username() {
+    let cached = CachedSupergroup::from(make_test_supergroup(101, false));
+
+    assert_eq!(cached.username, None);
+    assert!(!cached.is_scam);
+    assert!(!cached.is_fake);
 }

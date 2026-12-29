@@ -1,6 +1,5 @@
 use tdlib_rs::enums::ChatList as TdChatList;
 use tdlib_rs::enums::ChatType as TdChatType;
-use tdlib_rs::types::VerificationStatus;
 
 use crate::domain::chat::{ChatSummary, ChatType, OutgoingReadStatus, WarningMark};
 use crate::telegram::tdlib_cache::CachedChat;
@@ -69,16 +68,13 @@ pub fn map_chat_to_summary(
 
 /// Picks the warning mark of a chat.
 ///
-/// `verification` is the verification status of the chat's user, supergroup
-/// or channel. A stranger is told by the `chatActionBarReportAddBlock` action
+/// `is_scam` and `is_fake` are the marks of the chat's user, supergroup or
+/// channel. A stranger is told by the `chatActionBarReportAddBlock` action
 /// bar, which TDLib keeps only on private and secret chats.
-pub fn map_warning_mark(
-    chat: &CachedChat,
-    verification: Option<&VerificationStatus>,
-) -> Option<WarningMark> {
-    if verification.is_some_and(|status| status.is_scam) {
+pub fn map_warning_mark(chat: &CachedChat, is_scam: bool, is_fake: bool) -> Option<WarningMark> {
+    if is_scam {
         Some(WarningMark::Scam)
-    } else if verification.is_some_and(|status| status.is_fake) {
+    } else if is_fake {
         Some(WarningMark::Fake)
     } else if chat.has_report_add_block_bar {
         Some(WarningMark::Stranger)

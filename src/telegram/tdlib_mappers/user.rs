@@ -1,12 +1,11 @@
 use tdlib_rs::enums::{ChatType as TdChatType, MessageSender, UserStatus};
-use tdlib_rs::types::User as TdUser;
 
 use crate::domain::chat_subtitle::ChatSubtitle;
 
-/// Formats a user's display name from TDLib User.
-pub fn format_user_name(user: &TdUser) -> String {
-    let first = user.first_name.trim();
-    let last = user.last_name.trim();
+/// Formats a user's display name from the names TDLib gives.
+pub fn format_user_name(first_name: &str, last_name: &str) -> String {
+    let first = first_name.trim();
+    let last = last_name.trim();
 
     match (first.is_empty(), last.is_empty()) {
         (true, true) => "Deleted".to_owned(),

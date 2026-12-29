@@ -56,7 +56,7 @@ impl AccountSource for TelegramAdapter {
 
         Ok(Account {
             id: user.id,
-            name: format_user_name(&user),
+            name: format_user_name(&user.first_name, &user.last_name),
             username: user
                 .usernames
                 .and_then(|usernames| usernames.active_usernames.into_iter().next()),

@@ -45,10 +45,7 @@ pub(super) fn resolve_sender_name(
 ) -> String {
     match sender {
         MessageSender::User(sender) => resolve_user(resolver, resolver.cache(), sender.user_id)
-            .map_or_else(
-                || "Unknown".to_owned(),
-                |user| tdlib_mappers::format_user_name(&user),
-            ),
+            .map_or_else(|| "Unknown".to_owned(), |user| user.display_name()),
         MessageSender::Chat(sender) => resolve_chat(resolver, sender.chat_id)
             .map_or_else(|| "Channel".to_owned(), |chat| chat.title),
     }
