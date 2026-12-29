@@ -10,6 +10,7 @@ mod user;
 use tdlib_rs::enums::{MessageContent, MessageSender};
 use tdlib_rs::types::Message as TdMessage;
 
+/// Creates a minimal TdMessage for testing.
 pub(super) fn make_test_message(id: i64, text: &str, is_outgoing: bool) -> TdMessage {
     TdMessage {
         id,
