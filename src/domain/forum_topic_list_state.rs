@@ -46,6 +46,10 @@ impl ForumTopicListState {
         &self.parent_chat_title
     }
 
+    pub fn set_parent_chat_title(&mut self, title: String) {
+        self.parent_chat_title = title;
+    }
+
     pub fn topics(&self) -> &[ForumTopicSummary] {
         self.list.items()
     }

@@ -112,6 +112,29 @@ fn an_opened_topic_is_titled_by_its_name_and_keeps_the_forum_title_apart() {
 }
 
 #[test]
+fn a_renamed_forum_shows_its_new_title_over_the_topic_list_and_the_open_topic() {
+    let mut o = orchestrator_with_chats(vec![forum_chat(100, "Topics")]);
+    o.handle_event(AppEvent::InputKey(KeyInput::new("enter", false)))
+        .unwrap();
+    inject_forum_topics(&mut o, 100, vec![topic(100, 7, "Backend", 1000)]);
+    o.handle_event(AppEvent::InputKey(KeyInput::new("enter", false)))
+        .unwrap();
+
+    o.handle_event(AppEvent::ChatUpdateReceived {
+        updates: vec![ChatUpdate::ChatTitleChanged {
+            chat_id: 100,
+            title: "Renamed".to_owned(),
+        }],
+    })
+    .unwrap();
+
+    let forum_list = o.state().forum_topic_list().expect("forum is entered");
+    assert_eq!(forum_list.parent_chat_title(), "Renamed");
+    assert_eq!(o.state().open_chat().chat_title(), "Backend");
+    assert_eq!(o.state().open_chat().forum_title(), Some("Renamed"));
+}
+
+#[test]
 fn h_inside_topic_returns_to_topic_list_without_closing_parent() {
     let mut o = orchestrator_with_chats(vec![forum_chat(100, "Topics")]);
     o.handle_event(AppEvent::InputKey(KeyInput::new("enter", false)))

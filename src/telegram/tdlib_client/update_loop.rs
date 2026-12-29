@@ -2,6 +2,7 @@ use std::sync::mpsc;
 
 use tdlib_rs::enums::{AuthorizationState, ConnectionState, Update};
 
+use super::chat_title;
 use super::types::{AuthStateUpdate, UPDATE_POLL_INTERVAL};
 use super::warning_marks;
 use super::TdLibClient;
@@ -90,6 +91,7 @@ impl TdLibClient {
                             );
                         }
                         Update::User(u) => warning_marks::apply_user(&update_tx, &cache, u.user),
+                        Update::ChatTitle(u) => chat_title::apply_chat_title(&update_tx, &cache, u),
                         Update::ChatActionBar(u) => {
                             warning_marks::apply_chat_action_bar(&update_tx, &cache, u)
                         }

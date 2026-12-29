@@ -380,3 +380,35 @@ fn warning_mark_changed_refreshes_chat_list() {
 
     assert_eq!(o.dispatcher.chat_list_dispatch_count(), before + 1);
 }
+
+#[test]
+fn a_renamed_open_chat_shows_its_new_title_and_refreshes_the_chat_list() {
+    let mut o = orchestrator_with_open_chat(vec![chat(1, "General")], 1, vec![message(1, "Hello")]);
+    let before = o.dispatcher.chat_list_dispatch_count();
+
+    o.handle_event(AppEvent::ChatUpdateReceived {
+        updates: vec![ChatUpdate::ChatTitleChanged {
+            chat_id: 1,
+            title: "Renamed".to_owned(),
+        }],
+    })
+    .unwrap();
+
+    assert_eq!(o.state().open_chat().chat_title(), "Renamed");
+    assert_eq!(o.dispatcher.chat_list_dispatch_count(), before + 1);
+}
+
+#[test]
+fn renaming_another_chat_leaves_the_open_chat_title() {
+    let mut o = orchestrator_with_open_chat(vec![chat(1, "General")], 1, vec![message(1, "Hello")]);
+
+    o.handle_event(AppEvent::ChatUpdateReceived {
+        updates: vec![ChatUpdate::ChatTitleChanged {
+            chat_id: 2,
+            title: "Renamed".to_owned(),
+        }],
+    })
+    .unwrap();
+
+    assert_eq!(o.state().open_chat().chat_title(), "General");
+}

@@ -59,6 +59,10 @@ pub(super) fn handle_chat_updates<D: TaskDispatcher>(
                 should_refresh_chat_list = true;
                 reload_chat_ids.insert(chat_id);
             }
+            ChatUpdate::ChatTitleChanged { chat_id, title } => {
+                ctx.shell.state.rename_chat(chat_id, &title);
+                should_refresh_chat_list = true;
+            }
             ChatUpdate::MessageSendFailed { chat_id, reason } => {
                 ctx.shell
                     .state
