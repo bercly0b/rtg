@@ -117,6 +117,7 @@ fn msg_with_forward(
         reply_to: None,
         forward_info: Some(ForwardInfo {
             sender_name: forward_sender.to_owned(),
+            sender: None,
             origin: None,
         }),
         reaction_count: 0,

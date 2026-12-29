@@ -33,6 +33,7 @@ fn forward(id: i64, origin: Option<MessageLocation>) -> Message {
     let mut msg = message(id, "forwarded");
     msg.forward_info = Some(ForwardInfo {
         sender_name: "News".to_owned(),
+        sender: None,
         origin,
     });
     msg

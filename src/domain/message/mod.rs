@@ -82,6 +82,8 @@ pub struct ReplyInfo {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ForwardInfo {
     pub sender_name: String,
+    /// The original sender; `None` when Telegram gives only their name.
+    pub sender: Option<MessageSender>,
     /// The message this one was forwarded from; `None` when Telegram names
     /// only its sender.
     pub origin: Option<MessageLocation>,
