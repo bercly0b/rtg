@@ -321,6 +321,7 @@ fn a_message_carries_every_field_that_applies() {
             file_info: Some(file),
             forward_info: Some(ForwardInfo {
                 sender_name: "Anna".to_owned(),
+                sender: None,
                 origin: None,
             }),
             is_edited: true,

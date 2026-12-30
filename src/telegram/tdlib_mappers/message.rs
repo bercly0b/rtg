@@ -238,8 +238,16 @@ pub fn extract_forward_info(
             .and_then(|source| known_location(source.chat_id, source.message_id))
     });
 
+    let sender = match &fwd.origin {
+        MessageOrigin::User(u) => Some(domain::MessageSender::User(u.sender_user_id)),
+        MessageOrigin::Chat(c) => Some(domain::MessageSender::Chat(c.sender_chat_id)),
+        MessageOrigin::Channel(ch) => Some(domain::MessageSender::Chat(ch.chat_id)),
+        MessageOrigin::HiddenUser(_) => None,
+    };
+
     Some(ForwardInfo {
         sender_name,
+        sender,
         origin,
     })
 }

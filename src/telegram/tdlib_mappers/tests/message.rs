@@ -1,6 +1,8 @@
 use tdlib_rs::enums::MessageContent;
 
-use crate::domain::message::{MessageLocation, MessageMedia, MessageStatus};
+use crate::domain::message::{
+    ForwardInfo, MessageLocation, MessageMedia, MessageSender, MessageStatus,
+};
 use crate::telegram::tdlib_mappers::{
     extract_forward_info, extract_message_media, extract_message_text, extract_reply_info,
     map_tdlib_message_to_domain,
@@ -420,6 +422,51 @@ fn extract_forward_info_chat_falls_back_to_signature() {
     let result = extract_forward_info(&td_msg, |_| None, |_| None);
     let fwd = result.expect("should have forward_info");
     assert_eq!(fwd.sender_name, "Chat Sig");
+}
+
+fn forwarded_from(origin: tdlib_rs::enums::MessageOrigin) -> ForwardInfo {
+    let mut td_msg = make_test_message(1, "Hello", false);
+    td_msg.forward_info = Some(tdlib_rs::types::MessageForwardInfo {
+        origin,
+        date: 0,
+        source: None,
+        public_service_announcement_type: String::new(),
+    });
+    extract_forward_info(&td_msg, |_| None, |_| None).expect("should have forward_info")
+}
+
+#[test]
+fn original_sender_is_the_user_the_group_or_the_channel_of_the_origin() {
+    use tdlib_rs::{enums::MessageOrigin, types};
+
+    let user = forwarded_from(MessageOrigin::User(types::MessageOriginUser {
+        sender_user_id: 42,
+    }));
+    let group = forwarded_from(MessageOrigin::Chat(types::MessageOriginChat {
+        sender_chat_id: 555,
+        author_signature: "Sig".to_owned(),
+    }));
+    let channel = forwarded_from(MessageOrigin::Channel(types::MessageOriginChannel {
+        chat_id: 999,
+        message_id: 1,
+        author_signature: "Sig".to_owned(),
+    }));
+
+    assert_eq!(user.sender, Some(MessageSender::User(42)));
+    assert_eq!(group.sender, Some(MessageSender::Chat(555)));
+    assert_eq!(channel.sender, Some(MessageSender::Chat(999)));
+}
+
+#[test]
+fn original_sender_with_a_hidden_account_is_known_by_name_only() {
+    use tdlib_rs::{enums::MessageOrigin, types};
+
+    let hidden = forwarded_from(MessageOrigin::HiddenUser(types::MessageOriginHiddenUser {
+        sender_name: "Hidden Person".to_owned(),
+    }));
+
+    assert_eq!(hidden.sender, None);
+    assert_eq!(hidden.sender_name, "Hidden Person");
 }
 
 // ── reply info extraction tests ──

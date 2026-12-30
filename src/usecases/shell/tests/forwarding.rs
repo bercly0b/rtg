@@ -404,6 +404,7 @@ fn the_forwarded_message_shows_up_at_once_as_being_sent() {
         pending.forward_info,
         Some(ForwardInfo {
             sender_name: "User".to_owned(),
+            sender: None,
             origin: None,
         })
     );

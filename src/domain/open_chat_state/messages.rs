@@ -153,6 +153,7 @@ impl OpenChatState {
         if let Some(msg) = self.messages.iter_mut().find(|m| m.id == pending_id) {
             msg.forward_info = Some(ForwardInfo {
                 sender_name,
+                sender: None,
                 origin: None,
             });
         }

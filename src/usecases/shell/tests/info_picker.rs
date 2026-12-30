@@ -3,7 +3,8 @@ use crate::{
     domain::{
         chat::ChatType,
         chat_info_state::{tests::sample_chat_info, ChatInfoPopupState, ChatInfoSubject},
-        message::{LinkTarget, MessageSender, TextLink},
+        info_picker_state::InfoPickerEntry,
+        message::{ForwardInfo, LinkTarget, MessageSender, TextLink},
     },
     usecases::background::CHAT_INFO_NOT_FOUND,
 };
@@ -24,6 +25,22 @@ fn message_from(sender: MessageSender, mentions: &[&str]) -> Message {
         })
         .collect();
     msg
+}
+
+/// Chat 1 is open on a message Bob forwarded from Carol, and `I` was pressed.
+fn orchestrator_after_i_on_a_forward(
+    original_sender: Option<MessageSender>,
+    mentions: &[&str],
+) -> TestOrchestrator {
+    let mut msg = message_from(SENDER, mentions);
+    msg.forward_info = Some(ForwardInfo {
+        sender_name: "Carol".to_owned(),
+        sender: original_sender,
+        origin: None,
+    });
+    let mut o = orchestrator_with_open_chat(vec![chat(1, "Group")], 1, vec![msg]);
+    press(&mut o, "I");
+    o
 }
 
 fn press(o: &mut TestOrchestrator, key: &str) {
@@ -107,11 +124,54 @@ fn i_on_a_message_with_a_mention_shows_the_info_picker() {
     let o = orchestrator_after_i(&["alice", "bob"]);
 
     let picker = o.state().info_picker().expect("info picker is open");
-    let labels: Vec<&str> = picker.entries().iter().map(|e| e.label.as_str()).collect();
-    assert_eq!(labels, ["Bob", "@alice", "@bob"]);
+    assert_eq!(
+        picker.entries(),
+        [
+            InfoPickerEntry::Subject {
+                label: "Bob".to_owned(),
+                subject: ChatInfoSubject::User(7),
+            },
+            InfoPickerEntry::Subject {
+                label: "@alice".to_owned(),
+                subject: mention("alice"),
+            },
+            InfoPickerEntry::Subject {
+                label: "@bob".to_owned(),
+                subject: mention("bob"),
+            },
+        ]
+    );
     assert_eq!(picker.selected_index(), Some(0));
     assert!(o.state().chat_info_popup().is_none());
     assert!(o.dispatcher.last_chat_info_query().is_none());
+}
+
+#[test]
+fn i_on_a_forwarded_message_shows_the_info_picker_on_the_sender() {
+    let o = orchestrator_after_i_on_a_forward(Some(MessageSender::User(8)), &[]);
+
+    let picker = o.state().info_picker().expect("info picker is open");
+    assert_eq!(picker.entries().len(), 2);
+    assert_eq!(picker.selected_index(), Some(0));
+    assert!(o.state().chat_info_popup().is_none());
+    assert!(o.dispatcher.last_chat_info_query().is_none());
+}
+
+#[test]
+fn i_on_a_message_forwarded_from_a_hidden_account_shows_the_info_picker() {
+    let o = orchestrator_after_i_on_a_forward(None, &[]);
+
+    assert_eq!(o.state().info_picker().unwrap().entries().len(), 2);
+    assert!(o.state().chat_info_popup().is_none());
+}
+
+#[test]
+fn i_on_a_message_forwarded_from_its_own_sender_opens_the_popup_at_once() {
+    let o = orchestrator_after_i_on_a_forward(Some(SENDER), &[]);
+
+    assert!(o.state().info_picker().is_none());
+    assert_eq!(loading_subject(&o), Some(ChatInfoSubject::User(7)));
+    assert_eq!(o.state().chat_info_popup().unwrap().title(), "Bob");
 }
 
 #[test]
@@ -248,6 +308,61 @@ fn picker_i_opens_the_popup_about_the_selected_mention() {
 }
 
 #[test]
+fn picker_opens_the_popup_about_the_original_sender_under_their_name() {
+    for (original_sender, subject) in [
+        (MessageSender::User(8), ChatInfoSubject::User(8)),
+        (MessageSender::Chat(-100), ChatInfoSubject::Chat(-100)),
+    ] {
+        let mut o = orchestrator_after_i_on_a_forward(Some(original_sender), &["alice"]);
+
+        press(&mut o, "j");
+        press(&mut o, "enter");
+
+        assert!(o.state().info_picker().is_none());
+        assert_eq!(loading_subject(&o), Some(subject.clone()));
+        assert_eq!(o.state().chat_info_popup().unwrap().title(), "Carol");
+        assert_eq!(
+            o.dispatcher.last_chat_info_query().unwrap().subject,
+            subject
+        );
+    }
+}
+
+#[test]
+fn picker_lists_mentions_after_the_original_sender() {
+    let mut o = orchestrator_after_i_on_a_forward(Some(MessageSender::User(8)), &["alice"]);
+
+    press(&mut o, "j");
+    press(&mut o, "j");
+    press(&mut o, "enter");
+
+    assert_eq!(loading_subject(&o), Some(mention("alice")));
+}
+
+#[test]
+fn picker_stays_open_on_a_hidden_original_sender_and_says_why() {
+    for key in ["enter", "I"] {
+        let mut o = orchestrator_after_i_on_a_forward(None, &[]);
+
+        press(&mut o, "j");
+        press(&mut o, key);
+
+        assert_eq!(
+            o.state().info_picker().unwrap().selected_index(),
+            Some(1),
+            "key {key}"
+        );
+        assert!(o.state().chat_info_popup().is_none(), "key {key}");
+        assert!(o.dispatcher.last_chat_info_query().is_none(), "key {key}");
+        assert_eq!(
+            o.state().active_notification(),
+            Some("Carol hides their account in forwards"),
+            "key {key}"
+        );
+    }
+}
+
+#[test]
 fn picker_k_moves_the_selection_back() {
     let mut o = orchestrator_after_i(&["alice"]);
 
@@ -319,6 +434,26 @@ fn failed_lookup_shows_the_error_state() {
         o.state().chat_info_popup(),
         Some(&ChatInfoPopupState::Error {
             title: "@alice".to_owned()
+        })
+    );
+}
+
+#[test]
+fn failed_load_of_the_original_sender_shows_the_error_state() {
+    let mut o = orchestrator_after_i_on_a_forward(Some(MessageSender::User(8)), &[]);
+    press(&mut o, "j");
+    press(&mut o, "enter");
+
+    chat_info_loaded(
+        &mut o,
+        ChatInfoSubject::User(8),
+        Err(BackgroundError::new("CHAT_INFO_UNAVAILABLE")),
+    );
+
+    assert_eq!(
+        o.state().chat_info_popup(),
+        Some(&ChatInfoPopupState::Error {
+            title: "Carol".to_owned()
         })
     );
 }

@@ -334,6 +334,7 @@ fn author_of_a_forwarded_forward_is_the_original_sender() {
     let mut forward = sample_forward_context();
     forward.message.forward_info = Some(crate::domain::message::ForwardInfo {
         sender_name: "Bob".to_owned(),
+        sender: None,
         origin: None,
     });
 

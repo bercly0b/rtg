@@ -42,19 +42,32 @@ each one once:
 list) shows the chat info popup, described in
 [chat-info-user-data.md](chat-info-user-data.md).
 
-- **Without mentions** the popup is about the sender of the message, as TDLib
-  names it: a user, or a chat — a channel for its posts, a group for an
-  anonymous admin. A forwarded message shows who forwarded it, not its
-  original sender; the current user's own message shows the popup about
-  the current user.
-- **With at least one mention** the info picker asks first. Its first row is
-  the sender, by name, selected by default; then come the mentions in text
-  order, each one once. Links are not listed. A mention of the sender is kept
-  as its own row. `j`/`k` move, `Enter` or `I` open the popup about the
+- **A message that is not forwarded and has no mentions** shows the popup
+  about its sender, as TDLib names it: a user, or a chat — a channel for its
+  posts, a group for an anonymous admin. The current user's own message shows
+  the popup about the current user.
+- **A forwarded message, or one with at least one mention**, shows the info
+  picker first. Its first row is the sender (for a forwarded message, who
+  forwarded it), by name, selected by default; then the original sender of a
+  forwarded message; then the mentions in text order, each one once. Links
+  are not listed. `j`/`k` move, `Enter` or `I` open the popup about the
   selected row, `q`/`Esc` close the picker.
-- The popup opens at once in its loading state, titled with the sender's name
-  or `@name`, without a notification. An answer that arrives after the popup
-  was closed is dropped.
+- **The original sender** has the row `Forwarded from Bob`: a user, a group or
+  a channel. A forwarded channel post leads to the channel, not to the author
+  named in its signature. Only the original sender is offered, not those who
+  forwarded the message in between.
+- **A hidden original sender**, of whom Telegram gives only the name, has the
+  dimmed row `Forwarded from Bob (hidden account)`, also on a message without
+  mentions. When the row does not fit, the name is cut and the note stays
+  whole. The row can be selected; `Enter` or `I` on it keep the picker open
+  and show the notification "Bob hides their account in forwards".
+- **An original sender with the sender's ID** gets no row of their own, so
+  such a message without mentions shows the popup at once.
+- A mention of the sender or of the original sender is kept as its own row:
+  nothing tells that it is the same account before the lookup.
+- The popup opens at once in its loading state, titled with the name of the
+  sender or of the original sender, or with `@name`, without a notification.
+  An answer that arrives after the popup was closed is dropped.
 - "@name not found" is shown, and the popup closed, when nobody holds the
   username. A failed request leaves the popup in its error state.
 - **Without a selected message** the popup is about the open chat itself: the
@@ -85,14 +98,21 @@ or `m` close it.
   mention through `searchPublicChat`. `createPrivateChat` returns the
   existing private chat or creates a local record of one; such a chat joins
   no chat list, so the user's chat lists do not change.
+- **The original sender** comes from `message.forward_info.origin`:
+  `messageOriginUser.sender_user_id` is a user, `messageOriginChat.sender_chat_id`
+  and `messageOriginChannel.chat_id` are chats, and `messageOriginHiddenUser`
+  carries only `sender_name`. The popup takes them the same way as a sender.
+  A user or a chat TDLib does not know fails like any other request, with
+  the popup in its error state.
 
 ## Out of scope
 
 `t.me/...` links open in the browser like any link. Usernames in the chat
 info and message info popups are not interactive. A mention without a
-username (`textEntityTypeMentionName`) is not offered by the info picker. The
-original sender of a forwarded message has no chat info popup. `I` does
-nothing in the topic list of a forum, and on a message that is still being
+username (`textEntityTypeMentionName`) is not offered by the info picker.
+Those who forwarded a message between its original sender and its sender are
+not offered either, and a hidden original sender has no chat info popup. `I`
+does nothing in the topic list of a forum, and on a message that is still being
 sent optimistically: such a message counts as selected, so the popup about
 the open chat does not open either. A chat with messages has no key for the
 popup about the chat itself.

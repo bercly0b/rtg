@@ -114,13 +114,15 @@ info template, account info) are defined in [GLOSSARY.md](../../GLOSSARY.md).
 
 `I` opens the popup for the selected chat of the chat list, and for the
 selected message of an open chat: about its sender or, through the info
-picker, about someone it mentions (see [mentions.md](mentions.md)). In an
+picker, about the original sender of a forwarded message or someone it
+mentions (see [mentions.md](mentions.md)). In an
 open chat without a selected message (no messages, still loading, failed to
 load) it opens for the open chat itself, for the whole forum in a topic. `q`,
 `Esc` or `I` close it.
 
 The popup resolves its subject to a TDLib chat first: a chat by `getChat`, a
-user by `createPrivateChat`, a mention by `searchPublicChat`. The info
+user by `createPrivateChat`, a mention by `searchPublicChat`. An original
+sender is a user or a chat like a sender. The info
 template and the title then come from that chat, so a user the current user
 has never talked to gets the User template with `—` in the rows of the Chat
 block that have no value.

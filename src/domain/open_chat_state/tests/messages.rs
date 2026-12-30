@@ -363,6 +363,7 @@ fn pending_message_is_shown_as_forwarded_from_its_author() {
         state.messages()[1].forward_info,
         Some(crate::domain::message::ForwardInfo {
             sender_name: "Alice".to_owned(),
+            sender: None,
             origin: None,
         })
     );
