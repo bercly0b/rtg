@@ -3,6 +3,12 @@
 User-visible changes in each RTG release. Releases up to v0.1.14 are listed on
 [GitHub Releases](https://github.com/bercly0b/rtg/releases).
 
+## 0.5.0 - 2026-12-30
+
+- Press the message buttons of bots: `b` on a message opens them in a popup.
+- A renamed chat shows its new name right away, in the chat list and over the open chat.
+- Open the chat info of a forwarded message's original sender: `I` on a forwarded message now asks whose info to show.
+
 ## 0.4.0 - 2026-12-26
 
 - Open the chat from its chat info popup with `Enter`.
